@@ -1,0 +1,39 @@
+[package]
+name = "quix"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["Craig 'Craole' Cole <info@craole.cc>"]
+description = "Rust replacement for the bootstrap profile script used to provision and adapt a NixOS workstation"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/craole/quix"
+keywords = ["nix", "nixos", "cli", "bootstrap", "wayland"]
+categories = ["command-line-utilities", "config"]
+
+[dependencies]
+anyhow = "1.0.100"
+clap = { version = "4.5.53", features = ["derive"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+walkdir = "2.5.0"
+
+[dev-dependencies]
+tempfile = "3.23.0"
+
+[lints.rust]
+unsafe_code = { level = "deny", priority = 0 }
+
+[lints.clippy]
+cargo = { level = "warn", priority = 0 }
+complexity = { level = "warn", priority = 0 }
+correctness = { level = "deny", priority = 0 }
+nursery = { level = "warn", priority = 0 }
+pedantic = { level = "warn", priority = 0 }
+perf = { level = "warn", priority = 0 }
+style = { level = "warn", priority = 0 }
+suspicious = { level = "warn", priority = 0 }
+multiple_crate_versions = { level = "allow", priority = 1 }
+module_name_repetitions = { level = "allow", priority = 1 }
+missing_errors_doc = { level = "allow", priority = 1 }
+missing_panics_doc = { level = "allow", priority = 1 }
