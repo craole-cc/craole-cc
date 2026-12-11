@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+#shellcheck enable=all
 set -euo pipefail
 
 # Local/CI quality gate for craole.cc.

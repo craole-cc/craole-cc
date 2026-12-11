@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+#shellcheck enable=all
 set -euo pipefail
 
 # Production deployment helper. It is intentionally root-owned and invoked by
