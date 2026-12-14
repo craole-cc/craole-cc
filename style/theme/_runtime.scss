@@ -32,7 +32,7 @@
 @property --hue {
   syntax: "<number>";
   inherits: true;
-  initial-value: 164; // matches :root default in _tokens.scss
+  initial-value: 220; // matches :root default in _colors.scss
 }
 
 // -- Register --chroma as an animatable number ─────────────────────────────────

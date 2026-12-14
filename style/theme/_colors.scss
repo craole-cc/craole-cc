@@ -3,16 +3,14 @@
 // ───────────────────────────────────────────────────────────────────────────────
 //
 // SINGLE RESPONSIBILITY
-//   This file defines --color-* tokens only. These are YOUR design decisions —
-//   derived from --hue, participating in the theme system, expressing intent.
+//   This file defines the site's semantic colors and approved brand palette.
+//   Neutral surfaces are derived from --hue; brand colors are fixed per theme.
 //
 //   Brand colors (external facts about third-party companies) live in
 //   theme/_brands.scss and are entirely separate from this file.
 //
 // HOW TO RETHEME
-//   Change --hue in section 1. Common values:
-//     164 → teal (default)   220 → blue    270 → purple
-//      25 → orange           340 → rose
+//   Change --hue in section 1 to adjust neutral surfaces and other derived colors.
 //
 // OKLCH PRIMER
 //   oklch(lightness chroma hue)
@@ -23,11 +21,11 @@
 
 // ╔═══════════════════════════════════════════════════════════╗
 // ║ 1. Master Controls                                        ║
-// ║    The ONE place to edit for a full site retheme.         ║
+// ║    Controls colors derived from hue and chroma.            ║
 // ╚═══════════════════════════════════════════════════════════╝
 
 :root {
-  --hue: 164; // teal — change to retheme
+  --hue: 220; // cool neutral surfaces complement the brand palette
   --hue-secondary-offset: 60; // +60 analogous, +180 complementary
   --chroma: 0.2; // primary saturation
   --chroma-muted: 0.08; // surface/bg saturation
@@ -56,11 +54,12 @@
   --color-text-faint: oklch(0.65 0.015 var(--hue)); // placeholders, disabled
 
   // -- Primary ───────────────────────────────────────────────
-  --color-primary: oklch(0.54 var(--chroma) var(--hue));
-  --color-primary-text: oklch(0.46 var(--chroma) var(--hue));
-  --color-primary-muted: oklch(0.88 var(--chroma-muted) var(--hue));
-  --color-primary-hover: oklch(0.93 var(--chroma-muted) var(--hue));
-  --color-primary-border: oklch(0.75 var(--chroma) var(--hue));
+  --color-primary: #0193bc;
+  --color-primary-text: #006d8c;
+  --color-primary-muted: color-mix(in srgb, var(--color-primary) 13%, white);
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 8%, white);
+  --color-primary-border: color-mix(in srgb, var(--color-primary) 65%, white);
+  --color-accent: #b57417;
 
   // -- Secondary ─────────────────────────────────────────────
   --color-secondary: oklch(0.54 var(--chroma) var(--hue-2));
@@ -78,9 +77,9 @@
 
   // -- UI Chrome ─────────────────────────────────────────────
   --color-border: oklch(0.9 0.008 var(--hue)); // hairline borders
-  --color-ring: oklch(0.54 var(--chroma) var(--hue)); // focus ring
+  --color-ring: var(--color-primary); // focus ring
   --color-divider: oklch(0.84 0.01 var(--hue)); // section rules
-  --color-dot: oklch(0.6 var(--chroma) var(--hue)); // decorative dot
+  --color-dot: var(--color-accent); // decorative dot
 }
 
 // ╔═══════════════════════════════════════════════════════════╗
@@ -108,11 +107,12 @@
   --color-text-faint: oklch(0.42 0.01 var(--hue));
 
   // -- Primary ───────────────────────────────────────────────
-  --color-primary: oklch(0.72 var(--chroma) var(--hue));
-  --color-primary-text: oklch(0.82 var(--chroma) var(--hue));
-  --color-primary-muted: oklch(0.72 var(--chroma) var(--hue) / 0.15);
-  --color-primary-hover: oklch(0.72 var(--chroma) var(--hue) / 0.1);
-  --color-primary-border: oklch(0.54 var(--chroma) var(--hue));
+  --color-primary: #38c3e8;
+  --color-primary-text: #38c3e8;
+  --color-primary-muted: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --color-primary-border: color-mix(in srgb, var(--color-primary) 60%, var(--color-bg));
+  --color-accent: #f2b84b;
 
   // -- Secondary ─────────────────────────────────────────────
   --color-secondary: oklch(0.72 var(--chroma) var(--hue-2));
@@ -130,7 +130,7 @@
 
   // -- UI Chrome ─────────────────────────────────────────────
   --color-border: oklch(0.22 0.02 var(--hue));
-  --color-ring: oklch(0.72 var(--chroma) var(--hue));
+  --color-ring: var(--color-primary);
   --color-divider: oklch(0.28 0.015 var(--hue));
-  --color-dot: oklch(0.6 var(--chroma) var(--hue));
+  --color-dot: var(--color-accent);
 }

@@ -123,7 +123,7 @@ with `lsof` and asks whether to kill it before starting `cargo leptos watch`.
 │   ├── data/             # Local SQLite database files; gitignored
 │   └── migrations/       # Durable schema and baseline SQL migrations
 ├── assets/                # Publicly served images, project media, audio, fonts, and icons
-├── docs/                  # Owner runbooks and focused documentation
+├── documentation/         # Owner runbooks and focused documentation
 ├── scripts/               # Dev and CI helper scripts
 ├── style/                 # SCSS and Tailwind input
 └── tests/                # Workspace-level tests and fixtures
@@ -136,7 +136,7 @@ with `lsof` and asks whether to kill it before starting `cargo leptos watch`.
 Content should start in `content/`, not as ad-hoc SQL edits.
 
 For the copyable owner workflow—adding a blog, project, standalone image, Unsplash image, or project
-media and publishing it through production—see [Updating Craole.CC](./docs/UPDATING_SITE.md).
+media and publishing it through production—see [Updating Craole.CC](./documentation/UPDATING_SITE.md).
 
 ### Create a Draft Template
 

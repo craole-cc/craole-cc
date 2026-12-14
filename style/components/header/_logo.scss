@@ -1,8 +1,6 @@
 @use "../../index" as *;
 
 .site-nav__logo {
-  font-family: var(--font-headline);
-  font-variant: small-caps;
   display: inline-flex;
   align-items: center;
   gap: spacing(2);
@@ -20,28 +18,47 @@
   }
 }
 
-.site-nav__logo-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: size(control);
-  height: size(control);
-  border-radius: radius(md);
-  background: var(--color-primary);
-  color: #fff;
-  font-size: fontsize(sm);
-  font-weight: 800;
-  letter-spacing: 0.05em;
+.site-nav__logo-mark,
+.site-nav__logo-lockup {
+  display: block;
+  width: auto;
+  height: 2.5rem;
   flex-shrink: 0;
 }
 
-.site-nav__logo-name {
-  font-weight: 600;
-  font-size: fontsize(sm);
-  letter-spacing: -0.02em;
+.site-nav__logo-mark--dark,
+.site-nav__logo-lockup {
   display: none;
+}
 
-  @include breakpoint(xs) {
-    display: inline;
+[data-theme="dark"] .site-nav__logo-mark--light,
+[data-theme="light"] .site-nav:not(.site-nav--scrolled) .site-nav__logo-mark--light {
+  display: none;
+}
+
+[data-theme="dark"] .site-nav__logo-mark--dark,
+[data-theme="light"] .site-nav:not(.site-nav--scrolled) .site-nav__logo-mark--dark {
+  display: block;
+}
+
+@include breakpoint(sm) {
+  .site-nav__logo-mark,
+  [data-theme="dark"] .site-nav__logo-mark--dark,
+  [data-theme="light"] .site-nav:not(.site-nav--scrolled) .site-nav__logo-mark--dark {
+    display: none;
+  }
+
+  .site-nav__logo-lockup--light {
+    display: block;
+  }
+
+  [data-theme="dark"] .site-nav__logo-lockup--light,
+  [data-theme="light"] .site-nav:not(.site-nav--scrolled) .site-nav__logo-lockup--light {
+    display: none;
+  }
+
+  [data-theme="dark"] .site-nav__logo-lockup--dark,
+  [data-theme="light"] .site-nav:not(.site-nav--scrolled) .site-nav__logo-lockup--dark {
+    display: block;
   }
 }

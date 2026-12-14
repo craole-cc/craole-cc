@@ -6,7 +6,7 @@ pub fn App() -> impl IntoView {
   provide_meta_context();
 
   view! {
-    <Stylesheet id="leptos" href="/pkg/craole-cc.css?v=0.2.24" />
+    <Stylesheet id="leptos" href="/pkg/craole-cc.css?v=brand-0193bc" />
     <Title text="Craole-CC" />
     <ThemeProvider>
       <Router>
@@ -39,6 +39,9 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" type="image/svg+xml" href="/icons/brand/favicon.svg" />
+        <link rel="icon" href="/icons/brand/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/icons/brand/apple-touch-icon.png" />
         <AutoReload options=options.clone() />
         <HydrationScripts options />
         <MetaTags />

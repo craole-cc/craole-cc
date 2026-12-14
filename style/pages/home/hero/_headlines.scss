@@ -40,8 +40,7 @@
   }
 
   &__sub {
-    font-family: var(--font-headline);
-    font-variant: small-caps;
+    font-family: var(--font-label);
     font-weight: 400;
     font-size: clamp(0.85rem, 1.5vw, 1rem);
     color: rgba(255, 255, 255, 0.55);

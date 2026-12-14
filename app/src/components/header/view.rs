@@ -21,6 +21,7 @@ pub fn Header() -> impl IntoView {
     let Some(vista,) = web_sys::window() else {
       return;
     };
+    set_scrolled.set(vista.scroll_y().unwrap_or(0.0,) > 60.0,);
     let handler = Closure::<dyn Fn(),>::wrap(Box::new(move || {
       let y = window().and_then(|w| w.scroll_y().ok(),).unwrap_or(0.0,);
       set_scrolled.set(y > 60.0,);

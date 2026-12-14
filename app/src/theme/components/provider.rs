@@ -21,7 +21,7 @@ pub fn Provider(children : Children,) -> impl IntoView {
   },);
 
   #[allow(unused_variables)]
-  let (hue, set_hue,) = signal(164f64,);
+  let (hue, set_hue,) = signal(220f64,);
 
   provide_context(Context { theme, set_hue, },);
 

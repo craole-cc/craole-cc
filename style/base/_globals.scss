@@ -107,9 +107,7 @@ code,
 kbd,
 samp,
 pre {
-  font-family:
-    "SF Mono", "Fira Code", "Fira Mono", "Roboto Mono", Menlo, Monaco, Consolas, "Courier New",
-    monospace;
+  font-family: var(--font-mono);
   font-size: 0.875em;
 }
 
