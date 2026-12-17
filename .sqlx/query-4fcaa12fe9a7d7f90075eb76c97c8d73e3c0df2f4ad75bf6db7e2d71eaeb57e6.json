@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n  tag\nFROM\n  project_tags\nWHERE\n  project_id = ?\nORDER BY\n  tag ASC\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "tag",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "project_tags",
+            "name": "tag"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4fcaa12fe9a7d7f90075eb76c97c8d73e3c0df2f4ad75bf6db7e2d71eaeb57e6"
+}

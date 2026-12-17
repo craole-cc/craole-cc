@@ -1,0 +1,9 @@
+title = "Source of Truth"
+slug = "source-of-truth"
+status = "building"
+description = "A Git-backed shared memory for people and AI agents, built around canonical Markdown files, visibility boundaries, and replaceable interfaces. It brings together a Rust application, vault search, and read-only agent access, with rules, skills, and durable task workflows in development."
+repo_url = "https://github.com/craole-cc/source-of-truth"
+featured = true
+published = true
+sort_order = 5
+tags = ["Rust", "Git", "Markdown", "AI Agents", "Knowledge Management", "Nix"]

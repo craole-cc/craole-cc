@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="craole-mark-light-title">
+  <title id="craole-mark-light-title">craole.cc — Mono-Matched Resonant Monogram (Light)</title>
+  <!-- Light surface variant: Bright Cerulean Teal (#0193BC) + Studio Brass (#B57417) -->
+  <g id="resonant-monogram" transform="translate(0.55, 0)">
+    <path
+      id="outer-c"
+      d="M 42.5 19 C 39.5 13.5 34.5 11 28.5 11 C 18.5 11 12.5 19 12.5 32 C 12.5 45 18.5 53 28.5 53 C 34.5 53 39.5 50.5 42.5 45"
+      stroke="#0193BC"
+      stroke-width="5.2"
+      stroke-linecap="round"
+    />
+    <path
+      id="inner-c"
+      d="M 47 24.5 C 45 20.8 41.8 19 37.8 19 C 31.2 19 27.2 24.2 27.2 32 C 27.2 39.8 31.2 45 37.8 45 C 41.8 45 45 43.2 47 39.5"
+      stroke="#0193BC"
+      stroke-width="4.5"
+      stroke-linecap="round"
+      opacity="0.9"
+    />
+    <circle
+      id="harmonic-dot"
+      cx="49"
+      cy="32"
+      r="4.0"
+      fill="#B57417"
+    />
+  </g>
+</svg>

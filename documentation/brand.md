@@ -1,0 +1,26 @@
+# craole.cc brand
+
+This is the source of truth for the `craole.cc` visual identity and the approved logo suite.
+
+## Logo suite
+
+Use the light and dark SVG variants from [`assets/icons/brand/`](../assets/icons/brand/):
+
+- `craole-mark-light.svg` and `craole-mark-dark.svg` for the standalone mark.
+- `craole-lockup-light.svg` and `craole-lockup-dark.svg` for the horizontal logo.
+- `craole-mark.svg` is the editable master mark.
+- `favicon.svg`, `favicon.ico`, and `apple-touch-icon.png` are the browser and device icons.
+
+The approved reference is `brand-0193bc-and-petrona.md` from the brand design workspace. The light logo uses cerulean `#0193BC` with brass `#B57417`; the dark logo uses bright cerulean `#38C3E8` with gold `#F2B84B`. The lockup wordmark uses Space Mono Semibold (weight 600), with tightened dot kerning (`dx="-4.2"`). The favicon adapts to the user's color scheme, using `#0193BC` for light mode and `#101A20` with `#38C3E8` for dark mode.
+
+## Typography
+
+- **Petrona** — editorial headlines and expressive serif statements.
+- **Space Grotesk** — body text, navigation, labels, and interface copy.
+- **Space Mono** — the `craole.cc` wordmark and code.
+
+Use the local font files in `assets/fonts/` and the `--font-headline`, `--font-body`, `--font-label`, and `--font-mono` tokens when applying these roles. Font licenses are included alongside the files. Space Mono is available in regular and bold; the lockup's weight 600 uses the bold font file. Each lockup embeds a subset of that file so it renders when used as an image.
+
+## Applying the brand
+
+Keep logo artwork and favicon files in `assets/icons/brand/`. Define site-wide colors as theme tokens and font roles in `style/base/_fonts.scss`; components should consume those shared values instead of introducing local brand colors or font-family choices.

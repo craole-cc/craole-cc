@@ -5,10 +5,30 @@ use crate::prelude::*;
 pub fn Logo() -> impl IntoView {
   view! {
     <a href="/" class="site-nav__logo" aria-label="Craole.CC — Home">
-      <span class="site-nav__logo-mark" aria-hidden="true">
-        "CC"
-      </span>
-      <span class="site-nav__logo-name font-headline">"Craole.CC"</span>
+      <img
+        class="site-nav__logo-mark site-nav__logo-mark--light"
+        src="/icons/brand/craole-mark-light.svg"
+        alt=""
+        aria-hidden="true"
+      />
+      <img
+        class="site-nav__logo-mark site-nav__logo-mark--dark"
+        src="/icons/brand/craole-mark-dark.svg"
+        alt=""
+        aria-hidden="true"
+      />
+      <img
+        class="site-nav__logo-lockup site-nav__logo-lockup--light"
+        src="/icons/brand/craole-lockup-light.svg"
+        alt=""
+        aria-hidden="true"
+      />
+      <img
+        class="site-nav__logo-lockup site-nav__logo-lockup--dark"
+        src="/icons/brand/craole-lockup-dark.svg"
+        alt=""
+        aria-hidden="true"
+      />
     </a>
   }
 }

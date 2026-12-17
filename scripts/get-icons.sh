@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck enable=all
+#shellcheck enable=all
 # force=1
 #╔═══════════════════════════════════════════════════════════╗
 #║ Color Output                                              ║
@@ -23,7 +23,7 @@ fi
 #╔═══════════════════════════════════════════════════════════╗
 #║ Directories                                               ║
 #╚═══════════════════════════════════════════════════════════╝
-icons="${PWD}/public/icons"
+icons="${PWD}/assets/icons"
 common="${icons}/common"
 logos="${icons}/logos"
 mkdir -p "${logos}" "${common}"

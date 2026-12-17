@@ -2,7 +2,7 @@ use super::_prelude::*;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-fn status_class(status: &str) -> &'static str {
+fn status_class(status : &str,) -> &'static str {
   match status {
     | "active" => "dev-detail__status--active",
     | "building" => "dev-detail__status--building",
@@ -10,7 +10,7 @@ fn status_class(status: &str) -> &'static str {
   }
 }
 
-fn status_label(status: &str) -> &'static str {
+fn status_label(status : &str,) -> &'static str {
   match status {
     | "active" => "Active",
     | "building" => "Building",
@@ -24,7 +24,7 @@ fn status_label(status: &str) -> &'static str {
 
 #[component]
 #[allow(clippy::needless_pass_by_value)]
-fn TechSection(icons: Vec<Icon>) -> impl IntoView {
+fn TechSection(icons : Vec<Icon,>,) -> impl IntoView {
   if icons.is_empty() {
     return None;
   }
@@ -61,11 +61,11 @@ fn TechSection(icons: Vec<Icon>) -> impl IntoView {
           .collect_view()}
       </ul>
     </section>
-  })
+  },)
 }
 
 #[component]
-fn Links(repo_url: Option<String>, live_url: Option<String>) -> impl IntoView {
+fn Links(repo_url : Option<String,>, live_url : Option<String,>,) -> impl IntoView {
   view! {
     <div class="dev-detail__links">
       {repo_url
@@ -116,7 +116,7 @@ fn Links(repo_url: Option<String>, live_url: Option<String>) -> impl IntoView {
 }
 
 #[component]
-fn Screenshots(#[allow(clippy::needless_pass_by_value)] shots: Vec<String>) -> impl IntoView {
+fn Screenshots(#[allow(clippy::needless_pass_by_value)] shots : Vec<String,>,) -> impl IntoView {
   if shots.is_empty() {
     return None;
   }
@@ -136,12 +136,91 @@ fn Screenshots(#[allow(clippy::needless_pass_by_value)] shots: Vec<String>) -> i
           .collect_view()}
       </div>
     </section>
-  })
+  },)
+}
+
+#[component]
+fn LmsShowcase() -> impl IntoView {
+  view! {
+    <>
+      <section class="dev-detail__readme">
+        <h2 class="dev-detail__section-title">"What this project demonstrates"</h2>
+        <div class="dev-detail__readme-body markdown">
+          <p>"LMS Analytics turns an irregular authenticated lesson export into a privacy-conscious analysis workflow. The public demo uses synthetic records only; real learner data remains local."</p>
+          <ul>
+            <li>"CLI ingestion and validation with last-known-good cache promotion"</li>
+            <li>"Ratatui terminal dashboard for fast local investigation"</li>
+            <li>"Leptos/Axum web interface with filters, date ranges, comparisons, and drill-down"</li>
+            <li>"A shared analysis model that can evolve toward cross-platform clients"</li>
+          </ul>
+        </div>
+      </section>
+      <section class="dev-detail__gallery">
+        <h2 class="dev-detail__section-title">"Interface walkthrough"</h2>
+        <div class="dev-detail__screenshots">
+          <figure class="dev-detail__screenshot"><img src="/media/projects/lms-analysis/images/web-dashboard.png" alt="LMS Analytics web dashboard with metrics, filters, comparison controls, and lesson rows" loading="lazy" decoding="async" /></figure>
+          <figure class="dev-detail__screenshot"><img src="/media/projects/lms-analysis/images/tui-dashboard.png" alt="Sanitized preview of the LMS Analytics Ratatui terminal dashboard" loading="lazy" decoding="async" /></figure>
+        </div>
+        <div class="dev-detail__media-links">
+          <a class="dev-detail__link dev-detail__link--live" href="/media/projects/lms-analysis/video/demo-tour.mp4" target="_blank" rel="noopener noreferrer">"▶ Watch demo tour"</a>
+          <a class="dev-detail__link" href="/media/projects/lms-analysis/video/demo-tour.gif" target="_blank" rel="noopener noreferrer">"View GIF"</a>
+        </div>
+      </section>
+    </>
+  }
+}
+
+#[component]
+fn LignumShowcase() -> impl IntoView {
+  view! {
+    <>
+      <section class="dev-detail__readme">
+        <h2 class="dev-detail__section-title">"Why Lignum IQ exists"</h2>
+        <div class="dev-detail__readme-body markdown">
+          <p>"Lignum IQ is a classroom-intelligence product for primary-school educators working with Jamaica's MOESYI curriculum. It is designed around a practical problem: attendance, assessment evidence, reporting, and student context often live in disconnected records, while teachers need a calm view of the current class and the decisions that need attention."</p>
+          <p>"The product is intentionally private and privacy-first. The public portfolio shows the engineering approach and synthetic records, not a school, teacher, or learner dataset."</p>
+        </div>
+      </section>
+
+      <section class="dev-detail__readme">
+        <h2 class="dev-detail__section-title">"Product approach"</h2>
+        <div class="dev-detail__readme-body markdown">
+          <ul>
+            <li><strong>"Classroom-first: "</strong>"attendance, gradebook, Language Arts strands, reports, and a student Vitae are organized around the teacher's active class."</li>
+            <li><strong>"Scoped by design: "</strong>"a role and school context determine which records a user can access; historical cohorts should not leak into the active roster."</li>
+            <li><strong>"Evidence over decoration: "</strong>"weighted results, attendance summaries, and report views are derived from typed data and explicit rules rather than presentation-only mock values."</li>
+            <li><strong>"Synthetic by default in demos: "</strong>"development and portfolio builds use deterministic district fixtures so the workflow can be demonstrated without exposing personal information."</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="dev-detail__readme">
+        <h2 class="dev-detail__section-title">"Why these technology decisions"</h2>
+        <div class="dev-detail__readme-body markdown">
+          <ul>
+            <li><strong>"Rust: "</strong>"provides one strongly typed language for domain models, validation, server boundaries, and client-facing data structures, reducing drift between classroom rules and the interface."</li>
+            <li><strong>"Dioxus: "</strong>"supports a shared Rust UI model across the browser and the ARM64 mobile packaging path, while keeping the application close to the domain rather than splitting rules across separate clients."</li>
+            <li><strong>"Axum: "</strong>"provides a small, explicit HTTP boundary for authentication, sessions, scoped reads, and future write operations without placing database access in the browser."</li>
+            <li><strong>"libSQL/SQLite: "</strong>"keeps local development and synthetic demos simple and portable while leaving room for a managed libSQL deployment model. SQL lives in reviewable database assets so queries remain inspectable and IDE-friendly."</li>
+            <li><strong>"Nix: "</strong>"pins the development environment, Rust/WASM tooling, native dependencies, and matching Dioxus CLI so setup is reproducible across development machines and CI."</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="dev-detail__readme">
+        <h2 class="dev-detail__section-title">"Engineering and privacy boundary"</h2>
+        <div class="dev-detail__readme-body markdown">
+          <p>"The current foundation includes typed domain models, scoped repository reads, server-side sessions, normalized authorization identifiers, independent attendance sessions, weighted assessment calculations, and deterministic fixtures. A real deployment would still require hardened identity, secure cookie and secret handling, tenant isolation, audit logging, retention and deletion controls, account lifecycle management, monitoring, backup procedures, and a formal privacy review."</p>
+          <p><strong>"Demo boundary: "</strong>"the seeded demo is available during authorized development; there is no public live Lignum deployment yet."</p>
+        </div>
+      </section>
+    </>
+  }
 }
 
 #[component]
 #[allow(clippy::needless_pass_by_value)]
-fn Content(p: ProjectDetail) -> impl IntoView {
+fn Content(p : ProjectDetail,) -> impl IntoView {
   let icons = p.icons();
 
   view! {
@@ -162,6 +241,23 @@ fn Content(p: ProjectDetail) -> impl IntoView {
         </div>
         <p class="dev-detail__desc">{p.description.clone()}</p>
       </header>
+
+      {(p.slug == "lms-analysis").then(|| view! {
+        <aside class="dev-detail__app-callout">
+          <div>
+            <span class="dev-detail__app-kicker">"PUBLIC ANALYSIS DEMO"</span>
+            <h2>"Explore the LMS lesson-data analysis"</h2>
+            <p>"Inspect the questions, workflows, and privacy-safe product built around a real operational data shape."</p>
+          </div>
+          <a class="dev-detail__app-link" href="/demos/lms-analysis">
+            "Open analysis app →"
+          </a>
+        </aside>
+      })}
+
+      {(p.slug == "lms-analysis").then(|| view! { <LmsShowcase /> })}
+
+      {(p.slug == "lignum-iq").then(|| view! { <LignumShowcase /> })}
 
       <TechSection icons />
       <Links repo_url=p.repo_url live_url=p.live_url />
@@ -192,14 +288,17 @@ fn Content(p: ProjectDetail) -> impl IntoView {
 #[component]
 pub fn Detail() -> impl IntoView {
   let params = use_params_map();
-  let slug = move || params.with(|p| p.get("slug").unwrap_or_default());
+  let slug = move || params.with(|p| p.get("slug",).unwrap_or_default(),);
 
-  let project = Resource::new(slug, |s| async move {
-    if s.is_empty() {
-      return Ok(None);
+  let project = LocalResource::new(move || {
+    let slug = slug();
+    async move {
+      if slug.is_empty() {
+        return Ok(None,);
+      }
+      get_project_by_slug(slug,).await
     }
-    get_project_by_slug(s).await
-  });
+  },);
 
   view! {
     <Suspense fallback=move || {

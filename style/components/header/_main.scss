@@ -28,7 +28,7 @@
     box-shadow: var(--shadow-nav);
 
     @supports (backdrop-filter: blur(1px)) {
-      background: var(--color-bg-glass);
+      background: var(--color-bg-surface);
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
     }

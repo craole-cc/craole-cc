@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT\n  kind AS \"kind!: String\"\nFROM\n  posts\nWHERE\n  published = 1\nORDER BY\n  kind ASC;\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "kind!: String",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1c6bb7db9333e81b646191729dadb3073d86a62c350bdde8b2660fa7ff28251e"
+}

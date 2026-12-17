@@ -9,24 +9,17 @@
 
 use {
   clap::Parser,
-  miette::{
-    Diagnostic,
-    IntoDiagnostic,
-    Result,
-  },
+  miette::{Diagnostic, IntoDiagnostic, Result},
   reqwest::blocking::Client,
   std::{
     fs,
-    path::{
-      Path,
-      PathBuf,
-    },
+    path::{Path, PathBuf},
     time::Duration,
   },
   thiserror::Error,
 };
 
-#[derive(Debug, Parser,)]
+#[derive(Debug, Parser)]
 #[command(
   name = "get-icons",
   about = "Download project technology, social, and UI icons.",
@@ -35,14 +28,14 @@ use {
 struct Cli {
   /// Overwrite icons that already exist.
   #[arg(short = 'f', long = "force")]
-  force : bool,
+  force: bool,
 
   /// Root directory where icons should be written.
-  #[arg(long = "root", default_value = "public/icons")]
-  root : PathBuf,
+  #[arg(long = "root", default_value = "assets/icons")]
+  root: PathBuf,
 }
 
-#[derive(Debug, Clone, Copy,)]
+#[derive(Debug, Clone, Copy)]
 enum Group {
   Technology,
   Social,
@@ -50,7 +43,7 @@ enum Group {
 }
 
 impl Group {
-  fn title(self,) -> &'static str {
+  fn title(self) -> &'static str {
     match self {
       | Self::Technology => "Technology Icons",
       | Self::Social => "Social Icons",
@@ -59,23 +52,23 @@ impl Group {
   }
 }
 
-#[derive(Debug, Clone, Copy,)]
+#[derive(Debug, Clone, Copy)]
 struct Icon {
-  group :  Group,
-  url :    &'static str,
-  target : &'static str,
+  group: Group,
+  url: &'static str,
+  target: &'static str,
 }
 
-#[derive(Debug, Error, Diagnostic,)]
+#[derive(Debug, Error, Diagnostic)]
 enum IconError {
   #[error("download failed for {target}")]
   #[diagnostic(help("Check the source URL and your network connection."))]
-  DownloadFailed { target : String, },
+  DownloadFailed { target: String },
 
   #[error("invalid HTTP response for {target}: {status}")]
   InvalidResponse {
-    target : String,
-    status : reqwest::StatusCode,
+    target: String,
+    status: reqwest::StatusCode,
   },
 }
 
@@ -131,7 +124,6 @@ const ICONS: &[Icon] = &[
     url: "https://cdn.worldvectorlogo.com/logos/powershell.svg",
     target: "logos/powershell.svg",
   },
-
   // Rust ecosystem
   Icon {
     group: Group::Technology,
@@ -158,7 +150,6 @@ const ICONS: &[Icon] = &[
     url: "https://raw.githubusercontent.com/surrealdb/surrealdb/main/img/logo.svg",
     target: "logos/surrealdb.svg",
   },
-
   // Data
   Icon {
     group: Group::Technology,
@@ -195,7 +186,6 @@ const ICONS: &[Icon] = &[
     url: "https://cdn.worldvectorlogo.com/logos/duckdb-logo.svg",
     target: "logos/duckdb.svg",
   },
-
   // Web
   Icon {
     group: Group::Technology,
@@ -247,7 +237,6 @@ const ICONS: &[Icon] = &[
     url: "https://logo.svgcdn.com/logos/htmx-icon.png",
     target: "logos/htmx.png",
   },
-
   // Operating systems
   Icon {
     group: Group::Technology,
@@ -279,7 +268,6 @@ const ICONS: &[Icon] = &[
     url: "https://cdn.worldvectorlogo.com/logos/arch-linux-logo.svg",
     target: "logos/archlinux.svg",
   },
-
   // DevOps
   Icon {
     group: Group::Technology,
@@ -331,7 +319,6 @@ const ICONS: &[Icon] = &[
     url: "https://cdn.worldvectorlogo.com/logos/sony-alpha-logo.svg",
     target: "logos/sony-alpha.svg",
   },
-
   // Social
   Icon {
     group: Group::Social,
@@ -438,7 +425,6 @@ const ICONS: &[Icon] = &[
     url: "https://cdn.simpleicons.org/mailgun",
     target: "logos/mailgun-simple.svg",
   },
-
   // UI
   Icon {
     group: Group::Ui,
@@ -482,47 +468,48 @@ const ICONS: &[Icon] = &[
   },
 ];
 
-fn section(group : Group,) {
+fn section(group: Group) {
   eprintln!();
   eprintln!("=== Downloading {} ===", group.title());
 }
 
-fn status(name : &str, state : &str,) {
+fn status(name: &str, state: &str) {
   eprintln!("Fetching {:<30} ... {}", name, state);
 }
 
-fn download_icon(client : &Client, root : &Path, icon : Icon, force : bool,) -> Result<bool,> {
-  let target = root.join(icon.target,);
+fn download_icon(client: &Client, root: &Path, icon: Icon, force: bool) -> Result<bool> {
+  let target = root.join(icon.target);
   let filename = target
     .file_name()
-    .and_then(|name| name.to_str(),)
-    .unwrap_or(icon.target,);
+    .and_then(|name| name.to_str())
+    .unwrap_or(icon.target);
 
   if target.is_file() && !force {
-    status(filename, "SKIPPED",);
-    return Ok(false,);
+    status(filename, "SKIPPED");
+    return Ok(false);
   }
 
-  if let Some(parent,) = target.parent() {
-    fs::create_dir_all(parent,).into_diagnostic()?;
+  if let Some(parent) = target.parent() {
+    fs::create_dir_all(parent).into_diagnostic()?;
   }
 
-  let response = client
-    .get(icon.url,)
-    .send()
-    .into_diagnostic()
-    .map_err(|_| IconError::DownloadFailed {
-      target : icon.target.to_string(),
-    },)?;
+  let response =
+    client
+      .get(icon.url)
+      .send()
+      .into_diagnostic()
+      .map_err(|_| IconError::DownloadFailed {
+        target: icon.target.to_string(),
+      })?;
 
   if !response.status().is_success() {
     let status = response.status();
 
-    let _ = fs::remove_file(&target,);
+    let _ = fs::remove_file(&target);
 
     return Err(
       IconError::InvalidResponse {
-        target : icon.target.to_string(),
+        target: icon.target.to_string(),
         status,
       }
       .into(),
@@ -530,40 +517,40 @@ fn download_icon(client : &Client, root : &Path, icon : Icon, force : bool,) -> 
   }
 
   let bytes = response.bytes().into_diagnostic()?;
-  fs::write(&target, bytes,).into_diagnostic()?;
+  fs::write(&target, bytes).into_diagnostic()?;
 
-  status(filename, "OK",);
-  Ok(true,)
+  status(filename, "OK");
+  Ok(true)
 }
 
-fn main() -> Result<(),> {
+fn main() -> Result<()> {
   let cli = Cli::parse();
 
   let client = Client::builder()
-    .user_agent("Mozilla/5.0",)
-    .timeout(Duration::from_secs(30,),)
+    .user_agent("Mozilla/5.0")
+    .timeout(Duration::from_secs(30))
     .build()
     .into_diagnostic()?;
 
-  fs::create_dir_all(cli.root.join("logos",),).into_diagnostic()?;
-  fs::create_dir_all(cli.root.join("common",),).into_diagnostic()?;
+  fs::create_dir_all(cli.root.join("logos")).into_diagnostic()?;
+  fs::create_dir_all(cli.root.join("common")).into_diagnostic()?;
 
-  let mut current_group : Option<Group,> = None;
+  let mut current_group: Option<Group> = None;
   let mut failed = false;
 
   for icon in ICONS {
-    if current_group != Some(icon.group,) {
-      current_group = Some(icon.group,);
-      section(icon.group,);
+    if current_group != Some(icon.group) {
+      current_group = Some(icon.group);
+      section(icon.group);
     }
 
-    if let Err(error,) = download_icon(&client, &cli.root, *icon, cli.force,) {
+    if let Err(error) = download_icon(&client, &cli.root, *icon, cli.force) {
       failed = true;
       status(
-        Path::new(icon.target,)
+        Path::new(icon.target)
           .file_name()
-          .and_then(|name| name.to_str(),)
-          .unwrap_or(icon.target,),
+          .and_then(|name| name.to_str())
+          .unwrap_or(icon.target),
         "FAILED",
       );
       eprintln!("{error:?}");
@@ -574,8 +561,8 @@ fn main() -> Result<(),> {
   eprintln!("=== Complete ===");
 
   if failed {
-    std::process::exit(1,);
+    std::process::exit(1);
   }
 
-  Ok((),)
+  Ok(())
 }

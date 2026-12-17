@@ -1,6 +1,10 @@
 #![allow(clippy::must_use_candidate)]
 use {
-  super::{Copyright, PageNav, Socials},
+  super::{
+    Copyright,
+    PageNav,
+    Socials,
+  },
   crate::prelude::*,
 };
 
@@ -8,6 +12,7 @@ use {
 pub fn Footer() -> impl IntoView {
   view! {
     <footer class="footer">
+      <Contact />
       <Divider />
       <div class="footer__inner">
         <Socials />
