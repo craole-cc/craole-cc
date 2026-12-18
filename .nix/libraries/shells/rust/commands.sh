@@ -16,6 +16,8 @@ Commands:
   info         Show codebase stats and repository summary
   lint         Run treefmt, cargo fmt check, and clippy
   run          Run cargo run
+  serve        Start the site with cargo leptos watch (ports from Cargo.toml)
+  web          Alias for serve
   test         Run cargo nextest; flags: --ci = full CI gate, --export = content/seed/export checks
   ci           Run the full project CI gate (scripts/ci.sh)
   version      Show rustc version
@@ -69,6 +71,9 @@ lint)
   ;;
 run)
   exec cargo run "$@"
+  ;;
+serve|web)
+  exec cargo leptos watch "$@"
   ;;
 test)
   want_ci=0

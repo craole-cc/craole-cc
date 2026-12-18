@@ -186,6 +186,14 @@
         description = "Check/clear local Leptos ports, then run cargo leptos watch (default: 3005)";
         run = ''exec rust-commands leptoswatch "$@"'';
       };
+      serve = {
+        description = "Start the site with cargo leptos watch (ports from Cargo.toml)";
+        run = ''exec rust-commands serve "$@"'';
+      };
+      web = {
+        description = "Alias for serve";
+        run = ''exec rust-commands serve "$@"'';
+      };
       watch-test = {
         description = "Watch cargo nextest";
         run = ''exec rust-commands watch-test "$@"'';
