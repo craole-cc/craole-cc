@@ -151,12 +151,8 @@
         run = ''exec rust-commands run "$@"'';
       };
       test = {
-        description = "Run cargo nextest";
-        run = ''exec rust-commands test "$@"'';
-      };
-      tests = {
         description = "Run cargo nextest; --ci runs the full CI gate, --export runs content/seed/export checks";
-        run = ''exec rust-commands tests "$@"'';
+        run = ''exec rust-commands test "$@"'';
       };
       ci = {
         description = "Run the full project CI gate (scripts/ci.sh)";

@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$ROOT"
 
-# Optional stage selection used by the shell `tests --export` command:
+# Optional stage selection used by the shell `test --export` command:
 # run toolchain/DB/content/export stages, then stop before the Leptos build.
 EXPORT_ONLY=0
 for arg in "$@"; do
