@@ -32,6 +32,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - `mc leptoswatch` with no port argument died silently (`shift` with no arguments under `set -e`, and a `[y/N]` prompt that exited on EOF); it now defaults to port 3005 and always explains an occupied-port abort.
 - Dev page: with an even featured-project count the featured grid left an empty cell beside the last card (e.g. ephelog); the last featured card now spans the full row instead.
 - Contact form text was too small (12px labels and fields); labels are now 14px and fields 16px.
+- Removed the accidentally-merged `quix` crate from the workspace; it now lives at github.com/Craole/quix.
 
 ## [0.2.24] - 2026-07-31
 

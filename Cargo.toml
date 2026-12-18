@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "backend", "content", "frontend", "quix"]
+members = ["app", "backend", "content", "frontend"]
 
 [workspace.package]
 version = "0.2.24"
