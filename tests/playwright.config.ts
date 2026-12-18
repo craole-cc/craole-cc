@@ -203,6 +203,8 @@ export default defineConfig({
    *    job log) for build diagnostics.
    */
   webServer: {
+    // cargo-leptos needs the workspace manifest; tests/ has none, so run at repo root.
+    cwd: "..",
     command: "cargo leptos watch",
     url: BASE_URL,
     reuseExistingServer: !IS_CI,

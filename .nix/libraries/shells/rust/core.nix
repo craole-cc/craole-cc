@@ -210,7 +210,7 @@
         cargo-leptos
         trunk
         binaryen
-        wasm-bindgen-cli_0_2_126
+        wasm-bindgen-cli_0_2_130
         dart-sass
         tailwindcss
         sqlx-cli
