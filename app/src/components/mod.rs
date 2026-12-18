@@ -5,7 +5,10 @@ pub mod header;
 pub mod search;
 pub mod prelude {
   pub use super::{
-    buttons::BackToTop,
+    buttons::{
+      BackLink,
+      BackToTop,
+    },
     dividers::Divider,
     footer::Footer,
     header::Header,

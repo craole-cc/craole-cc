@@ -51,8 +51,8 @@ pub fn Post() -> impl IntoView {
 
   view! {
     <section class="readable page page--log-post">
-      <nav class="post-nav" aria-label="Breadcrumb">
-        <a class="post-nav__back" href="/log">"← Back to Log"</a>
+      <nav aria-label="Breadcrumb">
+        <BackLink href="/log" label="Back to Log" extra_class="back-link--spaced" />
       </nav>
       <Suspense fallback=move || {
         view! { <p class="log-loading" aria-busy="true">"Loading post…"</p> }.into_any()
@@ -78,7 +78,7 @@ pub fn Post() -> impl IntoView {
                   </header>
                   <div class="post__body markdown" inner_html=render_markdown(&body) />
                   <footer class="post__footer">
-                    <a class="post-nav__back" href="/log">"← Back to Log"</a>
+                    <BackLink href="/log" label="Back to Log" />
                   </footer>
                 </article>
               }.into_any()
@@ -87,19 +87,46 @@ pub fn Post() -> impl IntoView {
               <div class="log-empty">
                 <h2 class="log-empty__title">"Post not found."</h2>
                 <p class="log-empty__body">"This post may have moved or been removed."</p>
-                <a class="post-nav__back" href="/log">"← Back to Log"</a>
+                <BackLink href="/log" label="Back to Log" />
               </div>
             }.into_any(),
             Err(e) => view! {
               <div class="log-empty">
                 <h2 class="log-empty__title">"Something went wrong."</h2>
                 <p class="log-empty__body">{e.to_string()}</p>
-                <a class="post-nav__back" href="/log">"← Back to Log"</a>
+                <BackLink href="/log" label="Back to Log" />
               </div>
             }.into_any(),
           }).into_any()
         }}
       </Suspense>
     </section>
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::{
+    article_body,
+    estimated_read_time,
+  };
+
+  #[test]
+  fn read_time_rounds_up_and_floors_at_one() {
+    assert_eq!(estimated_read_time(""), 1);
+    assert_eq!(estimated_read_time(&"word ".repeat(200,),), 1);
+    assert_eq!(estimated_read_time(&"word ".repeat(201,),), 2);
+  }
+
+  #[test]
+  fn article_body_skips_leading_blanks_and_title() {
+    let body = article_body("\n\n# Title\n\nBody text");
+    assert!(body.contains("Body text"));
+    assert!(!body.contains("Title"));
+  }
+
+  #[test]
+  fn article_body_keeps_body_without_title() {
+    assert_eq!(article_body("Just a body."), "Just a body.");
   }
 }

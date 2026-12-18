@@ -169,9 +169,10 @@ cp .env.example .env
 leptoswatch
 ```
 
-Open `http://127.0.0.1:3000` once the server starts. If you need a different port, pass it as the
-first argument; for example, `leptoswatch 3005` starts the site on `http://127.0.0.1:3005` and uses
-`3006` for hot-reload. The shortcut checks the site and reload ports first and offers to kill stale
+Open `http://127.0.0.1:3000` once the server starts (the Nix `leptoswatch` default). If you need a
+different port, pass it as the first argument; for example, `leptoswatch 3005` starts the site on
+`http://127.0.0.1:3005` and uses `3006` for hot-reload. Without the Nix wrapper, plain
+`cargo leptos watch` uses `site-addr`/`reload-port` from `Cargo.toml` (`127.0.0.1:3005`/`3006`). The shortcut checks the site and reload ports first and offers to kill stale
 listeners before starting `cargo leptos watch`.
 
 Without Nix, install the Rust toolchain from `rust-toolchain.toml`, then install the required Cargo

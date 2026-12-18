@@ -1,18 +1,13 @@
 pub mod icons;
 pub mod info;
-pub mod tech;
 
-pub use {
-  info::*,
-  tech::*,
-};
+pub use info::*;
 
 pub mod prelude {
   pub use {
     super::{
       icons::prelude::*,
       info::*,
-      tech::*,
     },
     crate::prelude::*,
   };

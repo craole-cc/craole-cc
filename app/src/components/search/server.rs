@@ -2,14 +2,9 @@ use super::_prelude::*;
 
 #[server(SitewideSearch)]
 pub async fn sitewide_search(query : String,) -> Result<Vec<Item,>, ServerFnError,> {
-  let fts_query = query
-    .split_whitespace()
-    .filter(|w| !w.is_empty(),)
-    .map(|w| format!("{w}*"),)
-    .collect::<Vec<_,>>()
-    .join(" ",);
-
-  if fts_query.is_empty() {
+  // Each search_* server function builds its own FTS prefix query from
+  // the raw query; here we only need the empty-query short-circuit.
+  if query.trim().is_empty() {
     return Ok(vec![],);
   }
 

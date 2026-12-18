@@ -84,33 +84,7 @@
   }
 }
 
-// ── Post breadcrumb / back nav ────────────────────────────────────────────────
-
-.post-nav {
-  margin-bottom: spacing(6);
-
-  &__back {
-    display: inline-flex;
-    align-items: center;
-    gap: spacing(2);
-    font-size: fontsize(sm);
-    font-weight: 500;
-    color: var(--color-text-muted);
-    text-decoration: none;
-    transition: color duration(fast), transform duration(fast);
-
-    &:hover {
-      color: var(--color-primary-text);
-      transform: translateX(-2px);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-ring);
-      outline-offset: 2px;
-      border-radius: radius(sm);
-    }
-  }
-}
+// Post breadcrumb/back-link styles live in components/buttons/_back_link.scss
 
 // ── Post footer ───────────────────────────────────────────────────────────────
 

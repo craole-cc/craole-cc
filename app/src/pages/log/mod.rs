@@ -2,7 +2,6 @@ mod archive;
 mod featured;
 mod filter;
 mod header;
-mod hero;
 mod post;
 mod utils;
 mod view;
@@ -25,7 +24,6 @@ pub mod _prelude {
       Featured,
       Filter,
       Header,
-      Hero,
       render_markdown,
     },
     crate::prelude::*,

@@ -95,10 +95,17 @@ pub fn Hero() -> impl IntoView {
         <p class="hero__sub">"Creative engineering & visual narrative"</p>
       </article>
 
-      <div class="hero__scroll" aria-hidden="true">
-        <span class="hero__scroll-label">"SCROLL"</span>
-        <span class="hero__scroll-line" />
-      </div>
+      <a
+        href="#disciplines"
+        class="hero__scroll"
+        class:hero__scroll--scrolled=move || scrolled.get()
+        aria-label="Scroll down to explore"
+      >
+        <span class="hero__scroll-label" aria-hidden="true">
+          "SCROLL"
+        </span>
+        <span class="hero__scroll-line" aria-hidden="true" />
+      </a>
     </section>
   }
 }

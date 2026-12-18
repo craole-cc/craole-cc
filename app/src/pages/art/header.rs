@@ -4,6 +4,7 @@ use crate::prelude::*;
 pub fn Header() -> impl IntoView {
   view! {
     <header class="art-header readable">
+      <BackLink href="/" label="Home" extra_class="back-link--spaced" />
       <span class="art-header__label">"The Gallery"</span>
       <h1 class="art-header__title">"Art"</h1>
       <p class="art-header__sub">

@@ -9,7 +9,7 @@ pub fn Home() -> impl IntoView {
       <main class="readable">
         <Vision />
         <Disciplines />
-        <Areas />
+        <Explore />
       </main>
       <Highlights />
     </div>

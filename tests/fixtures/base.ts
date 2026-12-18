@@ -53,11 +53,15 @@ export const SEL = {
   // Hero
   hero: ".hero",
   heroHeadline: ".hero__headline",
-  heroCtaPrimary: ".hero__cta-primary",
-  heroCtaGhost: ".hero__cta-ghost",
+  heroSub: ".hero__sub",
   heroScroll: ".hero__scroll",
-  heroBadge: ".hero__badge",
-  heroStats: ".hero__stats",
+  heroScrollScrolled: "hero__scroll--scrolled",
+
+  // Home explore invite (replaced the Areas card grid)
+  explore: ".explore",
+
+  // Shared back link (section headers + detail pages)
+  backLink: ".back-link",
 
   // Footer
   footer: ".footer",

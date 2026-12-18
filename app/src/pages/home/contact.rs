@@ -53,7 +53,7 @@ pub fn Contact() -> impl IntoView {
         <div class="contact-section__intro">
           <div class="contact-section__copy">
             <p class="contact-section__label">"Have something to share?"</p>
-            <h1 id="contact-title" class="contact-section__title">"Let's connect."</h1>
+            <h2 id="contact-title" class="contact-section__title">"Let's connect."</h2>
             <p class="contact-section__sub">
               "Whether you want to talk about a project, a photograph, a visual idea, music, teaching English, or a thought worth developing, I’d love to hear from you."
             </p>
