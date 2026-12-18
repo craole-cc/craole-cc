@@ -41,9 +41,6 @@
       gh
       lsof
       psmisc
-      #~@ Web & E2E tooling (Playwright suite in tests/)
-      nodejs
-      pnpm
       #~@ Build & Watch
       cargo-watch
       cargo-make

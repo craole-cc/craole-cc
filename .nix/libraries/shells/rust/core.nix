@@ -218,6 +218,9 @@
         gh
         lsof
         psmisc
+        #~@ Web & E2E tooling (Playwright suite in tests/)
+        nodejs
+        pnpm
         #~@ Watch
         bacon
         cargo-watch
