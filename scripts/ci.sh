@@ -9,6 +9,16 @@ set -euo pipefail
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$ROOT"
 
+# Optional stage selection used by the shell `tests --export` command:
+# run toolchain/DB/content/export stages, then stop before the Leptos build.
+EXPORT_ONLY=0
+for arg in "$@"; do
+	case "$arg" in
+	--export-only) EXPORT_ONLY=1 ;;
+	*) printf 'error: unknown ci.sh argument: %s (expected --export-only)\n' "$arg" >&2; exit 2 ;;
+	esac
+done
+
 export DATABASE_URL="${DATABASE_URL:-sqlite://database/data/portfolio.db}"
 export SQLX_OFFLINE="${SQLX_OFFLINE:-false}"
 
@@ -82,6 +92,11 @@ test -f "$STATIC_DIST/site/data/manifest.json"
 STATIC_PROJECT_COUNT=$(sqlite3 database/data/portfolio.db 'SELECT COUNT(*) FROM projects;')
 printf 'Static export generated JSON manifest and site index; projects=%s\n' "$STATIC_PROJECT_COUNT"
 rm -rf "$STATIC_DIST"
+
+if [ "$EXPORT_ONLY" = "1" ]; then
+	printf '\n==> Export-only checks passed (skipping Leptos build, SQLx check, cargo check, clippy, tests)\n'
+	exit 0
+fi
 
 printf '\n==> Leptos full-stack build smoke test\n'
 cargo leptos build

@@ -17,6 +17,8 @@ Commands:
   lint         Run treefmt, cargo fmt check, and clippy
   run          Run cargo run
   test         Run cargo nextest
+  ci           Run the full project CI gate (scripts/ci.sh)
+  tests        Run cargo nextest; flags: --ci = full CI gate, --export = content/seed/export checks
   version      Show rustc version
   port         Show the process listening on a TCP port (default: 3000)
   kill-port    Kill the process listening on a TCP port (default: 3000)
@@ -71,6 +73,34 @@ run)
   ;;
 test)
   exec cargo nextest run "$@"
+  ;;
+ci)
+  exec bash scripts/ci.sh "$@"
+  ;;
+tests)
+  want_ci=0
+  want_export=0
+  for arg in "$@"; do
+    case "$arg" in
+    --ci) want_ci=1 ;;
+    --export) want_export=1 ;;
+    *)
+      printf 'Unknown tests flag: %s\n' "$arg" >&2
+      printf 'Usage: rust-commands tests [--ci] [--export]\n' >&2
+      exit 2
+      ;;
+    esac
+  done
+  if [ "$want_export" = 1 ]; then
+    bash scripts/ci.sh --export-only || exit 1
+  fi
+  if [ "$want_ci" = 1 ]; then
+    exec bash scripts/ci.sh
+  fi
+  if [ "$want_export" = 1 ]; then
+    exit 0
+  fi
+  exec cargo nextest run
   ;;
 version)
   exec rustc --version
