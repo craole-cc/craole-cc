@@ -22,12 +22,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Homepage scroll hint is higher-contrast, is a focusable link to the content below, and fades out once scrolling starts.
 - Footer Contact heading is now an `h2` so it no longer competes with each page's `h1`.
 - Deleted dead code: the orphaned `components/footer/footer.rs` duplicate, unrendered home sections (About/Philosophy/Experience/Stacks/Projects), dead `constants/tech.rs` data, and the unused Log `Hero` component.
-- Clarified dev-server ports in README/CONTRIBUTING (Nix `leptoswatch` defaults to 3000; plain `cargo leptos watch` uses `Cargo.toml`'s 3005) and aligned the Playwright default `BASE_URL` to 3005.
+- Clarified dev-server ports in README/CONTRIBUTING and aligned the Playwright default `BASE_URL` to 3005; the Nix `leptoswatch` wrapper now also defaults to the `Cargo.toml` site port (3005) instead of overriding it with 3000.
 
 ### Fixed
 
 - E2E suite: removed selectors for hero elements that no longer exist (CTA buttons, badge, stats panel), fixed the Playwright base URL port mismatch, ignored the generated `tests/playwright-report/`, and added specs for the scroll-hint fade, section back-links, and the explore invite.
 - Site search: removed the FTS prefix query built and discarded in `sitewide_search` (each `search_*` function already builds its own).
+- `mc leptoswatch` with no port argument died silently (`shift` with no arguments under `set -e`, and a `[y/N]` prompt that exited on EOF); it now defaults to port 3005 and always explains an occupied-port abort.
 
 ## [0.2.24] - 2026-07-31
 

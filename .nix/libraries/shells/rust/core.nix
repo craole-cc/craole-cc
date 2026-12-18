@@ -171,11 +171,11 @@
         run = ''exec rust-commands watch-run "$@"'';
       };
       port = {
-        description = "Show the process listening on a TCP port (default: 3000)";
+        description = "Show the process listening on a TCP port (default: 3005)";
         run = ''exec rust-commands port "$@"'';
       };
       kill-port = {
-        description = "Kill the process listening on a TCP port (default: 3000)";
+        description = "Kill the process listening on a TCP port (default: 3005)";
         run = ''exec rust-commands kill-port "$@"'';
       };
       kill-3000 = {
@@ -183,7 +183,7 @@
         run = ''exec rust-commands kill-port 3000 "$@"'';
       };
       leptoswatch = {
-        description = "Check/clear local Leptos ports, then run cargo leptos watch (default: 3000)";
+        description = "Check/clear local Leptos ports, then run cargo leptos watch (default: 3005)";
         run = ''exec rust-commands leptoswatch "$@"'';
       };
       watch-test = {

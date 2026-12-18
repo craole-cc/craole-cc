@@ -38,10 +38,10 @@ done
 printf '\n'
 
 section "Project Shortcuts" \
-  "port [3000]             Show the process listening on a TCP port" \
-  "kill-port [3000]        Kill the process listening on a TCP port" \
+  "port [3005]             Show the process listening on a TCP port" \
+  "kill-port [3005]        Kill the process listening on a TCP port" \
   "kill-3000               Kill the process listening on port 3000" \
-  "leptoswatch [3000]      Check/clear ports, then cargo leptos watch" \
+  "leptoswatch [3005]      Check/clear ports, then cargo leptos watch" \
   "reset-flake             Remove deployed templates and temp dirs"
 
 section "Templates" \

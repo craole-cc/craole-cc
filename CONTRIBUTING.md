@@ -96,10 +96,10 @@ The database file is intentionally ignored from git.
 leptoswatch
 ```
 
-The app will be available at `http://127.0.0.1:3000` (Nix `leptoswatch` default; plain
-`cargo leptos watch` uses `Cargo.toml`'s `site-addr`, `127.0.0.1:3005`). The server hot-reloads on changes to Rust,
-Sass, and assets. Use `leptoswatch 3005` to run on another port; the reload port is set to the next
-port (`3006` in that example). If either port is already occupied, the shortcut prints the listener
+The app will be available at `http://127.0.0.1:3005` (both the Nix `leptoswatch` wrapper and plain
+`cargo leptos watch` use `Cargo.toml`'s `site-addr`; hot-reload is on `3006`). The server hot-reloads on changes to Rust,
+Sass, and assets. Use `leptoswatch 4000` to run on another port; the reload port is set to the next
+port (`4001` in that example). If either port is already occupied, the shortcut prints the listener
 with `lsof` and asks whether to kill it before starting `cargo leptos watch`.
 
 ---

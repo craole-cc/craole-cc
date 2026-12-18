@@ -19,10 +19,10 @@ Commands:
   test         Run cargo nextest; flags: --ci = full CI gate, --export = content/seed/export checks
   ci           Run the full project CI gate (scripts/ci.sh)
   version      Show rustc version
-  port         Show the process listening on a TCP port (default: 3000)
-  kill-port    Kill the process listening on a TCP port (default: 3000)
+  port         Show the process listening on a TCP port (default: 3005)
+  kill-port    Kill the process listening on a TCP port (default: 3005)
   kill-3000    Kill the process listening on TCP port 3000
-  leptoswatch  Check/clear ports, then run cargo leptos watch (default: 3000)
+  leptoswatch  Check/clear ports, then run cargo leptos watch (default: 3005)
   watch-check  Watch cargo check
   watch-run    Watch cargo run
   watch-test   Watch cargo nextest
@@ -97,13 +97,13 @@ version)
   exec rustc --version
   ;;
 port)
-  port=${1:-3000}
+  port=${1:-3005}
   if ! lsof -nP -iTCP:"$port" -sTCP:LISTEN; then
     printf 'No process is listening on TCP port %s.\n' "$port"
   fi
   ;;
 kill-port)
-  port=${1:-3000}
+  port=${1:-3005}
   pids=$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)
   if [ -z "$pids" ]; then
     printf 'No process is listening on TCP port %s.\n' "$port"
@@ -122,13 +122,14 @@ kill-3000)
   kill $pids
   ;;
 leptoswatch)
-  port=${1:-3000}
+  port=${1:-3005}
   case "$port" in
     ''|*[!0-9]*)
-      port=3000
+      port=3005
       ;;
     *)
-      shift
+      # $1 may be unset when the default kicked in; only shift real args.
+      if [ $# -ge 1 ]; then shift; fi
       ;;
   esac
 
@@ -148,7 +149,7 @@ leptoswatch)
   if [ -n "$occupied_pids" ]; then
     printf '\nPort(s) in use: %s\n' "$occupied_ports"
     printf 'Kill listener(s) and continue with cargo leptos watch? [y/N] '
-    read -r answer
+    read -r answer || answer=""
     case "$answer" in
       y|Y|yes|YES)
         printf 'Killing listener PID(s): %s\n' "$occupied_pids"
