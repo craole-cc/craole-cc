@@ -49,7 +49,8 @@ Owner-requested items:
 ## Phase 3 — Tests, DX and Hardening (milestone #3)
 
 - [ ] Wire Playwright into CI (`.github/workflows/ci.yml` / `scripts/ci.sh`
-      never run it). Selector/port/`end2end-dir` fixes done in Phase 1.
+      never run it). Selector/port/`end2end-dir` fixes done in Phase 1;
+      the Nix dev shell now ships `nodejs` + `pnpm` for the suite.
 - [ ] Harden the contact endpoint: generic client errors (log sqlx errors
       server-side), rate limiting, stricter email validation
       (`app/src/database/contact.rs`); guard or remove the public `/admin`
