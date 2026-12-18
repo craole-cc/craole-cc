@@ -52,12 +52,15 @@
     display: block;
     width: 2px;
     height: 4rem;
-    // Starts at the SCROLL label's exact colour/opacity (`currentColor`
-    // inherits the anchor's `color: oklch(1 0 0 / 0.95)`) and tapers
-    // smoothly to transparent at the tip: full strength where it meets
-    // the label, gone by the bottom. The pulse animation only breathes
-    // the length; it never touches opacity.
-    background: linear-gradient(to bottom, currentColor, transparent);
+    // Starts at the SCROLL label's colour (`currentColor` inherits the
+    // anchor's `color: oklch(1 0 0 / 0.95)`), dialled a touch more
+    // transparent via color-mix, and tapers smoothly to transparent at
+    // the tip. The draw-in animation handles the extending/dissolving.
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklch, currentColor 80%, transparent),
+      transparent
+    );
     transform-origin: top;
     animation: scroll-pulse-vertical 2.2s ease-in-out infinite;
   }
