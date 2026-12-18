@@ -1,10 +1,10 @@
 use crate::prelude::*;
 
-const CONTACT_NAME_KEY : &'static str = "craole:contact:name";
-const CONTACT_EMAIL_KEY : &'static str = "craole:contact:email";
-const CONTACT_SUBJECT_KEY : &'static str = "craole:contact:subject";
-const CONTACT_MESSAGE_KEY : &'static str = "craole:contact:message";
-const CONTACT_KEYS : [&'static str; 4] = [
+const CONTACT_NAME_KEY : &str = "craole:contact:name";
+const CONTACT_EMAIL_KEY : &str = "craole:contact:email";
+const CONTACT_SUBJECT_KEY : &str = "craole:contact:subject";
+const CONTACT_MESSAGE_KEY : &str = "craole:contact:message";
+const CONTACT_KEYS : [&str; 4] = [
   CONTACT_NAME_KEY,
   CONTACT_EMAIL_KEY,
   CONTACT_SUBJECT_KEY,
