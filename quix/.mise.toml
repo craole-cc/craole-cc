@@ -1,0 +1,15 @@
+[tasks.test]
+description = "Run tests"
+run = "cargo test"
+
+[tasks.lint]
+description = "Run clippy"
+run = "cargo clippy --all-targets -- -D warnings"
+
+[tasks.fmt]
+description = "Format the project"
+run = "treefmt"
+
+[tasks.detect]
+description = "Print detected environment as JSON"
+run = "cargo run -- detect --json"
