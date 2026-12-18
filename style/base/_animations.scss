@@ -48,13 +48,14 @@
 @keyframes scroll-pulse-vertical {
   // Draws itself from the label: nothing at rest, extends downward
   // (transform-origin: top) with a smooth ease-in, holds, then
-  // dissolves and repeats.
+  // dissolves and repeats. Growth stays a single segment: a
+  // mid-growth keyframe zeroes the velocity there and the line
+  // visibly stalls at half-length.
   0% {
     transform: scaleY(0);
     opacity: 0;
   }
-  35% {
-    transform: scaleY(0.5);
+  30% {
     opacity: 1;
   }
   65% {
