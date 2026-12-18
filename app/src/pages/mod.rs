@@ -36,7 +36,7 @@ pub const PAGES : [Page; 5] = [
   Page {
     label :       "Contact",
     description : "Send a message and start a conversation",
-    path :        "/#contact",
+    path :        "#contact",
   },
 ];
 

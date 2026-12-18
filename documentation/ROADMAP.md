@@ -21,9 +21,11 @@ Owner-requested items:
       linking Dev/Art/Log index pages back Home; detail pages migrated from
       three hand-rolled back anchors to the same component.
 - [x] Remove the boxed "Areas" cards under the Dev/Art/Log huge cards
-      (`Areas`/`AREAS` deleted); replaced with a slim "Explore the work"
-      invite band keeping Full-Stack Development · Data and Business
-      Intelligence · AI and Automation · Infrastructure as clean text.
+      (`Areas`/`AREAS` deleted) — and, after review, the interim
+      "Explore the work" invite band too. Homepage goes straight from the
+      Dev/Art/Log cards to Highlights.
+- [x] Contact link scrolls to the footer form in place (`#contact`);
+      typed fields persist across pages in `sessionStorage` until sent.
 - [x] Homepage scroll hint: higher contrast, focusable anchor to
       `#disciplines`, fades out (`hero__scroll--scrolled`) once scrolling
       starts.

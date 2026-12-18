@@ -58,34 +58,3 @@ pub fn Disciplines() -> impl IntoView {
     </section>
   }
 }
-
-/// Slim invite band that replaced the boxed "Areas" card grid.
-///
-/// Keeps the practice areas as one clean line of text and invites visitors
-/// straight into the work, instead of repeating the Dev/Art/Log cards above
-/// as another row of boxes.
-#[component]
-pub fn Explore() -> impl IntoView {
-  view! {
-    <section id="what-i-build" class="explore" aria-labelledby="explore-title">
-      <h2 id="explore-title" class="explore__title">
-        "Explore the work"
-      </h2>
-      <p class="explore__copy">
-        "Full-Stack Development · Data and Business Intelligence · AI and Automation ·
-        Infrastructure and systems."
-      </p>
-      <div class="explore__actions">
-        <a class="explore__cta" href="/dev">
-          "View projects →"
-        </a>
-        <a class="explore__link" href="/art">
-          "Art"
-        </a>
-        <a class="explore__link" href="/log">
-          "Log"
-        </a>
-      </div>
-    </section>
-  }
-}

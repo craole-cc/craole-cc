@@ -11,13 +11,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Shared `BackLink` component (`←` + label) used by the Dev, Art, and Log index pages to link back Home, and by all detail pages to link back to their section — replacing three hand-rolled back anchors.
-- Slim "Explore the work" invite band on the homepage (Full-Stack Development · Data and Business Intelligence · AI and Automation · Infrastructure) with calls to action into projects, art, and the log.
 - First unit tests in the `app` crate: OKLCH hue conversion, log read-time/article-body helpers, and Markdown sanitiser paths.
 - `documentation/ROADMAP.md` tracking the repo-review follow-up against GitHub milestones #1–#3.
 
 ### Changed
 
-- Removed the boxed "Areas" card grid from beneath the Dev/Art/Log homepage cards for a cleaner homepage; the practice areas now appear as one clean text line in the invite band.
+- Removed the boxed "Areas" card grid (and the interim Explore invite band) from beneath the Dev/Art/Log homepage cards for a cleaner homepage.
+- Contact nav now scrolls to the footer form in place (`#contact`) instead of navigating home, and typed name/email/subject/message persist across pages for the tab session (cleared on successful send).
+- Dev project cards stretch to equal height per row, eliminating alignment gaps from varying description lengths.
 - Homepage scroll hint is higher-contrast, is a focusable link to the content below, and fades out once scrolling starts.
 - Footer Contact heading is now an `h2` so it no longer competes with each page's `h1`.
 - Deleted dead code: the orphaned `components/footer/footer.rs` duplicate, unrendered home sections (About/Philosophy/Experience/Stacks/Projects), dead `constants/tech.rs` data, and the unused Log `Hero` component.

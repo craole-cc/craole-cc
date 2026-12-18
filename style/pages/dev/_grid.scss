@@ -10,6 +10,8 @@
   &__featured {
     display: grid;
     grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    align-items: stretch;
     gap: spacing(6);
     margin-bottom: spacing(12);
 
@@ -28,6 +30,8 @@
   &__rest {
     display: grid;
     grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    align-items: stretch;
     gap: spacing(6);
 
     @include breakpoint(sm) {

@@ -13,6 +13,7 @@
   transition: border-color duration(fast), box-shadow duration(fast), transform duration(fast);
   cursor: pointer;
   box-shadow: none;
+  height: 100%;
 
   &:hover {
     border-color: var(--color-text);

@@ -57,9 +57,6 @@ export const SEL = {
   heroScroll: ".hero__scroll",
   heroScrollScrolled: "hero__scroll--scrolled",
 
-  // Home explore invite (replaced the Areas card grid)
-  explore: ".explore",
-
   // Shared back link (section headers + detail pages)
   backLink: ".back-link",
 
