@@ -11,7 +11,6 @@ pub use {
   featured::*,
   filter::*,
   header::*,
-  hero::*,
   post::*,
   utils::*,
   view::*,

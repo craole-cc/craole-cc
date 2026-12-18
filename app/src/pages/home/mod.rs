@@ -8,12 +8,9 @@ mod view;
 pub use {
   contact::*,
   disciplines::*,
-  experience::*,
   hero::*,
   highlights::*,
   personal::*,
-  projects::*,
-  tech::*,
   view::*,
 };
 
