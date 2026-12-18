@@ -10,6 +10,8 @@
   &__featured {
     display: grid;
     grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    align-items: stretch;
     gap: spacing(6);
     margin-bottom: spacing(12);
 
@@ -23,11 +25,22 @@
         grid-column: 1 / -1;
       }
     }
+
+    // With an even featured count the last card sits alone in its row
+    // (the first card spans full width); stretch it across instead of
+    // leaving an empty cell beside it.
+    .dev-card:last-child:nth-child(even) {
+      @include breakpoint(md) {
+        grid-column: 1 / -1;
+      }
+    }
   }
 
   &__rest {
     display: grid;
     grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    align-items: stretch;
     gap: spacing(6);
 
     @include breakpoint(sm) {

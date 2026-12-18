@@ -151,8 +151,12 @@
         run = ''exec rust-commands run "$@"'';
       };
       test = {
-        description = "Run cargo nextest";
+        description = "Run cargo nextest; --ci runs the full CI gate, --export runs content/seed/export checks";
         run = ''exec rust-commands test "$@"'';
+      };
+      ci = {
+        description = "Run the full project CI gate (scripts/ci.sh)";
+        run = ''exec rust-commands ci "$@"'';
       };
       version = {
         description = "Show rustc version";
@@ -167,11 +171,11 @@
         run = ''exec rust-commands watch-run "$@"'';
       };
       port = {
-        description = "Show the process listening on a TCP port (default: 3000)";
+        description = "Show the process listening on a TCP port (default: 3005)";
         run = ''exec rust-commands port "$@"'';
       };
       kill-port = {
-        description = "Kill the process listening on a TCP port (default: 3000)";
+        description = "Kill the process listening on a TCP port (default: 3005)";
         run = ''exec rust-commands kill-port "$@"'';
       };
       kill-3000 = {
@@ -179,8 +183,16 @@
         run = ''exec rust-commands kill-port 3000 "$@"'';
       };
       leptoswatch = {
-        description = "Check/clear local Leptos ports, then run cargo leptos watch (default: 3000)";
+        description = "Check/clear local Leptos ports, then run cargo leptos watch (default: 3005)";
         run = ''exec rust-commands leptoswatch "$@"'';
+      };
+      serve = {
+        description = "Start the site with cargo leptos watch (ports from Cargo.toml)";
+        run = ''exec rust-commands serve "$@"'';
+      };
+      web = {
+        description = "Alias for serve";
+        run = ''exec rust-commands serve "$@"'';
       };
       watch-test = {
         description = "Watch cargo nextest";
@@ -218,6 +230,9 @@
         gh
         lsof
         psmisc
+        #~@ Web & E2E tooling (Playwright suite in tests/)
+        nodejs
+        pnpm
         #~@ Watch
         bacon
         cargo-watch

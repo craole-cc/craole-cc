@@ -32,7 +32,7 @@ const IS_CI = !!process.env.CI;
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 /** The URL Playwright will use as the base for all relative `page.goto()` calls. */
-const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3005";
 
 /**
  * Per-test timeout (ms).
@@ -188,7 +188,7 @@ export default defineConfig({
    * Leptos dev-server lifecycle:
    *
    *  LOCAL  — `reuseExistingServer: true`
-   *    If `cargo leptos watch` is already running on port 3000 (e.g. in a
+   *    If `cargo leptos watch` is already running on port 3005 (e.g. in a
    *    separate terminal), Playwright reuses it and skips the compile step,
    *    giving sub-second test startup.  If no server is found, it starts one.
    *
@@ -203,6 +203,8 @@ export default defineConfig({
    *    job log) for build diagnostics.
    */
   webServer: {
+    // cargo-leptos needs the workspace manifest; tests/ has none, so run at repo root.
+    cwd: "..",
     command: "cargo leptos watch",
     url: BASE_URL,
     reuseExistingServer: !IS_CI,

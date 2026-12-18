@@ -28,19 +28,22 @@ section() {
 
 header
 
-section "Mission Control" \
-  "mission-control list   Show available workflow commands" \
-  "mc check               Run cargo check" \
-  "mc test                Run cargo nextest" \
-  "mc deploy --force      Reinstall template files"
+# Mission Control list is generated live from `mission-control list`
+# (sourced from `missionCommands` in core.nix) so this banner can never
+# drift out of sync with the commands the shell actually provides.
+"${CMD_GUM}" style --foreground 212 --bold " Mission Control"
+mission-control list | awk '/^  [^ ]/ {print}' | while IFS= read -r line; do
+  "${CMD_GUM}" style --foreground 250 "  $line"
+done
+printf '\n'
 
 section "Project Shortcuts" \
-  "rust-commands fmt       Format with cargo fmt and treefmt" \
-  "rust-commands lint      Run treefmt, fmt check, and clippy" \
-  "rust-commands watch-run Watch cargo run" \
-  "port [3000]             Show the process listening on a TCP port" \
-  "kill-3000               Kill the process listening on TCP port 3000" \
-  "reset-flake            Remove deployed templates and temp dirs"
+  "port [3005]             Show the process listening on a TCP port" \
+  "kill-port [3005]        Kill the process listening on a TCP port" \
+  "kill-3000               Kill the process listening on port 3000" \
+  "leptoswatch [3005]      Check/clear ports, then cargo leptos watch" \
+  "serve                   Start the site (cargo leptos watch)" \
+  "reset-flake             Remove deployed templates and temp dirs"
 
 section "Templates" \
   "Templates deploy automatically on shell entry" \

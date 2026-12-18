@@ -10,9 +10,29 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Shared `BackLink` component (`←` + label) used by the Dev, Art, and Log index pages to link back Home, and by all detail pages to link back to their section — replacing three hand-rolled back anchors.
+- First unit tests in the `app` crate: OKLCH hue conversion, log read-time/article-body helpers, and Markdown sanitiser paths.
+- `documentation/ROADMAP.md` tracking the repo-review follow-up against GitHub milestones #1–#3.
+- `mc serve` (alias `mc web`) Mission Control commands that start the site with plain `cargo leptos watch`, bypassing the `leptoswatch` port pre-check prompt.
+
 ### Changed
 
+- Removed the boxed "Areas" card grid (and the interim Explore invite band) from beneath the Dev/Art/Log homepage cards for a cleaner homepage.
+- Contact nav now scrolls to the footer form in place (`#contact`) instead of navigating home, and typed name/email/subject/message persist across pages for the tab session (cleared on successful send).
+- Dev project cards stretch to equal height per row, eliminating alignment gaps from varying description lengths.
+- Homepage scroll hint is higher-contrast, is a focusable link to the content below, and fades out once scrolling starts; its line now stays at label brightness instead of pulsing to near-invisible.
+- Footer Contact heading is now an `h2` so it no longer competes with each page's `h1`.
+- Deleted dead code: the orphaned `components/footer/footer.rs` duplicate, unrendered home sections (About/Philosophy/Experience/Stacks/Projects), dead `constants/tech.rs` data, and the unused Log `Hero` component.
+- Clarified dev-server ports in README/CONTRIBUTING and aligned the Playwright default `BASE_URL` to 3005; the Nix `leptoswatch` wrapper now also defaults to the `Cargo.toml` site port (3005) instead of overriding it with 3000.
+
 ### Fixed
+
+- E2E suite: removed selectors for hero elements that no longer exist (CTA buttons, badge, stats panel), fixed the Playwright base URL port mismatch, ignored the generated `tests/playwright-report/`, and added specs for the scroll-hint fade, section back-links, and the explore invite.
+- Site search: removed the FTS prefix query built and discarded in `sitewide_search` (each `search_*` function already builds its own).
+- `mc leptoswatch` with no port argument died silently (`shift` with no arguments under `set -e`, and a `[y/N]` prompt that exited on EOF); it now defaults to port 3005 and always explains an occupied-port abort.
+- Dev page: with an even featured-project count the featured grid left an empty cell beside the last card (e.g. ephelog); the last featured card now spans the full row instead.
+- Contact form text was too small (12px labels and fields); labels are now 14px and fields 16px.
+- Removed the accidentally-merged `quix` crate from the workspace; it now lives at github.com/Craole/quix.
 
 ## [0.2.24] - 2026-07-31
 

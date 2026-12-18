@@ -19,6 +19,15 @@ test.describe("Navigation", () => {
     await expect(nav).toHaveClass(new RegExp(SEL.navScrolled));
   });
 
+  test("section pages link back home", async ({ page }) => {
+    for (const path of ["/dev", "/art", "/log"]) {
+      await page.goto(path);
+      const link = page.locator(SEL.backLink).first();
+      await expect(link).toBeVisible();
+      expect(await link.getAttribute("href")).toBe("/");
+    }
+  });
+
   test("nav links are present on desktop", async ({ desktopPage: page }) => {
     const links = page.locator(SEL.navLink);
     await expect(links.first()).toBeVisible();

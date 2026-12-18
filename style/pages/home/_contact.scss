@@ -95,7 +95,7 @@
       flex-direction: column;
       gap: spacing(2);
       color: var(--color-text-muted);
-      font-size: fontsize(sm);
+      font-size: fontsize(base);
       font-weight: 700;
     }
 
@@ -105,6 +105,7 @@
       padding: spacing(3);
       color: var(--color-text);
       font: inherit;
+      font-size: fontsize(md);
       font-weight: 400;
       background: var(--color-bg-surface);
       border: 1px solid var(--color-border);
@@ -196,7 +197,7 @@
   &__note {
     margin: spacing(4) 0 0;
     color: var(--color-text-faint);
-    font-size: fontsize(xs);
+    font-size: fontsize(sm);
   }
 
   @include breakpoint(md) {

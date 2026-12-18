@@ -1,12 +1,59 @@
 use crate::prelude::*;
 
+const CONTACT_NAME_KEY : &str = "craole:contact:name";
+const CONTACT_EMAIL_KEY : &str = "craole:contact:email";
+const CONTACT_SUBJECT_KEY : &str = "craole:contact:subject";
+const CONTACT_MESSAGE_KEY : &str = "craole:contact:message";
+const CONTACT_KEYS : [&str; 4] = [
+  CONTACT_NAME_KEY,
+  CONTACT_EMAIL_KEY,
+  CONTACT_SUBJECT_KEY,
+  CONTACT_MESSAGE_KEY,
+];
+
+#[cfg(feature = "hydrate")]
+fn contact_stored(key : &'static str,) -> String {
+  window()
+    .and_then(|win| win.session_storage().ok().flatten())
+    .and_then(|storage| storage.get_item(key,).ok().flatten())
+    .unwrap_or_default()
+}
+
+#[cfg(not(feature = "hydrate"))]
+fn contact_stored(_key : &'static str,) -> String {
+  String::new()
+}
+
+#[cfg(feature = "hydrate")]
+fn contact_store(key : &'static str, value : &str,) {
+  if let Some(storage,) = window().and_then(|win| win.session_storage().ok().flatten(),) {
+    let _ = storage.set_item(key, value,);
+  }
+}
+
+#[cfg(not(feature = "hydrate"))]
+fn contact_store(_key : &'static str, _value : &str,) {}
+
+#[cfg(feature = "hydrate")]
+fn contact_clear() {
+  if let Some(storage,) = window().and_then(|win| win.session_storage().ok().flatten(),) {
+    for key in CONTACT_KEYS {
+      let _ = storage.remove_item(key,);
+    }
+  }
+}
+
+#[cfg(not(feature = "hydrate"))]
+fn contact_clear() {}
+
+
 #[component]
 #[allow(clippy::too_many_lines)]
 pub fn Contact() -> impl IntoView {
-  let (name, set_name,) = signal(String::new(),);
-  let (email, set_email,) = signal(String::new(),);
-  let (subject, set_subject,) = signal(String::new(),);
-  let (message, set_message,) = signal(String::new(),);
+  let (name, set_name,) = signal(contact_stored(CONTACT_NAME_KEY,),);
+  let (email, set_email,) = signal(contact_stored(CONTACT_EMAIL_KEY,),);
+  let (subject, set_subject,) = signal(contact_stored(CONTACT_SUBJECT_KEY,),);
+  let (message, set_message,) = signal(contact_stored(CONTACT_MESSAGE_KEY,),);
   let (website, set_website,) = signal(String::new(),);
   let (status, set_status,) = signal(Option::<String,>::None,);
   let (submitting, set_submitting,) = signal(false,);
@@ -40,6 +87,7 @@ pub fn Contact() -> impl IntoView {
           set_email.set(String::new(),);
           set_subject.set(String::new(),);
           set_message.set(String::new(),);
+          contact_clear();
           set_status.set(Some("Thanks — your message is on its way. Expect a response from info@craole.cc soon.".into(),),);
         }
         Err(error,) => set_status.set(Some(error.to_string(),),),
@@ -53,7 +101,7 @@ pub fn Contact() -> impl IntoView {
         <div class="contact-section__intro">
           <div class="contact-section__copy">
             <p class="contact-section__label">"Have something to share?"</p>
-            <h1 id="contact-title" class="contact-section__title">"Let's connect."</h1>
+            <h2 id="contact-title" class="contact-section__title">"Let's connect."</h2>
             <p class="contact-section__sub">
               "Whether you want to talk about a project, a photograph, a visual idea, music, teaching English, or a thought worth developing, I’d love to hear from you."
             </p>
@@ -76,7 +124,11 @@ pub fn Contact() -> impl IntoView {
                 maxlength="120"
                 autocomplete="name"
                 prop:value=move || name.get()
-                on:input=move |event| set_name.set(event_target_value(&event))
+                on:input=move |event| {
+                  let value = event_target_value(&event);
+                  contact_store(CONTACT_NAME_KEY, &value,);
+                  set_name.set(value,);
+                }
               />
             </label>
             <label>
@@ -87,7 +139,11 @@ pub fn Contact() -> impl IntoView {
                 maxlength="254"
                 autocomplete="email"
                 prop:value=move || email.get()
-                on:input=move |event| set_email.set(event_target_value(&event))
+                on:input=move |event| {
+                  let value = event_target_value(&event);
+                  contact_store(CONTACT_EMAIL_KEY, &value,);
+                  set_email.set(value,);
+                }
               />
             </label>
           </div>
@@ -97,7 +153,11 @@ pub fn Contact() -> impl IntoView {
               required
               maxlength="180"
               prop:value=move || subject.get()
-              on:input=move |event| set_subject.set(event_target_value(&event))
+              on:input=move |event| {
+                  let value = event_target_value(&event);
+                  contact_store(CONTACT_SUBJECT_KEY, &value,);
+                  set_subject.set(value,);
+                }
             />
           </label>
           <label>
@@ -107,7 +167,11 @@ pub fn Contact() -> impl IntoView {
               maxlength="8000"
               rows="6"
               prop:value=move || message.get()
-              on:input=move |event| set_message.set(event_target_value(&event))
+              on:input=move |event| {
+                  let value = event_target_value(&event);
+                  contact_store(CONTACT_MESSAGE_KEY, &value,);
+                  set_message.set(value,);
+                }
             ></textarea>
           </label>
           // Honeypot field: invisible to normal visitors, useful against simple bots.

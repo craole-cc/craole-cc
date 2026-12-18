@@ -14,12 +14,14 @@
   margin: 0;
   overflow: hidden;
 
-  // Reveal overlay on hover
-  &:hover .art-detail__overlay {
+  // Reveal overlay on hover or when keyboard focus enters it
+  &:hover .art-detail__overlay,
+  &:focus-within .art-detail__overlay {
     opacity: 1;
   }
 
-  &:hover .art-detail__meta {
+  &:hover .art-detail__meta,
+  &:focus-within .art-detail__meta {
     transform: translateY(0);
     opacity: 1;
   }
@@ -53,24 +55,7 @@
   transition: opacity duration(slow) ease;
 }
 
-// -- Back nav ──────────────────────────────────────────────────────────────────
-
-.art-detail__back {
-  a {
-    font-family: var(--font-label);
-    font-size: fontsize(xs);
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: oklch(1 0 0 / 0.8);
-    text-decoration: none;
-    transition: color duration(fast);
-
-    &:hover {
-      color: #fff;
-    }
-  }
-}
+// Back-link styles live in components/buttons/_back_link.scss (--on-photo variant)
 
 // -- Meta ──────────────────────────────────────────────────────────────────────
 

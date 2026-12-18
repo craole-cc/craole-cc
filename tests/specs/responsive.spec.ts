@@ -16,11 +16,11 @@ test.describe("Responsive layout", () => {
     );
   });
 
-  test("hero stats panel is hidden on mobile", async ({ mobilePage: page }) => {
-    await expect(page.locator(SEL.heroStats)).toBeHidden();
+  test("hero headline is visible on mobile", async ({ mobilePage: page }) => {
+    await expect(page.locator(SEL.heroHeadline)).toBeVisible();
   });
 
-  test("hero stats panel is visible on desktop", async ({ desktopPage: page }) => {
-    await expect(page.locator(SEL.heroStats)).toBeVisible();
+  test("hero headline is visible on desktop", async ({ desktopPage: page }) => {
+    await expect(page.locator(SEL.heroHeadline)).toBeVisible();
   });
 });

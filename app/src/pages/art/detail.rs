@@ -38,8 +38,8 @@ pub fn Detail() -> impl IntoView {
                     />
                     // Metadata overlay — visible on hover via CSS
                     <figcaption class="art-detail__overlay">
-                      <nav class="art-detail__back">
-                        <a href="/art">"← Art"</a>
+                      <nav aria-label="Breadcrumb">
+                        <BackLink href="/art" label="Art" extra_class="back-link--on-photo" />
                       </nav>
                       <div class="art-detail__meta">
                         <h1 class="art-detail__title">{item.title.clone()}</h1>
@@ -74,7 +74,7 @@ pub fn Detail() -> impl IntoView {
               view! {
                 <div class="art-empty readable">
                   <h2>"Photo not found."</h2>
-                  <a href="/art">"← Back to Art"</a>
+                  <BackLink href="/art" label="Back to Art" />
                 </div>
               }
                 .into_any()

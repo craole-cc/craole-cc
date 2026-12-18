@@ -179,3 +179,23 @@ pub fn apply_hue_to_root(hue : f64,) {
     let _ = el.style().set_property("--hue", &format!("{hue:.1}"),);
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::rgb_to_oklch_hue;
+
+  #[test]
+  fn achromatic_colours_have_no_hue() {
+    assert!(rgb_to_oklch_hue(0.0, 0.0, 0.0,).is_none());
+    assert!(rgb_to_oklch_hue(255.0, 255.0, 255.0,).is_none());
+    assert!(rgb_to_oklch_hue(128.0, 128.0, 128.0,).is_none());
+  }
+
+  #[test]
+  fn saturated_colours_have_a_hue_in_range() {
+    for (r, g, b) in [(255.0, 0.0, 0.0,), (0.0, 255.0, 0.0,), (0.0, 0.0, 255.0,)] {
+      let hue = rgb_to_oklch_hue(r, g, b,).expect("saturated colour should have a hue");
+      assert!((0.0..360.0).contains(&hue,), "{hue} outside 0..360");
+    }
+  }
+}

@@ -58,31 +58,3 @@ pub fn Disciplines() -> impl IntoView {
     </section>
   }
 }
-
-#[component]
-pub fn Areas() -> impl IntoView {
-  view! {
-    <section id="what-i-build" class="areas">
-      <ul class="areas__grid" role="list">
-        {AREAS
-          .iter()
-          .map(|a| {
-            view! {
-              <li>
-                <article class="areas__card">
-                  <h3>
-                    <span aria-hidden="true">{a.emoji}</span>
-                    {a.title}
-                  </h3>
-                  <ul role="list">
-                    {a.points.iter().map(|p| view! { <li>{*p}</li> }).collect_view()}
-                  </ul>
-                </article>
-              </li>
-            }
-          })
-          .collect_view()}
-      </ul>
-    </section>
-  }
-}

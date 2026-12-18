@@ -10,6 +10,11 @@ test.describe("Page foundation", () => {
     expect(response?.status()).toBe(200);
   });
 
+  test("homepage has no areas or explore card section", async ({ homePage: page }) => {
+    expect(await page.locator(".areas__card").count()).toBe(0);
+    expect(await page.locator(".explore").count()).toBe(0);
+  });
+
   test("has no console errors on load", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {

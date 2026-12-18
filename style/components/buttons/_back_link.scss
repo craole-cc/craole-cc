@@ -1,0 +1,54 @@
+@use "../../index" as *;
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: spacing(2);
+  font-size: fontsize(sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition:
+    color duration(fast),
+    transform duration(fast);
+
+  &__arrow {
+    transition: transform duration(fast);
+  }
+
+  &:hover {
+    color: var(--color-primary-text);
+
+    .back-link__arrow {
+      transform: translateX(-2px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+    border-radius: radius(sm);
+  }
+
+  // Extra breathing room below (section headers, post breadcrumb)
+  &--spaced {
+    margin-bottom: spacing(6);
+  }
+
+  // Light variant for photo overlays (art detail)
+  &--on-photo {
+    font-family: var(--font-label);
+    font-size: fontsize(xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: oklch(1 0 0 / 0.85);
+
+    &:hover {
+      color: #fff;
+    }
+
+    &:focus-visible {
+      outline-color: #fff;
+    }
+  }
+}

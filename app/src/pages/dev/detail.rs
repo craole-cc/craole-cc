@@ -226,9 +226,7 @@ fn Content(p : ProjectDetail,) -> impl IntoView {
   view! {
     <article class="dev-detail readable">
       <nav class="dev-detail__nav" aria-label="Breadcrumb">
-        <a class="dev-detail__back" href="/dev">
-          "← Dev"
-        </a>
+        <BackLink href="/dev" label="Dev" extra_class="back-link--spaced" />
       </nav>
 
       <header class="dev-detail__header">
@@ -275,9 +273,7 @@ fn Content(p : ProjectDetail,) -> impl IntoView {
         })}
 
       <footer class="dev-detail__footer">
-        <a class="dev-detail__back" href="/dev">
-          "← Back to Dev"
-        </a>
+        <BackLink href="/dev" label="Back to Dev" />
       </footer>
     </article>
   }
@@ -318,7 +314,7 @@ pub fn Detail() -> impl IntoView {
               view! {
                 <div class="dev-empty readable">
                   <h2>"Project not found."</h2>
-                  <a href="/dev">"← Back to Dev"</a>
+                  <BackLink href="/dev" label="Back to Dev" />
                 </div>
               }
                 .into_any()
