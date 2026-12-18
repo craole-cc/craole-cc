@@ -195,7 +195,7 @@ mod tests {
   fn saturated_colours_have_a_hue_in_range() {
     for (r, g, b) in [(255.0, 0.0, 0.0,), (0.0, 255.0, 0.0,), (0.0, 0.0, 255.0,)] {
       let hue = rgb_to_oklch_hue(r, g, b,).expect("saturated colour should have a hue");
-      assert!((0.0 .. 360.0,).contains(&hue,), "{hue} outside 0..360");
+      assert!((0.0..360.0).contains(&hue,), "{hue} outside 0..360");
     }
   }
 }
