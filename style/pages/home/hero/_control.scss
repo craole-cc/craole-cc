@@ -52,12 +52,12 @@
     display: block;
     width: 2px;
     height: 4rem;
-    // Same exact colour (and opacity) as the SCROLL label: `currentColor`
-    // inherits the anchor's `color: oklch(1 0 0 / 0.95)` — no gradient,
-    // no separate alpha to drift out of sync. The drop-shadow mirrors the
-    // label's text-shadow so the line reads over bright photos too.
-    background: currentColor;
-    filter: drop-shadow(0 1px 12px rgb(0 0 0 / 0.5));
+    // Starts at the SCROLL label's exact colour/opacity (`currentColor`
+    // inherits the anchor's `color: oklch(1 0 0 / 0.95)`) and tapers
+    // smoothly to transparent at the tip: full strength where it meets
+    // the label, gone by the bottom. The pulse animation only breathes
+    // the length; it never touches opacity.
+    background: linear-gradient(to bottom, currentColor, transparent);
     transform-origin: top;
     animation: scroll-pulse-vertical 2.2s ease-in-out infinite;
   }
