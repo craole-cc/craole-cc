@@ -62,16 +62,8 @@ fn arm_slide(index : usize) {
   let Some(document,) = window().and_then(|w| w.document(),) else {
     return;
   };
-  let Ok(slides,) = document.query_selector_all(".hero__slide",) else {
-    return;
-  };
-  let Ok(position,) = u32::try_from(index,) else {
-    return;
-  };
-  let Some(node,) = slides.item(position,) else {
-    return;
-  };
-  let Ok(element,) = node.dyn_into::<web_sys::Element>() else {
+  // Addressed by id: the curated web-sys feature set here has no NodeList.
+  let Some(element,) = document.get_element_by_id(&format!("hero-slide-{index}"),) else {
     return;
   };
   let Some(src,) = SLIDES.get(index,) else {
@@ -144,6 +136,7 @@ pub fn Hero() -> impl IntoView {
             };
             view! {
               <img
+                id=format!("hero-slide-{index}")
                 class="hero__slide"
                 alt=""
                 decoding="async"
