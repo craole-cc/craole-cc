@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup, ports, SQLx, and the quality gate
+    url: https://github.com/craole-cc/craole-cc/blob/main/CONTRIBUTING.md
+    about: Development environment, troubleshooting, and what to run before a pull request.
+  - name: Content authoring and publishing
+    url: https://github.com/craole-cc/craole-cc/blob/main/documentation/UPDATING_SITE.md
+    about: Adding posts, projects, and media, then publishing through production.
+  - name: Roadmap, milestones, and phase parents
+    url: https://github.com/craole-cc/craole-cc/blob/main/documentation/ROADMAP.md
+    about: Phase goals and links to the parent issue and sub-issues for each milestone.
+  - name: How work moves through this repository
+    url: https://github.com/craole-cc/craole-cc/blob/main/AGENTS.md
+    about: Branching, labels, issue hierarchy, and the definition of done.

@@ -53,17 +53,16 @@ Open these pages while previewing:
 - `http://127.0.0.1:3005/log` for blogs and notes
 - `http://127.0.0.1:3005/art` for published media
 
-Before publishing, while still inside `nix develop`:
+Before publishing, run the repository quality gate — stages and options are documented once in
+[CONTRIBUTING.md § Quality Gate Before a PR](../CONTRIBUTING.md#quality-gate-before-a-pr) — then
+inspect exactly what is about to be committed:
 
 ```sh
-bash scripts/ci.sh
+bash scripts/ci.sh   # or, from outside the shell: nix develop --command bash scripts/ci.sh
 git diff --check
 git status --short
 git diff
 ```
-
-From outside the development shell, the equivalent one-shot quality gate is
-`nix develop --command bash scripts/ci.sh`.
 
 Commit only reviewed content and public assets:
 

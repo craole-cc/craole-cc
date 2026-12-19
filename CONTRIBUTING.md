@@ -1,7 +1,8 @@
 # Contributing to [Craole.CC](https://craole.cc)
 
 Thanks for your interest! This document covers how to get the project running locally, how the
-content pipeline works, and what to run before opening a pull request.
+content pipeline works, and what to run before opening a pull request. The issue/branch/pull-request
+workflow is owned by [AGENTS.md](./AGENTS.md); this file owns the toolchain and the quality gate.
 
 ---
 
@@ -238,36 +239,22 @@ dist/data/*.json
 The generated HTML is intentionally simple: it is a deployment safety net and preview artifact, not a
 replacement for the full Leptos/Axum SSR site.
 
-### Add a Project
+### Add a Project or a Post
 
-1. Create a draft template:
+The step-by-step authoring guides live in the owner runbook, so they are not repeated here:
 
-   ```sh
-   cargo run -p content -- new project <slug>
-   ```
+- Projects: [Updating Craole.CC § Add a project](./documentation/UPDATING_SITE.md#add-a-project)
+- Posts: [Updating Craole.CC § Add a blog or log entry](./documentation/UPDATING_SITE.md#add-a-blog-or-log-entry)
 
-2. Edit `content/assets/projects/<slug>.toml`.
-3. Use a lowercase hyphenated `slug`.
-4. Include at minimum `title`, `slug`, `status`, and `description`.
-5. If `featured = true`, also set `published = true`.
-6. Run `cargo run -p content -- validate .`.
-7. Run `bash scripts/ci.sh` before committing.
+Create the draft template, fill it in, then validate before committing:
 
-See [content/SCHEMA.md](./content/SCHEMA.md) for complete field rules and examples.
+```sh
+cargo run -p content -- new project <slug>
+cargo run -p content -- new post <slug>
+cargo run -p content -- validate .
+```
 
-### Add a Post
-
-1. Create a draft template:
-
-   ```sh
-   cargo run -p content -- new post <slug>
-   ```
-
-2. Edit `content/assets/posts/<slug>.md`.
-3. Add frontmatter with `title`, `slug`, and `kind`.
-4. Use `published_at: "YYYY-MM-DD"` when publishing dated content.
-5. Published posts must have a non-empty body.
-6. Run content validation and CI before committing.
+Field rules and validation constraints are in [content/SCHEMA.md](./content/SCHEMA.md).
 
 ---
 
