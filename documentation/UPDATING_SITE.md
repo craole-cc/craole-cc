@@ -284,12 +284,14 @@ keys, or credentials in the served asset tree.
 The production workflow:
 
 1. validates content and runs the Rust/SQLx test suite;
-2. builds the Leptos release and static fallback;
-3. creates a timestamped copy of `/var/lib/craole-cc/portfolio.db`;
-4. applies migrations and synchronizes authored content into a staged database;
-5. atomically switches the database and versioned `/opt/craole-cc/releases/...` release;
-6. restarts `craole-cc.service` and verifies local and public HTTP endpoints;
-7. restores the previous database and release if health checks fail.
+2. runs the Playwright browser suite against a freshly built local server on the same machine
+   (`.github/workflows/ci.yml` → `e2e`), so a broken interface blocks the release;
+3. builds the Leptos release and static fallback;
+4. creates a timestamped copy of `/var/lib/craole-cc/portfolio.db`;
+5. applies migrations and synchronizes authored content into a staged database;
+6. atomically switches the database and versioned `/opt/craole-cc/releases/...` release;
+7. restarts `craole-cc.service` and verifies local and public HTTP endpoints;
+8. restores the previous database and release if health checks fail.
 
 A successful Git push is not enough by itself: wait for the GitHub Actions deployment to finish and
 check the public route.

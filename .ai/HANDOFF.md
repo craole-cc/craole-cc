@@ -124,6 +124,13 @@ Before that, an occupied port 3005 stopped the run with instructions; it now ask
 (`[k]` kill, `[r]` reuse, `[n]` stop), with `--kill-port` / `--reuse-server` answering in advance and
 no killing at all when stdin is not a terminal.
 
+### Deploy gate
+
+`main` now has three jobs in `.github/workflows/ci.yml`: `rust` (hosted, clippy + tests), `e2e`
+(self-hosted theoracle, `--content --e2e --kill-port --no-publish`), and `deploy`, which needs both.
+The browser job takes port 3005 with `--kill-port`, so it will stop a dev server left running on this
+box. It uploads the run report and the per-stage logs as the `browser-report` artifact.
+
 ### Operational notes (owner runs, 2026-12-19)
 
 - The Playwright server timeout is 10 minutes and `E2E_SERVER_TIMEOUT=<ms>` overrides it. A toolchain

@@ -31,7 +31,8 @@ instruction in a second file, link instead.
   invent metrics, employers, clients, or deployments.
 - **A push to `main` deploys production** (see
   [`documentation/UPDATING_SITE.md`](./documentation/UPDATING_SITE.md)). Treat `main` as a release
-  branch, not scratch space.
+  branch, not scratch space. The deploy job waits on the Rust job *and* the Playwright browser
+  suite, so a red spec blocks the release.
 
 ## 2. Repository map
 

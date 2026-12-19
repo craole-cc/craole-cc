@@ -51,9 +51,52 @@ jobs:
       - name: Run project CI
         run: nix develop --accept-flake-config --command bash scripts/ci.sh
 
+  e2e:
+    name: Browser suite
+    needs: rust
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Runs on the box that serves craole.cc, because that is where the Nix shell,
+    # the Playwright browsers, and a warm Cargo target already live.
+    runs-on: [self-hosted, linux, ARM64, theoracle]
+    timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - name: Repair runner workspace ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -un):$(id -gn)" "$GITHUB_WORKSPACE" 2>/dev/null || true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install test dependencies
+        run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cd tests && pnpm install'
+
+      - name: Install chromium
+        run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cd tests && pnpm exec playwright install chromium'
+
+      # --kill-port takes port 3005 from any dev server on this box: the suite
+      # must test a freshly built app, never someone's stale watch process.
+      - name: Run browser suite
+        run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cargo xtask test --content --e2e --kill-port --no-publish'
+
+      - name: Upload browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-report
+          path: |
+            .ai/test-reports/latest.md
+            target/test-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
   deploy:
     name: Deploy production
-    needs: rust
+    needs: [rust, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, ARM64, theoracle]
     timeout-minutes: 30

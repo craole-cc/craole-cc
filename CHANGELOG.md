@@ -26,6 +26,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
+
 - `documentation/ROADMAP.md` is now an index of milestones, parent issues, and phase goals instead of
   the checklist of record; task detail lives in the parent issue's sub-issues.
 - Duplicated setup, quality-gate, and content checklists in `README.md`, `CONTRIBUTING.md`, and
@@ -59,6 +66,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Feature three log entries on the homepage: the CV profile, the music-and-code essay, and the English-through-rhythm note.
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Make the homepage responsive on small screens with mobile-first featured grids and stacked Contact fields.
 - Refine featured project cards with narrower proportions and restrained interaction states.
@@ -106,6 +120,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
+
 - Update `pulldown-cmark`, `wasm-bindgen`, `wasm-bindgen-futures`, and `web-sys` to current compatible releases.
 - Update the pinned Nixpkgs input and matching `wasm-bindgen` CLI for reproducible release builds.
 - Remove tracked temporary diagnostics and normalize formatting after the dependency update.
@@ -113,6 +134,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ## [0.2.17] - 2026-07-26
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Consolidated static assets into `assets/` and removed `public/`.
 - Moved private content to `content/assets/` to protect TOML/Markdown files.
@@ -123,6 +151,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
+
 - Flattened local image assets under `assets/media/images/`.
 - Removed redundant avatar, art, and project image subdirectories.
 - Served `assets/` directly without generating a `public/` copy.
@@ -131,6 +166,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ## [0.2.15] - 2026-07-26
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Reorganized portfolio sources, moving material from `content/` to `assets/`.
 - Renamed the content CLI crate from `contentctl` to `content`.
@@ -146,6 +188,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
+
 - Supported both local `assets/` and remote HTTPS media via `file_path`.
 - Documented storage, hotlinking, attribution, and link-rot trade-offs.
 
@@ -156,6 +205,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Four bass artwork studies with metadata, alt text, and export files.
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Merged the Data page into the Dev project catalogue.
 - Redirected `/data` to render the unified Dev catalogue.
@@ -182,11 +238,25 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
+
 - Updated default footer social icons from muted to primary text colour.
 
 ## [0.2.5] - 2026-07-25
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Updated homepage Vision to focus on craft, music, and software systems.
 
@@ -200,6 +270,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
+
 - Served read-only pages via static export with Axum dynamic fallback.
 - Replaced hero slideshow and heavy backgrounds with one 1200px image.
 - Enabled compression and browser caching for static assets at proxy layer.
@@ -207,6 +284,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ## [0.2.2] - 2026-07-24
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Updated profile copy on Craig Cole's music and software background.
 - Included affiliations: Skygrass, No-Maddz, Stone Dub, Protoje, BLACK as COLE.
@@ -217,6 +301,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ## [0.2.1] - 2026-07-24
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Removed obsolete deployment attribution from the footer.
 - Stripped incremental/debug build storage to trim CI disk usage.
@@ -237,6 +328,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Developer diagnostics and content pipeline documentation.
 
 ### Changed
+
+- A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
+  `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
+  browser tests, and the deploy job depends on it.
+- The Playwright browser is installed with `playwright install chromium` only. Both package scripts
+  dropped `--with-deps` (it calls `apt`, which does not exist on NixOS), and the `install` lifecycle
+  hook that silently triggered it is gone.
 
 - Migrated portfolio to Leptos/Axum/SQLite with Markdown/TOML sources.
 - Aligned static page shell with the main app interface.
