@@ -127,9 +127,13 @@ no killing at all when stdin is not a terminal.
 ### Deploy gate
 
 `main` now has three jobs in `.github/workflows/ci.yml`: `rust` (hosted, clippy + tests), `e2e`
-(self-hosted theoracle, `--content --e2e --kill-port --no-publish`), and `deploy`, which needs both.
-The browser job takes port 3005 with `--kill-port`, so it will stop a dev server left running on this
-box. It uploads the run report and the per-stage logs as the `browser-report` artifact.
+(self-hosted theoracle, `--content --build --e2e --no-publish`), and `deploy`, which needs both.
+
+CI never touches port 3005. The runner account cannot kill — or even see, through `lsof` — a dev
+server started by the desktop user, so the job sets `E2E_PORT=3105` and
+`E2E_SERVER_CMD="cargo leptos serve"`: its own port, serving the build it just made, with no watcher
+and no reload socket. `backend/src/main.rs` honours `PORT` for exactly this reason. A local run still
+defaults to 3005 and `cargo leptos watch`.
 
 ### Operational notes (owner runs, 2026-12-19)
 

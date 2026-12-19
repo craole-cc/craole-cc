@@ -351,6 +351,11 @@ port 3005 it asks — a `gum` picker when that is on PATH, a plain `[k]`/`[r]`/`
 `[k]` kills it and continues, `[r]` reuses it, `[n]` stops (the default). `--kill-port`
 skips the question and always frees the port; `--reuse-server` always keeps the running server; a
 non-interactive run (CI, piped stdin) never kills anything and stops with the flags in the message.
+Two environment variables move the browser stage off its defaults: `E2E_PORT` (default `3005`) is the
+port the suite owns, and `E2E_SERVER_CMD` (default `cargo leptos watch`) is how it starts the server.
+CI sets `3105` and `cargo leptos serve` so it never contends with a developer's watcher — the runner
+account cannot kill a dev server owned by the desktop user, and should not have to.
+
 Playwright runs chromium only;
 firefox and webkit need native libraries that this flake does not ship, so `--browser firefox,webkit`
 opts in and `playwright install --with-deps` is never used here (it calls `apt`).

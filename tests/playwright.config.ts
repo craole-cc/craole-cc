@@ -48,8 +48,22 @@ const ALL_BROWSERS = process.env.E2E_ALL_BROWSERS === "1";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
+/**
+ * The port the suite owns. CI sets `E2E_PORT` so it never competes for 3005 with
+ * a developer's own `cargo leptos watch`, which the runner may not be allowed to
+ * kill at all.
+ */
+const PORT = Number(process.env.E2E_PORT ?? 3005);
+
 /** The URL Playwright will use as the base for all relative `page.goto()` calls. */
-const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3005";
+const BASE_URL = process.env.BASE_URL ?? `http://127.0.0.1:${PORT}`;
+
+/**
+ * How the suite starts its server. `cargo leptos watch` is right for a person at
+ * a keyboard; CI sets `E2E_SERVER_CMD="cargo leptos serve"` to run the build it
+ * just produced without also opening a watcher and a reload socket.
+ */
+const SERVER_COMMAND = process.env.E2E_SERVER_CMD ?? "cargo leptos watch";
 
 /**
  * Per-test timeout (ms).
@@ -235,7 +249,7 @@ export default defineConfig({
   webServer: {
     // cargo-leptos needs the workspace manifest; tests/ has none, so run at repo root.
     cwd: "..",
-    command: "cargo leptos watch",
+    command: `PORT=${PORT} ${SERVER_COMMAND}`,
     url: BASE_URL,
     reuseExistingServer: !IS_CI && !FRESH_SERVER,
     timeout: SERVER_TIMEOUT_MS,

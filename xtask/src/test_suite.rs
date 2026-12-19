@@ -6,7 +6,7 @@
 //! session without copy-pasting a terminal buffer.
 
 use std::{
-  fs,
+  env, fs,
   io::{self, BufRead, Write},
   net::{Ipv4Addr, SocketAddr, TcpStream},
   path::{Path, PathBuf},
@@ -15,7 +15,14 @@ use std::{
   time::{Duration, Instant},
 };
 
-const SITE_PORT: u16 = 3005;
+/// The port the suite owns. `E2E_PORT` keeps a CI run on its own port instead of
+/// contending for 3005 with a developer's server.
+fn site_port() -> u16 {
+  env::var("E2E_PORT")
+    .ok()
+    .and_then(|value| value.trim().parse().ok())
+    .unwrap_or(3005)
+}
 const REPORT_PATH: &str = ".ai/test-reports/latest.md";
 const LOG_ROOT: &str = "target/test-reports";
 const BROWSERS: [&str; 3] = ["chromium", "firefox", "webkit"];
@@ -139,8 +146,8 @@ fn usage() -> String {
     "  --no-export          Print only; write no report, log, or commit",
     "  --no-push            Write and commit the report, but do not push it",
     "  --no-publish         Write the report only; leave git alone",
-    "  --reuse-server       Test against a server already listening on 3005",
-    "  --kill-port          Free port 3005 before the run instead of asking",
+    "  --reuse-server       Test against a server already listening on the suite port",
+    "  --kill-port          Free the suite port before the run instead of asking",
     "  --keep-going         Keep running stages after a failure (default: stop at the first)",
     "  -- <args>            Passed to Playwright, e.g. -- specs/hero.spec.ts",
     "",
@@ -198,14 +205,15 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
 
   let mut stages = build_stages(&root, &options)?;
 
-  if options.e2e && !options.reuse_server && port_in_use(SITE_PORT) {
+  if options.e2e && !options.reuse_server && port_in_use(site_port()) {
     match resolve_busy_port(&options)? {
-      PortChoice::Kill => kill_listener(SITE_PORT)?,
+      PortChoice::Kill => kill_listener(site_port())?,
       PortChoice::Reuse => options.reuse_server = true,
       PortChoice::Stop => {
         return Err(format!(
-          "port {SITE_PORT} is in use, so the suite would test whatever server is running \
-           there.\n  re-run with --kill-port to free it, or --reuse-server to test against it"
+          "port {} is in use, so the suite would test whatever server is running \
+           there.\n  re-run with --kill-port to free it, or --reuse-server to test against it",
+          site_port()
         ));
       }
     }
@@ -346,7 +354,7 @@ fn e2e_stage(root: &Path, options: &Options) -> Result<Stage, String> {
   }
 
   let mut stage = Stage::new("playwright", command, &tests);
-  let base_url = format!("http://127.0.0.1:{SITE_PORT}");
+  let base_url = format!("http://127.0.0.1:{}", site_port());
   let fresh = if options.reuse_server { "0" } else { "1" };
   stage
     .envs
@@ -354,6 +362,9 @@ fn e2e_stage(root: &Path, options: &Options) -> Result<Stage, String> {
   stage
     .envs
     .push(("E2E_FRESH_SERVER".to_owned(), fresh.to_owned()));
+  stage
+    .envs
+    .push(("E2E_PORT".to_owned(), site_port().to_string()));
   // A failing run must not block on the HTML reporter serving itself.
   stage
     .envs
@@ -795,7 +806,7 @@ fn open_tty() -> Option<fs::File> {
 /// left attached to the terminal and only stdout is captured. Capturing both
 /// hides the menu while its stdin waits for a keypress — an invisible hang.
 fn choose_with_gum(tty: &fs::File) -> Result<Option<PortChoice>, String> {
-  let header = format!("port {SITE_PORT} is already in use");
+  let header = format!("port {} is already in use", site_port());
   let stdin = tty
     .try_clone()
     .map_err(|err| format!("cannot duplicate the terminal handle: {err}"))?;
@@ -855,10 +866,11 @@ fn choose_with_gum(tty: &fs::File) -> Result<Option<PortChoice>, String> {
 
 fn choose_with_prompt(mut tty: fs::File) -> Result<PortChoice, String> {
   let question = format!(
-    "port {SITE_PORT} is already in use (usually `cargo leptos watch`).\n  \
+    "port {} is already in use (usually `cargo leptos watch`).\n  \
      [k] kill it and start a fresh server\n  \
      [r] reuse the running server (it may serve a stale build)\n  \
-     [n] stop (default)\n> "
+     [n] stop (default)\n> ",
+    site_port()
   );
   tty
     .write_all(question.as_bytes())
@@ -1003,8 +1015,8 @@ fn free_port_before_e2e(options: &Options) -> Result<(), String> {
   if !options.e2e || options.reuse_server || !options.kill_port {
     return Ok(());
   }
-  if port_in_use(SITE_PORT) {
-    kill_listener(SITE_PORT)?;
+  if port_in_use(site_port()) {
+    kill_listener(site_port())?;
   }
   Ok(())
 }
