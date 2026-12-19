@@ -1,74 +1,74 @@
 # Test report
 
-- **Run:** 20261219T053148Z
+- **Run:** 20261219T054506Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** edbc0fa
+- **Commit:** c6e2223
 - **Working tree:** 2 modified path(s)
 - **Command:** `cargo xtask test --e2e --browser=chromium`
 - **Result:** **FAIL**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| playwright | `pnpm exec playwright test --project=chromium` | FAIL | 184s | `target/test-reports/20261219T053148Z/playwright.log` |
+| playwright | `pnpm exec playwright test --project=chromium` | FAIL | 182s | `target/test-reports/20261219T054506Z/playwright.log` |
 
 ## Failures
 - `playwright` — failed (see log)
 
 ## Tail of `playwright`
 ```text
-[WebServer]    Compiling zerovec v0.11.9
-[WebServer]    Compiling futures-macro v0.3.34
-[WebServer]    Compiling displaydoc v0.2.7
-[WebServer]    Compiling thiserror-impl v2.0.21
-[WebServer]    Compiling slab v0.4.12
-[WebServer]    Compiling futures-task v0.3.34
-[WebServer]    Compiling futures-io v0.3.34
-[WebServer]    Compiling futures-util v0.3.34
-[WebServer]    Compiling wasm-bindgen-macro v0.2.126
-[WebServer]    Compiling serde_core v1.0.230
-[WebServer]    Compiling errno v0.3.15
-[WebServer]    Compiling pkg-config v0.3.34
-[WebServer]    Compiling hashbrown v0.17.2
-[WebServer]    Compiling signal-hook-registry v1.4.9
-[WebServer]    Compiling indexmap v2.15.0
-[WebServer]    Compiling tokio-macros v2.7.2
-[WebServer]    Compiling zerofrom-derive v0.1.8
-[WebServer]    Compiling rustversion v1.0.23
-[WebServer]    Compiling icondata_core v0.1.0
-[WebServer]    Compiling typenum v1.20.1
-[WebServer]    Compiling once_cell v1.21.4
-[WebServer]    Compiling tokio v1.54.2
-[WebServer]    Compiling tinystr v0.8.5
-[WebServer]    Compiling semver v1.0.28
-[WebServer]    Compiling utf_types v1.0.0
-[WebServer]    Compiling yoke-derive v0.8.4
-[WebServer]    Compiling litemap v0.8.3
-[WebServer]    Compiling zerofrom v0.1.8
-[WebServer]    Compiling serde v1.0.230
-[WebServer]    Compiling writeable v0.6.4
-[WebServer]    Compiling icu_locale_core v2.4.0
-[WebServer]    Compiling stable_deref_trait v1.2.1
-[WebServer]    Compiling js-sys v0.3.103
-[WebServer]    Compiling yoke v0.8.4
-[WebServer]    Compiling utf8_iter v1.1.0
-[WebServer]    Compiling rustc_version v0.4.1
-[WebServer]    Compiling zerovec-derive v0.11.7
-[WebServer]    Compiling zerotrie v0.2.5
-[WebServer]    Compiling potential_utf v0.1.6
-[WebServer]    Compiling log v0.4.35
-[WebServer]    Compiling icu_normalizer_data v2.4.0
-[WebServer]    Compiling icu_collections v2.4.0
-[WebServer]    Compiling smallvec v1.16.6
-[WebServer]    Compiling zerovec v0.11.9
-[WebServer]    Compiling icu_provider v2.4.0
-[WebServer]    Compiling icu_properties_data v2.4.0
-[WebServer]    Compiling displaydoc v0.2.7
-[WebServer]    Compiling tracing-attributes v0.1.32
-[WebServer]    Compiling unicode-segmentation v1.14.0
-[WebServer]    Compiling convert_case v0.11.0
-[WebServer]    Compiling tracing-core v0.1.37
-[WebServer]    Compiling autocfg v1.5.2
-[WebServer]    Compiling tinystr v0.8.5
+[WebServer]    Compiling cpufeatures v0.3.2
+[WebServer]    Compiling html-escape v0.2.15
+[WebServer]    Compiling ryu v1.0.23
+[WebServer]    Compiling serde_urlencoded v0.7.1
+[WebServer]    Compiling walkdir v2.5.1
+[WebServer]    Compiling toml_parser v1.1.7+spec-1.1.0
+[WebServer]    Compiling pin-project v1.2.0
+[WebServer]    Compiling reactive_stores v0.4.4
+[WebServer]    Compiling attribute-derive-macro v0.11.0
+[WebServer]    Compiling quote-use v0.9.0
+[WebServer]    Compiling manyhow v0.14.1
+[WebServer]    Compiling tokio-tungstenite v0.29.0
+[WebServer]    Compiling convert_case v0.6.0
+[WebServer]    Compiling lock_api v0.4.14
+[WebServer]    Compiling crypto-common v0.2.2
+[WebServer]    Compiling sha2 v0.10.9
+[WebServer]    Compiling block-buffer v0.12.2
+[WebServer]    Compiling gloo-utils v0.2.0
+[WebServer]    Compiling either_of v0.1.9
+[WebServer]    Compiling axum-core v0.5.6
+[WebServer]    Compiling gloo-net v0.6.0
+[WebServer]    Compiling wasm-streams v0.5.0
+[WebServer]    Compiling server_fn_macro_default v0.8.6
+[WebServer]    Compiling string_cache_codegen v0.11.2
+[WebServer]    Compiling oco_ref v0.2.1
+[WebServer]    Compiling server_fn v0.8.13
+[WebServer]    Compiling phf_codegen v0.14.0
+[WebServer]    Compiling serde_qs v0.15.0
+[WebServer]    Compiling serde_path_to_error v0.1.20
+[WebServer]    Compiling leptos_macro v0.8.20
+[WebServer]    Compiling typed-builder-macro v0.23.2
+[WebServer]    Compiling aho-corasick v1.1.5
+[WebServer]    Compiling pathdiff v0.2.3
+[WebServer]    Compiling new_debug_unreachable v1.0.6
+[WebServer]    Compiling const-str v1.1.0
+[WebServer]    Compiling base16 v0.2.1
+[WebServer]    Compiling base64 v0.22.1
+[WebServer]    Compiling async-trait v0.1.92
+[WebServer]    Compiling wasm_split_macros v0.2.2
+[WebServer]    Compiling typed-builder v0.23.2
+[WebServer]    Compiling leptos_hot_reload v0.8.7
+[WebServer]    Compiling syn v3.0.10
+[WebServer]    Compiling config v0.15.27
+[WebServer]    Compiling web_atoms v0.3.0
+[WebServer]    Compiling uuid v1.29.3
+[WebServer]    Compiling parking_lot v0.12.5
+[WebServer]    Compiling attribute-derive v0.11.0
+[WebServer]    Compiling regex v1.13.2
+[WebServer]    Compiling codee v0.3.5
+[WebServer]    Compiling convert_case_extras v0.2.0
+[WebServer]    Compiling leptos v0.8.23
+[WebServer]    Compiling precomputed-hash v0.1.1
+[WebServer]    Compiling async-once-cell v0.5.4
 Error: Timed out waiting 180000ms from config.webServer.
 
 
