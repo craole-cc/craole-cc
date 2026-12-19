@@ -97,6 +97,26 @@ jobs:
       - name: Install test dependencies
         run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cd tests && pnpm install'
 
+      - name: Free the test port
+        shell: bash
+        run: |
+          set -uo pipefail
+          if lsof -tiTCP:3005 -sTCP:LISTEN >/dev/null 2>&1; then
+            echo "port 3005 is in use; stopping the listener"
+            lsof -tiTCP:3005 -sTCP:LISTEN | xargs -r kill -9 || true
+            sudo -n lsof -tiTCP:3005 -sTCP:LISTEN 2>/dev/null | xargs -r sudo -n kill -9 || true
+            sleep 1
+          fi
+          if lsof -tiTCP:3005 -sTCP:LISTEN >/dev/null 2>&1; then
+            echo "::error title=port::port 3005 is still held after the kill attempt"
+            lsof -nP -iTCP:3005 -sTCP:LISTEN 2>&1 | while IFS= read -r line; do
+              printf '::error title=port::%s\n' "$line"
+            done || true
+          else
+            echo "port 3005 is free"
+          fi
+          exit 0
+
       - name: Install chromium
         run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cd tests && pnpm exec playwright install chromium'
 

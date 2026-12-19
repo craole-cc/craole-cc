@@ -884,7 +884,16 @@ fn choose_with_prompt(mut tty: fs::File) -> Result<PortChoice, String> {
 fn kill_listener(port: u16) -> Result<(), String> {
   let pids = listener_pids(port)?;
   if pids.is_empty() {
-    return Ok(());
+    // Never report success on a port that is still serving: lsof cannot name a
+    // listener owned by another user, and Playwright then fails on its own.
+    if !port_in_use(port) {
+      return Ok(());
+    }
+    return Err(format!(
+      "port {port} is in use but lsof cannot name the process — it probably belongs to \
+       another user, so this account cannot kill it\n{}",
+      describe_listeners(port)
+    ));
   }
 
   let targets = with_watchers(&pids);
