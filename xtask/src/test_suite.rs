@@ -7,9 +7,11 @@
 
 use std::{
   fs,
+  io::{self, IsTerminal, Write},
   net::{Ipv4Addr, SocketAddr, TcpStream},
   path::{Path, PathBuf},
   process::{Command, ExitCode},
+  thread,
   time::{Duration, Instant},
 };
 
@@ -37,6 +39,7 @@ struct Options {
   commit: bool,
   push: bool,
   reuse_server: bool,
+  kill_port: bool,
   keep_going: bool,
   passthrough: Vec<String>,
 }
@@ -70,6 +73,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
       }
       "--no-push" => options.push = false,
       "--reuse-server" => options.reuse_server = true,
+      "--kill-port" => options.kill_port = true,
       "--keep-going" => options.keep_going = true,
       "--browser" => {
         index += 1;
@@ -136,6 +140,7 @@ fn usage() -> String {
     "  --no-push            Write and commit the report, but do not push it",
     "  --no-publish         Write the report only; leave git alone",
     "  --reuse-server       Test against a server already listening on 3005",
+    "  --kill-port          Free port 3005 before the run instead of asking",
     "  --keep-going         Keep running stages after a failure (default: stop at the first)",
     "  -- <args>            Passed to Playwright, e.g. -- specs/hero.spec.ts",
     "",
@@ -187,18 +192,23 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     return Ok(ExitCode::SUCCESS);
   }
 
-  let options = parse(args)?;
+  let mut options = parse(args)?;
   let root = super::repo_root();
   let stamp = utc_stamp();
 
   let mut stages = build_stages(&root, &options)?;
 
   if options.e2e && !options.reuse_server && port_in_use(SITE_PORT) {
-    return Err(format!(
-      "port {SITE_PORT} is already in use, so the suite would test whatever server is \
-       running there.\n  stop it with `mc kill-port {SITE_PORT}`, or pass --reuse-server \
-       to test against it on purpose"
-    ));
+    match resolve_busy_port(&options)? {
+      PortChoice::Kill => kill_listener(SITE_PORT)?,
+      PortChoice::Reuse => options.reuse_server = true,
+      PortChoice::Stop => {
+        return Err(format!(
+          "port {SITE_PORT} is in use, so the suite would test whatever server is running \
+           there.\n  re-run with --kill-port to free it, or --reuse-server to test against it"
+        ));
+      }
+    }
   }
 
   let log_dir = root.join(LOG_ROOT).join(&stamp);
@@ -570,6 +580,9 @@ fn describe(options: &Options) -> String {
   if options.reuse_server {
     parts.push("--reuse-server".to_owned());
   }
+  if options.kill_port {
+    parts.push("--kill-port".to_owned());
+  }
   if !options.commit {
     parts.push("--no-publish".to_owned());
   } else if !options.push {
@@ -697,6 +710,97 @@ fn tool_available(program: &str, args: &[&str]) -> bool {
     .stderr(std::process::Stdio::null())
     .status()
     .is_ok_and(|status| status.success())
+}
+
+enum PortChoice {
+  Kill,
+  Reuse,
+  Stop,
+}
+
+/// Ask what to do about an occupied port. A non-interactive run never kills
+/// anything: it stops and explains the flags instead.
+fn resolve_busy_port(options: &Options) -> Result<PortChoice, String> {
+  if options.kill_port {
+    return Ok(PortChoice::Kill);
+  }
+  if !io::stdin().is_terminal() {
+    return Ok(PortChoice::Stop);
+  }
+
+  println!(
+    "port {SITE_PORT} is already in use (usually `cargo leptos watch`).\n  \
+     [k] kill it and start a fresh server\n  \
+     [r] reuse the running server (it may serve a stale build)\n  \
+     [n] stop (default)"
+  );
+  print!("> ");
+  io::stdout()
+    .flush()
+    .map_err(|err| format!("cannot write to the terminal: {err}"))?;
+
+  let mut answer = String::new();
+  io::stdin()
+    .read_line(&mut answer)
+    .map_err(|err| format!("cannot read the answer: {err}"))?;
+
+  match answer.trim().to_ascii_lowercase().as_str() {
+    "k" | "kill" | "y" | "yes" => Ok(PortChoice::Kill),
+    "r" | "reuse" => Ok(PortChoice::Reuse),
+    _ => Ok(PortChoice::Stop),
+  }
+}
+
+/// SIGTERM the listener, escalate to SIGKILL, then wait for the port to drop.
+fn kill_listener(port: u16) -> Result<(), String> {
+  let pids = listener_pids(port)?;
+  if pids.is_empty() {
+    return Ok(());
+  }
+  println!("killing listener(s) on port {port}: {}", pids.join(", "));
+
+  for pid in &pids {
+    let _ = Command::new("kill").arg(pid).status();
+  }
+  if wait_for_free(port, 40) {
+    return Ok(());
+  }
+
+  for pid in &pids {
+    let _ = Command::new("kill").arg("-9").arg(pid).status();
+  }
+  if wait_for_free(port, 20) {
+    return Ok(());
+  }
+
+  Err(format!("port {port} is still in use after killing {pids:?}"))
+}
+
+fn listener_pids(port: u16) -> Result<Vec<String>, String> {
+  let output = Command::new("lsof")
+    .arg(format!("-tiTCP:{port}"))
+    .arg("-sTCP:LISTEN")
+    .output()
+    .map_err(|err| format!("cannot run lsof to free port {port}: {err}"))?;
+
+  Ok(
+    String::from_utf8_lossy(&output.stdout)
+      .lines()
+      .map(str::trim)
+      .filter(|line| !line.is_empty() && line.chars().all(|c| c.is_ascii_digit()))
+      .map(str::to_owned)
+      .collect(),
+  )
+}
+
+fn wait_for_free(port: u16, ticks: u32) -> bool {
+  for _ in 0..ticks {
+    if !port_in_use(port) {
+      return true;
+    }
+    thread::sleep(Duration::from_millis(100));
+  }
+  !port_in_use(port)
 }
 
 fn port_in_use(port: u16) -> bool {

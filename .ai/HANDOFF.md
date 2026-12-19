@@ -113,10 +113,16 @@ Two runner fixes came out of that run:
   reporter blocked the stage (and swallowed the report) until it was interrupted.
 - The report is written after **every** stage, so an interrupted run still leaves what it reached.
 
-The follow-up run through the runner passed **38/38** (chromium, 91s, report
-`20261219T032810Z`, committed as `4869229`). The whole suite — landmarks, footer links, console
-filter, back-link rail, theme, responsive — is green, and the report travels with the branch: the
-runner now commits and pushes `.ai/test-reports/latest.md` on its own (never from `main`).
+The follow-up runs through the runner passed **38/38** twice (chromium, ~91s). The whole suite —
+landmarks, footer links, console filter, back-link rail, theme, responsive — is green.
+
+The report travels with the branch: the runner commits and pushes `.ai/test-reports/latest.md` on its
+own (never from `main`), confirmed end to end — the owner's `--reuse-server` run published
+`a4beee0 test: record run 20261219T034638Z (pass)`.
+
+Before that, an occupied port 3005 stopped the run with instructions; it now asks instead
+(`[k]` kill, `[r]` reuse, `[n]` stop), with `--kill-port` / `--reuse-server` answering in advance and
+no killing at all when stdin is not a terminal.
 
 ## Decisions
 

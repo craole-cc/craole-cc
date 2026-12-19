@@ -82,9 +82,12 @@ Every run writes `.ai/test-reports/latest.md` (verdict, per-stage result, failin
 and `target/test-reports/<stamp>/*.log`. The summary is then committed and pushed to the current
 branch on its own — only that file is staged — so another session reads the result from the diff
 instead of a pasted terminal buffer. It is never published from `main`, because a push to `main`
-deploys production; `--no-push`, `--no-publish`, and `--no-export` narrow that behaviour. Playwright
-is chromium-only here: firefox and webkit need system libraries this flake does not ship, and
-`playwright install --with-deps` is banned on NixOS.
+deploys production; `--no-push`, `--no-publish`, and `--no-export` narrow that behaviour.
+
+The e2e stage owns its server. If port 3005 is taken it asks — `[k]` kill, `[r]` reuse, `[n]` stop —
+and `--kill-port` / `--reuse-server` answer in advance. A non-interactive run never kills anything.
+Playwright is chromium-only here: firefox and webkit need system libraries this flake does not ship,
+and `playwright install --with-deps` is banned on NixOS.
 
 ## 4. GitHub-native workflow
 

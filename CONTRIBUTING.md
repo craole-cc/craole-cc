@@ -344,8 +344,11 @@ output. The summary is committed and pushed to the current branch for you — on
 reviewer or another session can read the run. It is never published from `main` (that deploys
 production); use `--no-push`, `--no-publish`, or `--no-export` to narrow it.
 
-The suite starts its own server and refuses to run against a stale one — stop `cargo leptos watch`
-first (`mc kill-port 3005`) or pass `--reuse-server` on purpose. Playwright runs chromium only;
+The suite starts its own server and refuses to run against a stale one. If something is already on
+port 3005 it asks: `[k]` kill it and continue, `[r]` reuse it, `[n]` stop (the default). `--kill-port`
+skips the question and always frees the port; `--reuse-server` always keeps the running server; a
+non-interactive run (CI, piped stdin) never kills anything and stops with the flags in the message.
+Playwright runs chromium only;
 firefox and webkit need native libraries that this flake does not ship, so `--browser firefox,webkit`
 opts in and `playwright install --with-deps` is never used here (it calls `apt`).
 
