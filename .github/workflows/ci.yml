@@ -54,7 +54,9 @@ jobs:
   e2e:
     name: Browser suite
     needs: rust
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Every non-pull-request run: a push to main gates the deploy, and a manual
+    # dispatch lets the job be proven on a branch before it can block a release.
+    if: github.event_name != 'pull_request'
     # Runs on the box that serves craole.cc, because that is where the Nix shell,
     # the Playwright browsers, and a warm Cargo target already live.
     runs-on: [self-hosted, linux, ARM64, theoracle]
