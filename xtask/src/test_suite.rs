@@ -258,18 +258,12 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
   let mut failed = false;
 
   let pagespeed = if options.pagespeed {
-    let measured = measure_pagespeed(&root, &options, &log_dir)?;
-    if !measured.ok {
+    let (outcome, section) = measure_pagespeed(&root, &options, &log_dir)?;
+    if !outcome.ok {
       failed = true;
     }
-    outcomes.push(Outcome {
-      name: "pagespeed",
-      command: measured.command.clone(),
-      ok: measured.ok,
-      seconds: measured.seconds,
-      log: None,
-    });
-    Some(measured)
+    outcomes.push(outcome);
+    Some(section)
   } else {
     None
   };
@@ -309,12 +303,12 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     // Write after every stage: an interrupted run still leaves the results it
     // had reached, instead of nothing.
     if options.export {
-      write_report(&root, &options, &outcomes, &stamp, pagespeed.as_ref())?;
+      write_report(&root, &options, &outcomes, &stamp, pagespeed.as_deref())?;
     }
   }
 
   if options.export {
-    write_report(&root, &options, &outcomes, &stamp, pagespeed.as_ref())?;
+    write_report(&root, &options, &outcomes, &stamp, pagespeed.as_deref())?;
     println!("\nreport: {}", root.join(REPORT_PATH).display());
     println!("logs:   {}", log_dir.display());
     if options.commit
@@ -746,7 +740,7 @@ fn write_report(
   options: &Options,
   outcomes: &[Outcome],
   stamp: &str,
-  pagespeed: Option<&Pagespeed>,
+  pagespeed: Option<&str>,
 ) -> Result<(), String> {
   let path = root.join(REPORT_PATH);
   if let Some(parent) = path.parent() {
@@ -783,7 +777,7 @@ fn render_report(
   options: &Options,
   outcomes: &[Outcome],
   stamp: &str,
-  pagespeed: Option<&Pagespeed>,
+  pagespeed: Option<&str>,
 ) -> String {
   let failed: Vec<&Outcome> = outcomes.iter().filter(|outcome| !outcome.ok).collect();
   let verdict = if failed.is_empty() { "PASS" } else { "FAIL" };
@@ -814,8 +808,9 @@ fn render_report(
     lines.push(format!("| {name} | `{command}` | {result} | {seconds}s | {log} |"));
   }
 
-  if let Some(pagespeed) = pagespeed {
-    lines.extend(render_pagespeed_section(pagespeed));
+  if let Some(section) = pagespeed {
+    lines.push(String::new());
+    lines.push(section.to_owned());
   }
 
   if failed.is_empty() {
