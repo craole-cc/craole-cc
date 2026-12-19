@@ -48,6 +48,9 @@ No parent issues or sub-issues exist yet. Labels (`roadmap`, `task`, `ux`, `dx`,
 5. **Mark PR #5 ready** once `scripts/ci.sh` and the Playwright suite pass on a machine with the
    toolchain.
 
+Note: GitHub reads issue and pull request templates from the **default branch**, so the new templates
+only take effect after this PR merges to `main`.
+
 ## Verification actually run
 
 - `sass style/main.scss` with Dart Sass 1.77.8: compiles with no warnings; computed paddings inspected
