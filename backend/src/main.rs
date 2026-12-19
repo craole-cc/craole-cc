@@ -64,14 +64,14 @@ async fn main() -> anyhow::Result<(),> {
 
   let conf = get_configuration(None,).unwrap();
   let leptos_options = conf.leptos_options;
-  let addr = leptos_options.site_addr;
-  // let addr = var("PORT",)
-  //   .ok()
-  //   .and_then(|p| p.parse::<u16>().ok(),)
-  //   .map_or_else(
-  //     || "0.0.0.0:3000".to_string(),
-  //     |port| format!("0.0.0.0:{port}"),
-  //   );
+  // `PORT` wins over the `site-addr` in Cargo.toml so a test run can take a port
+  // of its own instead of contending for 3005 with a dev server.
+  let addr = var("PORT",)
+    .ok()
+    .and_then(|port| port.trim().parse::<u16>().ok(),)
+    .map_or(leptos_options.site_addr, |port| {
+      std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port))
+    },);
   let routes = generate_route_list(App,);
 
   let app_state = AppState {

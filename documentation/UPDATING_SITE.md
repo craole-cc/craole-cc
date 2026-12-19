@@ -53,17 +53,16 @@ Open these pages while previewing:
 - `http://127.0.0.1:3005/log` for blogs and notes
 - `http://127.0.0.1:3005/art` for published media
 
-Before publishing, while still inside `nix develop`:
+Before publishing, run the repository quality gate — stages and options are documented once in
+[CONTRIBUTING.md § Quality Gate Before a PR](../CONTRIBUTING.md#quality-gate-before-a-pr) — then
+inspect exactly what is about to be committed:
 
 ```sh
-bash scripts/ci.sh
+bash scripts/ci.sh   # or, from outside the shell: nix develop --command bash scripts/ci.sh
 git diff --check
 git status --short
 git diff
 ```
-
-From outside the development shell, the equivalent one-shot quality gate is
-`nix develop --command bash scripts/ci.sh`.
 
 Commit only reviewed content and public assets:
 
@@ -285,12 +284,14 @@ keys, or credentials in the served asset tree.
 The production workflow:
 
 1. validates content and runs the Rust/SQLx test suite;
-2. builds the Leptos release and static fallback;
-3. creates a timestamped copy of `/var/lib/craole-cc/portfolio.db`;
-4. applies migrations and synchronizes authored content into a staged database;
-5. atomically switches the database and versioned `/opt/craole-cc/releases/...` release;
-6. restarts `craole-cc.service` and verifies local and public HTTP endpoints;
-7. restores the previous database and release if health checks fail.
+2. runs the Playwright browser suite against a freshly built local server on the same machine
+   (`.github/workflows/ci.yml` → `e2e`), so a broken interface blocks the release;
+3. builds the Leptos release and static fallback;
+4. creates a timestamped copy of `/var/lib/craole-cc/portfolio.db`;
+5. applies migrations and synchronizes authored content into a staged database;
+6. atomically switches the database and versioned `/opt/craole-cc/releases/...` release;
+7. restarts `craole-cc.service` and verifies local and public HTTP endpoints;
+8. restores the previous database and release if health checks fail.
 
 A successful Git push is not enough by itself: wait for the GitHub Actions deployment to finish and
 check the public route.

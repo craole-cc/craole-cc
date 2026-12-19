@@ -1,0 +1,62 @@
+name: Bug report
+description: Something on craole.cc or in the repository is broken.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened
+      description: The observed behaviour, including any error text or a screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The correct behaviour, from a visitor's or a maintainer's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact route, clicks, and any data that triggers it.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      description: Where the problem shows up. Pick the closest match.
+      options:
+        - Home page
+        - Dev / project detail
+        - Art / media detail
+        - Log / post
+        - Search
+        - Contact form
+        - Build, CI, or tooling
+        - Content pipeline
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser or toolchain, theme, and viewport width when it matters.
+      placeholder: "Firefox 133, dark theme, 1280 px; or: nix develop, cargo leptos watch"
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Suspected cause, related issue or PR, or a proposed fix.
+    validations:
+      required: false

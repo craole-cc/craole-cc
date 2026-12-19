@@ -1,80 +1,84 @@
-# Roadmap — repo review follow-up
+# Roadmap
 
-Source: full-repo review of bugs, risky code, missing tests, documentation
-gaps, and developer-experience fixes. Tracked as GitHub milestones on
-`craole-cc/craole-cc`:
+Work on this repository is tracked in **GitHub issues**, not in Markdown checklists. Each phase is one
+**parent issue**; every unit of work is a **sub-issue** beneath it. Phases map to milestones #1–#3 on
+`craole-cc/craole-cc`.
 
-- [#1 Phase 1 - Homepage and Navigation Polish](https://github.com/craole-cc/craole-cc/milestone/1)
-- [#2 Phase 2 - Correctness and UX States](https://github.com/craole-cc/craole-cc/milestone/2)
-- [#3 Phase 3 - Tests, DX and Hardening](https://github.com/craole-cc/craole-cc/milestone/3)
+This file is the index: goals, delivered references, and links. The task list is the parent issue's
+sub-issue list, and the definitions behind those issues live in [`roadmap/`](./roadmap/). If a task
+list ever appears here again, it has drifted — delete it and link the issue.
 
-> Note: GitHub Issues are currently disabled on this repo (enabling them
-> needs a repo-admin settings change). Until then, this file is the
-> checklist of record; convert each unchecked item to an issue under its
-> milestone once Issues are enabled.
+> **Staged, not published (2026-12-19).** GitHub Issues is currently disabled on this repository
+> (`has_issues = false`), so the parent issues and sub-issues below are defined but not yet created.
+> Enable **Settings → General → Features → Issues**, then run:
+>
+> ```sh
+> cargo xtask roadmap-issues --dry-run   # preview what will be created
+> cargo xtask roadmap-issues             # create parents, then sub-issues
+> ```
+>
+> `roadmap-issues` lives in the `xtask` crate (no Python anywhere in this repository), is idempotent
+> (it matches on exact titles), attaches each sub-issue to its parent, and refreshes the table below.
+> Current state and outstanding manual steps are recorded in
+> [`.ai/HANDOFF.md`](../.ai/HANDOFF.md).
 
-## Phase 1 — Homepage and Navigation Polish (milestone #1)
+<!-- roadmap:index:begin -->
+| Phase | Milestone | Parent issue | Open sub-issues |
+| --- | --- | --- | --- |
+| Phase 1 — Homepage and navigation polish | [#1](https://github.com/craole-cc/craole-cc/milestone/1) | pending (`phase-1`) | 0 |
+| Phase 2 — Correctness and UX states | [#2](https://github.com/craole-cc/craole-cc/milestone/2) | pending (`phase-2`) | 4 |
+| Phase 3 — Tests, DX and hardening | [#3](https://github.com/craole-cc/craole-cc/milestone/3) | pending (`phase-3`) | 6 |
+<!-- roadmap:index:end -->
 
-Owner-requested items:
+## Phase 1 — Homepage and navigation polish
 
-- [x] Reusable `BackLink` component (`app/src/components/buttons/back_link.rs`)
-      linking Dev/Art/Log index pages back Home; detail pages migrated from
-      three hand-rolled back anchors to the same component.
-- [x] Remove the boxed "Areas" cards under the Dev/Art/Log huge cards
-      (`Areas`/`AREAS` deleted) — and, after review, the interim
-      "Explore the work" invite band too. Homepage goes straight from the
-      Dev/Art/Log cards to Highlights.
-- [x] Contact link scrolls to the footer form in place (`#contact`);
-      typed fields persist across pages in `sessionStorage` until sent.
-- [x] Homepage scroll hint: higher contrast, focusable anchor to
-      `#disciplines`, fades out (`hero__scroll--scrolled`) once scrolling
-      starts.
-- [x] E2E updates for the above (hero scroll-fade spec, back-link spec,
-      explore-invite spec); stale hero selectors removed.
+**Milestone:** [#1](https://github.com/craole-cc/craole-cc/milestone/1)
 
-## Phase 2 — Correctness and UX States (milestone #2)
+Goal: the owner-requested homepage and navigation polish — one shared back link, no boxed "Areas"
+cards, an in-place contact flow, and a scroll hint that fades once scrolling starts.
 
-- [ ] Log/Dev pages flash their empty state while loading and show it
-      forever on DB error (`app/src/pages/log/view.rs`,
-      `app/src/pages/log/filter.rs`, `app/src/pages/dev/view.rs` — follow
-      the Art page's Resource-inside-Suspense pattern).
-- [ ] Stop swallowing server errors silently (`app/src/pages/home/highlights.rs`
-      `and_then(Result::ok)`, `app/src/components/search/server.rs`).
-- [ ] Clean up window scroll/keydown listeners and the hero interval on
-      unmount instead of `forget()` (`hero.rs`, `header/view.rs`,
-      `back_to_top.rs`, `search/hooks.rs`, theme switcher/utilities).
-- [ ] Per-page `<Title>`/meta descriptions, styled 404 with a link home
-      (`app/src/base/index.rs`). Footer Contact `h1 → h2` done in Phase 1.
-- [x] Site search: remove the discarded FTS prefix query built in
-      `sitewide_search` (each `search_*` fn builds its own).
+Delivered in PR [#4](https://github.com/craole-cc/craole-cc/pull/4) and the back-link rail PR
+[#5](https://github.com/craole-cc/craole-cc/pull/5). There is no open work: close the parent issue when
+#5 merges, then close the milestone.
 
-## Phase 3 — Tests, DX and Hardening (milestone #3)
+## Phase 2 — Correctness and UX states
 
-- [ ] Wire Playwright into CI (`.github/workflows/ci.yml` / `scripts/ci.sh`
-      never run it). Selector/port/`end2end-dir` fixes done in Phase 1;
-      the Nix dev shell now ships `nodejs` + `pnpm` for the suite.
-- [ ] Harden the contact endpoint: generic client errors (log sqlx errors
-      server-side), rate limiting, stricter email validation
-      (`app/src/database/contact.rs`); guard or remove the public `/admin`
-      stub route until auth exists (`app/src/base/index.rs`,
-      `backend/src/main.rs` TODO).
-- [ ] Move GitHub README fetching out of the request path
-      (`fetch_github_readme` in `app/src/database/projects.rs`): fetch at
-      content-sync/build time or background-refresh with a TTL instead of a
-      synchronous 10s fetch on page GET that then never refreshes.
-- [x] Delete dead code: orphaned `components/footer/footer.rs` duplicate,
-      unrendered home sections (About/Philosophy/Experience/Stacks/
-      Projects), dead `constants/tech.rs` data, unused Log `Hero`.
-- [ ] Dedupe the two Markdown→HTML+sanitise implementations
-      (`app/src/pages/log/utils.rs` vs `app/src/database/projects.rs`)
-      behind one shared, tested helper.
-- [x] Add unit tests for pure logic: OKLCH hue conversion, read-time /
-      article-body helpers, Markdown sanitiser happy/sad paths. (More
-      coverage welcome — `app`/`backend`/`frontend` had none.)
-- [x] Document both dev-server port paths (Nix `leptoswatch` = 3000,
-      plain `cargo leptos watch` = `Cargo.toml` site-addr 3005) in
-      README/CONTRIBUTING; Playwright default aligned to 3005.
-- [ ] Decide on the formatting gate: `scripts/ci.sh` skips `cargo fmt`
-      unless `STRICT_FORMAT=1` because the tree is not rustfmt-clean.
-- [ ] Self-host compressed hero/discipline imagery under `assets/`
-      instead of hotlinking Unsplash (hero loads 14×1920w remote slides).
+**Milestone:** [#2](https://github.com/craole-cc/craole-cc/milestone/2)
+
+Goal: a slow or failing database must never look like an empty site, and client-side listeners and
+timers must not leak between routes.
+
+The sub-issues cover: real loading and error states on Dev and Log, server errors no longer swallowed
+by highlights and search, listener/interval cleanup on unmount, and per-page titles, descriptions,
+and a styled 404.
+
+## Phase 3 — Tests, DX and hardening
+
+**Milestone:** [#3](https://github.com/craole-cc/craole-cc/milestone/3)
+
+Goal: make the test suite a real gate, harden the public write path and the `/admin` stub, and remove
+the remaining performance and maintenance traps.
+
+The sub-issues cover: Playwright in CI, contact endpoint hardening plus the `/admin` guard, GitHub
+README fetching out of the request path, one shared Markdown/sanitise helper, the formatting-gate
+decision, and self-hosted hero imagery.
+
+## Dependencies
+
+Only real dependencies are recorded. An item is blocked when it cannot start until another item
+lands; phase numbers are not a dependency.
+
+No open item currently blocks another, so any sub-issue can start. The Playwright item carries its
+prerequisite inside its own issue (confirm the suite is green locally before adding the CI stage)
+rather than as a separate blocking edge.
+
+When a real dependency appears, write `Blocked by #N` in the sub-issue body and add GitHub's
+"blocked by" relationship. Do not add phase-level ordering to make the roadmap look sequential.
+
+## Maintaining this index
+
+- **New work:** add `documentation/roadmap/<id>.md`, run `cargo xtask roadmap-issues`, commit the
+  manifest with the change.
+- **Finished work:** close the sub-issue from the pull request (`Closes #N`), update `CHANGELOG.md`.
+  Touch this file only when a phase goal, phase list, or dependency changes.
+- **Never** restate task lists here, in `CONTRIBUTING.md`, or in `.ai/HANDOFF.md` — link the issue.

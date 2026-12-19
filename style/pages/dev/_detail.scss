@@ -5,12 +5,17 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 .dev-detail {
-  padding-top: calc(#{size(header)} + #{spacing(4)});
+  padding-top: size(header);
   padding-bottom: spacing(16);
 
   // -- Breadcrumb / footer nav ───────────────────────────────────────────────
 
-  &__nav,
+  // Breadcrumb starts on the shared back-link rail (base/_tokens.scss) so it
+  // lands where the Dev index header puts the same button.
+  &__nav {
+    @include back-link-rail(spacing(6));
+  }
+
   &__footer {
     padding-block: spacing(4);
   }

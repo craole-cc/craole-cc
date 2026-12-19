@@ -49,11 +49,103 @@ jobs:
         run: nix flake metadata --accept-flake-config
 
       - name: Run project CI
-        run: nix develop --accept-flake-config --command bash scripts/ci.sh
+        run: |
+          set -euo pipefail
+          nix develop --accept-flake-config --command bash scripts/ci.sh 2>&1 | tee ci-output.log
+
+      # Job logs live behind blob storage that some sessions cannot reach, while
+      # annotations are readable from the API. Surface the first errors as
+      # annotations so a failure can be diagnosed without downloading anything.
+      - name: Report the failure inline
+        if: failure()
+        shell: bash
+        run: |
+          set -uo pipefail
+          [ -f ci-output.log ] || exit 0
+          grep -E '^(error|warning: unused)|  --> ' ci-output.log | head -10 | while IFS= read -r line; do
+            printf '::error title=ci::%s\n' "$line"
+          done
+          exit 0
+
+  e2e:
+    name: Browser suite
+    needs: rust
+    # Every non-pull-request run: a push to main gates the deploy, and a manual
+    # dispatch lets the job be proven on a branch before it can block a release.
+    if: github.event_name != 'pull_request'
+    # Runs on the box that serves craole.cc, because that is where the Nix shell,
+    # the Playwright browsers, and a warm Cargo target already live.
+    runs-on: [self-hosted, linux, ARM64, theoracle]
+    timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      # `cargo leptos watch` compiles the backend and runs it; both need the same
+      # database the content stage seeds.
+      DATABASE_URL: sqlite://database/data/portfolio.db
+      SQLX_OFFLINE: "false"
+      # The dev server on this box owns 3005; the suite takes a port of its own
+      # and serves the build it just made instead of opening a watcher.
+      E2E_PORT: "3105"
+      E2E_SERVER_CMD: cargo leptos serve
+    steps:
+      - name: Repair runner workspace ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -un):$(id -gn)" "$GITHUB_WORKSPACE" 2>/dev/null || true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install test dependencies
+        run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cd tests && pnpm install'
+
+      - name: Install chromium
+        run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cd tests && pnpm exec playwright install chromium'
+
+      # --kill-port takes port 3005 from any dev server on this box: the suite
+      # must test a freshly built app, never someone's stale watch process.
+      - name: Run browser suite
+        run: |
+          set -euo pipefail
+          /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cargo xtask test --content --build --e2e --no-publish' 2>&1 | tee browser-suite.log
+
+      # Same reason as the Rust job: annotations are readable from the API even
+      # when the job log is not.
+      - name: Annotate the suite
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          [ -f browser-suite.log ] || exit 0
+          { grep -E '^(error|hint|warning)|already used|failed|FAIL' browser-suite.log || true; } \
+            | head -12 | while IFS= read -r line; do
+              printf '::error title=suite::%s\n' "$line"
+            done
+          exit 0
+
+      - name: Show the run report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -f .ai/test-reports/latest.md ] && cat .ai/test-reports/latest.md || true
+
+      - name: Upload browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-report
+          path: |
+            .ai/test-reports/latest.md
+            target/test-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy:
     name: Deploy production
-    needs: rust
+    needs: [rust, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, ARM64, theoracle]
     timeout-minutes: 30

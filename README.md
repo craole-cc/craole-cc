@@ -169,27 +169,16 @@ cp .env.example .env
 leptoswatch
 ```
 
-Open `http://127.0.0.1:3005` once the server starts. The Nix `leptoswatch` wrapper and plain
-`cargo leptos watch` both use the site port from `Cargo.toml` (`site-addr`, `127.0.0.1:3005`, hot-reload
-on `3006`). To run on a different port, pass it as the first argument (for example, `leptoswatch 4000`
-starts the site on `http://127.0.0.1:4000` and uses `4001` for hot-reload). The wrapper checks the site
-and reload ports first and offers to kill stale listeners before starting `cargo leptos watch`.
-
-Without Nix, install the Rust toolchain from `rust-toolchain.toml`, then install the required Cargo
-CLIs:
-
-```sh
-cargo install cargo-leptos
-cargo install sqlx-cli --no-default-features --features sqlite
-cp .env.example .env
-./scripts/init-db.rs
-cargo leptos watch
-```
+Open `http://127.0.0.1:3005` once the server starts (`leptoswatch 4000` moves the site, and the
+hot-reload port, up by one). Setup, both port paths, the SQLx workflow, and troubleshooting are
+documented once in [CONTRIBUTING.md](./CONTRIBUTING.md#fresh-checkout-setup) — follow that instead of
+duplicating it here.
 
 For the practical owner workflow for adding blogs, projects, and media, see
-[Updating Craole.CC](./documentation/UPDATING_SITE.md). For full development and CI instructions, see
-[CONTRIBUTING.md](./CONTRIBUTING.md). For every content field and validation rule, see
-[content/SCHEMA.md](./content/SCHEMA.md).
+[Updating Craole.CC](./documentation/UPDATING_SITE.md). For every content field and validation rule,
+see [content/SCHEMA.md](./content/SCHEMA.md). For how work moves through the repository — issues,
+branches, labels, pull requests — see [AGENTS.md](./AGENTS.md), and for phase status see
+[documentation/ROADMAP.md](./documentation/ROADMAP.md).
 
 Create draft content with `content new`:
 
@@ -225,8 +214,8 @@ Run the same checks used by CI before opening a pull request:
 nix develop --command bash scripts/ci.sh
 ```
 
-The gate prepares SQLite, validates content, smoke-tests the content seed export, checks SQLx
-metadata, runs `cargo check`, runs clippy with warnings denied, and runs the workspace tests.
+The stages, and the opt-in rustfmt/treefmt check, are documented once in
+[CONTRIBUTING.md § Quality Gate Before a PR](./CONTRIBUTING.md#quality-gate-before-a-pr).
 
 ## 🎯 Philosophy
 

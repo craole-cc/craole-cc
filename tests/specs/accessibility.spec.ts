@@ -1,12 +1,14 @@
 import { expect, SEL, test } from "../fixtures/base";
 
 test.describe("Accessibility", () => {
-  test("page has a main landmark", async ({ homePage: page }) => {
-    await expect(page.locator("main")).toBeVisible();
+  test("page has exactly one main landmark", async ({ homePage: page }) => {
+    const mains = page.locator("main");
+    await expect(mains).toHaveCount(1);
+    await expect(mains.first()).toBeVisible();
   });
 
-  test("page has a nav landmark", async ({ homePage: page }) => {
-    await expect(page.locator("nav, [role='navigation']")).toBeVisible();
+  test("page has a labelled primary nav landmark", async ({ homePage: page }) => {
+    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   });
 
   test("page has a footer landmark", async ({ homePage: page }) => {

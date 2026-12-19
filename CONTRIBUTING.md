@@ -1,7 +1,8 @@
 # Contributing to [Craole.CC](https://craole.cc)
 
 Thanks for your interest! This document covers how to get the project running locally, how the
-content pipeline works, and what to run before opening a pull request.
+content pipeline works, and what to run before opening a pull request. The issue/branch/pull-request
+workflow is owned by [AGENTS.md](./AGENTS.md); this file owns the toolchain and the quality gate.
 
 ---
 
@@ -238,36 +239,22 @@ dist/data/*.json
 The generated HTML is intentionally simple: it is a deployment safety net and preview artifact, not a
 replacement for the full Leptos/Axum SSR site.
 
-### Add a Project
+### Add a Project or a Post
 
-1. Create a draft template:
+The step-by-step authoring guides live in the owner runbook, so they are not repeated here:
 
-   ```sh
-   cargo run -p content -- new project <slug>
-   ```
+- Projects: [Updating Craole.CC § Add a project](./documentation/UPDATING_SITE.md#add-a-project)
+- Posts: [Updating Craole.CC § Add a blog or log entry](./documentation/UPDATING_SITE.md#add-a-blog-or-log-entry)
 
-2. Edit `content/assets/projects/<slug>.toml`.
-3. Use a lowercase hyphenated `slug`.
-4. Include at minimum `title`, `slug`, `status`, and `description`.
-5. If `featured = true`, also set `published = true`.
-6. Run `cargo run -p content -- validate .`.
-7. Run `bash scripts/ci.sh` before committing.
+Create the draft template, fill it in, then validate before committing:
 
-See [content/SCHEMA.md](./content/SCHEMA.md) for complete field rules and examples.
+```sh
+cargo run -p content -- new project <slug>
+cargo run -p content -- new post <slug>
+cargo run -p content -- validate .
+```
 
-### Add a Post
-
-1. Create a draft template:
-
-   ```sh
-   cargo run -p content -- new post <slug>
-   ```
-
-2. Edit `content/assets/posts/<slug>.md`.
-3. Add frontmatter with `title`, `slug`, and `kind`.
-4. Use `published_at: "YYYY-MM-DD"` when publishing dated content.
-5. Published posts must have a non-empty body.
-6. Run content validation and CI before committing.
+Field rules and validation constraints are in [content/SCHEMA.md](./content/SCHEMA.md).
 
 ---
 
@@ -338,6 +325,40 @@ To opt into formatting checks locally:
 ```sh
 STRICT_FORMAT=1 bash scripts/ci.sh
 ```
+
+### Running the tests yourself
+
+One command, from the repository root — do not `cd tests` first:
+
+```sh
+mc test                  # build + Rust tests + Playwright (chromium)
+mc test --e2e            # browser suite only
+mc test --build          # compile and check the build artifacts
+cargo xtask test --help  # every stage and option
+```
+
+`mc test` and `cargo xtask test` are the same runner (Mission Control delegates to the `xtask`
+crate). Results are exported by default: `.ai/test-reports/latest.md` holds the verdict, each
+stage's result, the failing tests, and the log paths; `target/test-reports/<stamp>/` holds the full
+output. The summary is committed and pushed to the current branch for you — only that file — so a
+reviewer or another session can read the run. It is never published from `main` (that deploys
+production); use `--no-push`, `--no-publish`, or `--no-export` to narrow it. Publishing needs push
+access to the remote: if the push is rejected the commit stays local, the run says so, and the test
+verdict is still the exit code.
+
+The suite starts its own server and refuses to run against a stale one. If something is already on
+port 3005 it asks — a `gum` picker when that is on PATH, a plain `[k]`/`[r]`/`[n]` prompt otherwise.
+`[k]` kills it and continues, `[r]` reuses it, `[n]` stops (the default). `--kill-port`
+skips the question and always frees the port; `--reuse-server` always keeps the running server; a
+non-interactive run (CI, piped stdin) never kills anything and stops with the flags in the message.
+Two environment variables move the browser stage off its defaults: `E2E_PORT` (default `3005`) is the
+port the suite owns, and `E2E_SERVER_CMD` (default `cargo leptos watch`) is how it starts the server.
+CI sets `3105` and `cargo leptos serve` so it never contends with a developer's watcher — the runner
+account cannot kill a dev server owned by the desktop user, and should not have to.
+
+Playwright runs chromium only;
+firefox and webkit need native libraries that this flake does not ship, so `--browser firefox,webkit`
+opts in and `playwright install --with-deps` is never used here (it calls `apt`).
 
 ---
 

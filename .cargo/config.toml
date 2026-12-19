@@ -1,1 +1,3 @@
-
+# `cargo xtask <command>` runs the maintenance crate in `xtask/`.
+[alias]
+xtask = "run --package xtask --"

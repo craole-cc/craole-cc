@@ -16,9 +16,12 @@ test.describe("Page foundation", () => {
   });
 
   test("has no console errors on load", async ({ page }) => {
+    // Leptos hot-reload tries ws://127.0.0.1:3006 in dev builds; the socket is not part of
+    // what a visitor loads, so its connection error is filtered rather than asserted.
+    const devNoise = /live[_-]?reload|WebSocket/i;
     const errors: string[] = [];
     page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
+      if (msg.type() === "error" && !devNoise.test(msg.text())) errors.push(msg.text());
     });
     await page.goto("/");
     expect(errors).toHaveLength(0);

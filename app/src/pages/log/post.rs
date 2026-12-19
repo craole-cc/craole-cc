@@ -52,7 +52,7 @@ pub fn Post() -> impl IntoView {
   view! {
     <section class="readable page page--log-post">
       <nav aria-label="Breadcrumb">
-        <BackLink href="/log" label="Back to Log" extra_class="back-link--spaced" />
+        <BackLink href="/log" label="Back to Log" />
       </nav>
       <Suspense fallback=move || {
         view! { <p class="log-loading" aria-busy="true">"Loading post…"</p> }.into_any()

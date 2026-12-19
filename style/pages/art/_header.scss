@@ -5,7 +5,8 @@
 }
 
 .art-header {
-  padding-block: spacing(16) spacing(8);
+  // Back link sits on the shared rail (base/_tokens.scss).
+  @include back-link-rail;
 
   &__label {
     display: block;

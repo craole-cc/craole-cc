@@ -1,7 +1,8 @@
 @use "../../index" as *;
 
 .log-header {
-  padding-block: spacing(16) spacing(12);
+  // Back link sits on the shared rail (base/_tokens.scss).
+  @include back-link-rail(spacing(12));
 
   &__label {
     display: block;

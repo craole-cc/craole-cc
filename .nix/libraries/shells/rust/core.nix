@@ -151,7 +151,7 @@
         run = ''exec rust-commands run "$@"'';
       };
       test = {
-        description = "Run cargo nextest; --ci runs the full CI gate, --export runs content/seed/export checks";
+        description = "Run the test gate (cargo xtask test: --build/--xtask/--e2e/--content/--ci, report written to .ai/test-reports/)";
         run = ''exec rust-commands test "$@"'';
       };
       ci = {

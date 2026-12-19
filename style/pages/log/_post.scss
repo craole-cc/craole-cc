@@ -4,6 +4,13 @@
 
 .page--log-post {
   min-height: 60vh;
+
+  // Breadcrumb on the shared back-link rail (base/_tokens.scss), matching the
+  // Log index header instead of sitting flush under the fixed nav.
+  > nav {
+    @include back-link-rail(spacing(6));
+  }
+
   .post {
     margin-top: spacing(8);
   }

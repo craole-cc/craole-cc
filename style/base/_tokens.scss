@@ -173,6 +173,50 @@ $font-sizes: (
   @return map.get($font-sizes, $name);
 }
 
+// -- Layout rails ──────────────────────────────────────────────────────────────
+// The readable column and the back-link rail are shared by pages, section
+// headers, and full-bleed sections. They live here (not in a page file) so the
+// index and article layouts cannot drift apart.
+
+$readable-max: 72rem;
+
+// Horizontal inset of the readable column at each breakpoint.
+@mixin readable-inset {
+  padding-inline: spacing(6);
+
+  @include breakpoint(sm) {
+    padding-inline: spacing(8);
+  }
+
+  @include breakpoint(md) {
+    padding-inline: spacing(12);
+  }
+}
+
+// Inline inset that lines full-bleed content up with the readable column. Once the
+// viewport is wider than the column, the inset grows with the centred gutter
+// instead of staying pinned to the viewport edge. The art detail overlay uses
+// this so its back link shares the horizontal rail with every other page.
+@mixin readable-column-inset {
+  @include readable-inset;
+
+  @include breakpoint(md) {
+    padding-inline: max(
+      #{spacing(12)},
+      calc((100% - #{$readable-max}) / 2 + #{spacing(12)})
+    );
+  }
+}
+
+// Vertical rail shared by every back link: section index headers (Dev/Art/Log)
+// and article breadcrumbs pad to the same offset below the fixed site header, so
+// the button does not jump when a visitor opens an article.
+$back-link-rail: spacing(8);
+
+@mixin back-link-rail($bottom: spacing(8)) {
+  padding-block: $back-link-rail $bottom;
+}
+
 // -- Transition durations ──────────────────────────────────────────────────────
 
 $durations: (

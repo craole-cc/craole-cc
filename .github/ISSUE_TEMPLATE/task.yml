@@ -1,0 +1,55 @@
+name: Task
+description: A scoped unit of work, usually a sub-issue of a phase parent.
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for work that belongs to a phase. After creating it, attach the issue as a
+        **sub-issue** of the phase parent (issue sidebar → Sub-issues, or see
+        [AGENTS.md](https://github.com/craole-cc/craole-cc/blob/main/AGENTS.md) § Issues).
+        One outcome per issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing today. Include file paths and observed behaviour.
+      placeholder: |
+        `app/src/pages/log/view.rs` renders the empty state while the resource is still pending, so
+        the page flashes "Nothing here yet." before the posts arrive.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Where the change is expected to land, and what is intentionally out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Falsifiable statements a reviewer can check against the built site.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: Commands and manual checks that prove the criteria above.
+      value: |
+        - `nix develop --command bash scripts/ci.sh`
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Parent issue, related PRs, screenshots, or review notes. Links only — no duplicated checklists.
+    validations:
+      required: false

@@ -40,6 +40,9 @@ export const SEL = {
   nav: ".site-nav",
   navScrolled: "site-nav--scrolled",
   navLogoMark: ".site-nav__logo-mark",
+  // The brand mark shows on narrow viewports; the lockup replaces it from the `sm`
+  // breakpoint up. Exactly one of the two is ever displayed.
+  navLogoImage: ".site-nav__logo-mark, .site-nav__logo-lockup",
   navLink: ".site-nav__link",
   navMenuBtn: ".site-nav__menu-btn",
   navLinks: ".site-nav__links",
@@ -65,7 +68,7 @@ export const SEL = {
   divider: ".divider",
   dividerDot: ".divider__dot",
   footerSocialLink: ".footer__social-link",
-  footerFacet: ".footer__facet",
+  footerPageLink: ".footer__page",
   footerAlias: ".footer__alias",
   footerTechRust: ".footer__tech--rust",
   footerTechLeptos: ".footer__tech--leptos",

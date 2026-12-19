@@ -18,7 +18,9 @@ Commands:
   run          Run cargo run
   serve        Start the site with cargo leptos watch (ports from Cargo.toml)
   web          Alias for serve
-  test         Run cargo nextest; flags: --ci = full CI gate, --export = content/seed/export checks
+  test         Delegate to `cargo xtask test` when the workspace has an xtask crate
+               (--build/--xtask/--e2e/--content/--ci, report written to .ai/test-reports/);
+               otherwise cargo nextest, with --ci = scripts/ci.sh and --export = export checks
   ci           Run the full project CI gate (scripts/ci.sh)
   version      Show rustc version
   port         Show the process listening on a TCP port (default: 3005)
@@ -76,6 +78,10 @@ serve|web)
   exec cargo leptos watch "$@"
   ;;
 test)
+  # A workspace with an xtask crate owns its own test matrix and report file.
+  if [ -f xtask/Cargo.toml ]; then
+    exec cargo xtask test "$@"
+  fi
   want_ci=0
   want_export=0
   for arg in "$@"; do

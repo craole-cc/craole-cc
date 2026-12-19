@@ -43,7 +43,6 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: spacing(8);
   background: linear-gradient(
     to bottom,
     oklch(0 0 0 / 0.3) 0%,
@@ -53,6 +52,12 @@
   );
   opacity: 0;
   transition: opacity duration(slow) ease;
+
+  // The photo stays full-bleed, but its overlay content lines up with the
+  // readable column and the shared back-link rail (base/_tokens.scss), so the
+  // back link matches the Art index header.
+  @include back-link-rail;
+  @include readable-column-inset;
 }
 
 // Back-link styles live in components/buttons/_back_link.scss (--on-photo variant)

@@ -1,0 +1,52 @@
+name: Phase parent
+description: A roadmap phase that groups sub-issues under a milestone.
+title: "Phase N — "
+labels: ["roadmap"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A parent issue owns the phase **goal**, not its task list. Put every task in a sub-issue
+        (use **Create sub-issue** below the description, or add existing issues) and keep the
+        milestone on the parent. The roadmap index is
+        [documentation/ROADMAP.md](https://github.com/craole-cc/craole-cc/blob/main/documentation/ROADMAP.md).
+  - type: input
+    id: milestone
+    attributes:
+      label: Milestone
+      description: The milestone this phase maps to.
+      placeholder: "#2 Phase 2 - Correctness and UX States"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences on the outcome this phase delivers, and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: In scope / out of scope
+      description: Keep the phase honest about what it will not fix.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      description: Phase-level conditions, checked once every sub-issue is closed.
+      value: |
+        - [ ] Every sub-issue closed or explicitly moved
+        - [ ] `nix develop --command bash scripts/ci.sh` green on `main`
+        - [ ] CHANGELOG entries for user-visible changes
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Review notes, previous PRs, or dependencies on other phases.
+    validations:
+      required: false
