@@ -39,7 +39,7 @@ fix is on the branch — re-run before wiring CI:
 | `accessibility.spec.ts` nav landmark | two legitimate navs (primary + footer), strict-mode violation | spec scopes to `getByRole("navigation", { name: "Primary" })` |
 | `footer.spec.ts` facet links | stale `.footer__facet` selector; the footer renders `footer__pages` / `footer__page` | fixture key renamed to `footerPageLink` |
 | `foundation.spec.ts` console errors | dev-only Leptos hot-reload socket (`ws://127.0.0.1:3006/live_reload`) refused | spec filters websocket/hot-reload noise |
-| `navigation.spec.ts` logo mark | light and dark marks both ship; the theme hides one | spec asserts exactly one mark is displayed |
+| `navigation.spec.ts` logo mark | light and dark variants both ship, and from the `sm` breakpoint up the lockup replaces the mark, so no mark is displayed on desktop | spec counts marks *and* lockups and asserts exactly one brand image is displayed |
 
 A later run against all three browsers produced 36 passed / 78 failed: 76 were `browserType.launch`
 failures (firefox and webkit lack system libraries on NixOS, and `playwright install --with-deps` is

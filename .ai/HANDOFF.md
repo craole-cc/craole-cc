@@ -92,18 +92,32 @@ Owner-verified on their machine (2026-12-19), branch as pushed:
 | `accessibility.spec.ts:8` nav landmark | two legit navs (`#primary-nav`, `footer.footer__pages`) | test — scope to the primary nav |
 | `footer.spec.ts:27` facet links | stale selector `.footer__facet`; footer renders `footer__pages`/`footer__page` | test — `tests/fixtures/base.ts` |
 | `foundation.spec.ts:18` console errors | dev-only Leptos client error: ws `127.0.0.1:3006/live_reload` refused | test — ignore socket noise |
-| `navigation.spec.ts:11` logo mark | two theme-swapped logo images match strictly | test — assert the visible one |
+| `navigation.spec.ts:11` logo mark | two theme-swapped logo images match strictly | test — assert the visible brand image |
 
-All five are fixed on the branch (one code change, four spec/fixture repairs) and still need a
-chromium re-run to confirm 38/38:
+All five are fixed on the branch (one code change, four spec/fixture repairs). The results are also
+recorded in `documentation/roadmap/phase-3-playwright-ci.md`.
+
+### `mc test --e2e` — 37 passed, 1 failed (2026-12-19)
+
+Run through the new runner (chromium, its own fresh server, 2m13s). The single remaining failure was
+`navigation.spec.ts:11 logo mark is visible`: from the `sm` breakpoint up, `style/components/header/
+_logo.scss` hides `.site-nav__logo-mark` entirely and shows `.site-nav__logo-lockup` instead, so the
+count of visible *marks* on a desktop viewport is legitimately zero. The spec asserted one visible
+mark. It now counts `.site-nav__logo-mark, .site-nav__logo-lockup` (the `SEL.navLogoImage` fixture
+key) and asserts exactly one brand image. Everything else — the single `<main>`, the footer links,
+the console filter, the back-link rail — passed.
+
+Two runner fixes came out of that run:
+
+- `PLAYWRIGHT_HTML_OPEN=never` is now set for the e2e stage: with `open: "on-failure"` the HTML
+  reporter blocked the stage (and swallowed the report) until it was interrupted.
+- The report is written after **every** stage, so an interrupted run still leaves what it reached.
+
+Confirm with:
 
 ```sh
-exit                     # leave the dev shell so the new `mc test` shim loads
-nix develop
-mc test --e2e            # report lands in .ai/test-reports/latest.md
+mc test --e2e            # expect 38/38; report lands in .ai/test-reports/latest.md
 ```
-
-The results are also recorded in `documentation/roadmap/phase-3-playwright-ci.md`.
 
 ## Decisions
 

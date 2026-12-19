@@ -8,16 +8,18 @@ test.describe("Navigation", () => {
     expect(position).toBe("fixed");
   });
 
-  test("logo mark is visible", async ({ homePage: page }) => {
-    // Two marks ship and the theme hides exactly one of them.
+  test("exactly one brand image is visible", async ({ homePage: page }) => {
+    // Light/dark variants both ship and the theme hides all but one; from the `sm`
+    // breakpoint up the lockup replaces the mark entirely, so the count is over
+    // both classes rather than over the mark alone.
     await expect(page.locator(".site-nav__logo")).toBeVisible();
     await expect
       .poll(async () => {
-        const marks = page.locator(SEL.navLogoMark);
-        const total = await marks.count();
+        const images = page.locator(SEL.navLogoImage);
+        const total = await images.count();
         let visible = 0;
         for (let i = 0; i < total; i += 1) {
-          if (await marks.nth(i).isVisible()) visible += 1;
+          if (await images.nth(i).isVisible()) visible += 1;
         }
         return visible;
       })

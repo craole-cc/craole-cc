@@ -229,19 +229,17 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
       failed = true;
     }
     outcomes.push(outcome);
+
+    // Write after every stage: an interrupted run still leaves the results it
+    // had reached, instead of nothing.
+    if options.export {
+      write_report(&root, &options, &outcomes, &stamp)?;
+    }
   }
 
-  let report = render_report(&root, &options, &outcomes, &stamp);
-
   if options.export {
-    let path = root.join(REPORT_PATH);
-    if let Some(parent) = path.parent() {
-      fs::create_dir_all(parent)
-        .map_err(|err| format!("cannot create {}: {err}", parent.display()))?;
-    }
-    fs::write(&path, &report)
-      .map_err(|err| format!("cannot write {}: {err}", path.display()))?;
-    println!("\nreport: {}", path.display());
+    write_report(&root, &options, &outcomes, &stamp)?;
+    println!("\nreport: {}", root.join(REPORT_PATH).display());
     println!("        (commit it to share the run with another session)");
     println!("logs:   {}", log_dir.display());
   }
@@ -318,6 +316,10 @@ fn e2e_stage(root: &Path, options: &Options) -> Result<Stage, String> {
   stage
     .envs
     .push(("E2E_FRESH_SERVER".to_owned(), fresh.to_owned()));
+  // A failing run must not block on the HTML reporter serving itself.
+  stage
+    .envs
+    .push(("PLAYWRIGHT_HTML_OPEN".to_owned(), "never".to_owned()));
   if options.browsers.iter().any(|browser| browser != "chromium") {
     stage
       .envs
@@ -380,6 +382,21 @@ fn execute(stage: &Stage, log: Option<&Path>, root: &Path) -> Result<Outcome, St
 }
 
 // ── Report ────────────────────────────────────────────────────────────────────
+
+fn write_report(
+  root: &Path,
+  options: &Options,
+  outcomes: &[Outcome],
+  stamp: &str,
+) -> Result<(), String> {
+  let path = root.join(REPORT_PATH);
+  if let Some(parent) = path.parent() {
+    fs::create_dir_all(parent)
+      .map_err(|err| format!("cannot create {}: {err}", parent.display()))?;
+  }
+  let body = render_report(root, options, outcomes, stamp);
+  fs::write(&path, body).map_err(|err| format!("cannot write {}: {err}", path.display()))
+}
 
 fn render_report(root: &Path, options: &Options, outcomes: &[Outcome], stamp: &str) -> String {
   let failed: Vec<&Outcome> = outcomes.iter().filter(|outcome| !outcome.ok).collect();
