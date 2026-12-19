@@ -118,16 +118,15 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          [ -f browser-suite.log ] || exit 0
-          { grep -E '^(error|hint|warning)|already used|Error:' browser-suite.log || true; } \
-            | head -12 | while IFS= read -r line; do
-              printf '::error title=suite::%s\n' "$line"
-            done
-          # The report's tail carries the failed assertions themselves.
-          [ -f .ai/test-reports/latest.md ] || exit 0
-          tail -n 30 .ai/test-reports/latest.md | while IFS= read -r line; do
-            printf '::error title=report::%s\n' "$line"
-          done
+          # One annotation, newline-encoded: GitHub caps annotations per step, and
+          # the failure detail is what a remote session needs.
+          text=$(
+            { [ -f browser-suite.log ] && tail -n 25 browser-suite.log || true
+              echo '--- report ---'
+              [ -f .ai/test-reports/latest.md ] && tail -n 45 .ai/test-reports/latest.md || true
+            } 2>/dev/null | sed ':a;N;$!ba;s/\r//g;s/%/%25/g;s/\n/%0A/g'
+          )
+          [ -n "$text" ] && printf '::error title=suite::%s\n' "$text"
           exit 0
 
       - name: Show the run report
