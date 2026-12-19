@@ -103,7 +103,23 @@ jobs:
       # --kill-port takes port 3005 from any dev server on this box: the suite
       # must test a freshly built app, never someone's stale watch process.
       - name: Run browser suite
-        run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cargo xtask test --content --e2e --kill-port --no-publish'
+        run: |
+          set -euo pipefail
+          /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cargo xtask test --content --e2e --kill-port --no-publish' 2>&1 | tee browser-suite.log
+
+      # Same reason as the Rust job: annotations are readable from the API even
+      # when the job log is not.
+      - name: Annotate the suite
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          [ -f browser-suite.log ] || exit 0
+          { grep -E '^(error|hint|warning)|already used|failed|FAIL' browser-suite.log || true; } \
+            | head -12 | while IFS= read -r line; do
+              printf '::error title=suite::%s\n' "$line"
+            done
+          exit 0
 
       - name: Show the run report
         if: always()
