@@ -33,6 +33,8 @@ pub fn Detail() -> impl IntoView {
                       class="art-detail__img"
                       src=item.file_path.clone()
                       alt=item.alt_text.clone()
+                      width=item.width.map(|w| w.to_string())
+                      height=item.height.map(|h| h.to_string())
                       loading="eager"
                       decoding="async"
                     />
