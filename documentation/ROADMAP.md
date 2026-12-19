@@ -36,8 +36,9 @@ list ever appears here again, it has drifted — delete it and link the issue.
 Goal: the owner-requested homepage and navigation polish — one shared back link, no boxed "Areas"
 cards, an in-place contact flow, and a scroll hint that fades once scrolling starts.
 
-Delivered in PR [#4](https://github.com/craole-cc/craole-cc/pull/4) and the back-link rail pull
-request. There is no open work: close the parent issue when that PR merges, then close the milestone.
+Delivered in PR [#4](https://github.com/craole-cc/craole-cc/pull/4) and the back-link rail PR
+[#5](https://github.com/craole-cc/craole-cc/pull/5). There is no open work: close the parent issue when
+#5 merges, then close the milestone.
 
 ## Phase 2 — Correctness and UX states
 
