@@ -31,6 +31,57 @@ const SLIDES : &[&str] = &[
 
 const SLIDE_SECS : f64 = 5.0;
 
+/// Widths offered to the browser. A phone takes `640w`; the 1920w original is
+/// only downloaded by a screen that can actually use it.
+const SLIDE_WIDTHS : &[u16] = &[640, 828, 1080, 1440, 1920];
+
+/// How many slides load with the page. The first paints the hero, the second is
+/// ready for the first crossfade; the carousel arms the rest one tick (5 s)
+/// before each appears.
+const SLIDES_ARMED_ON_LOAD : usize = 2;
+
+/// Stand-in for a slide the carousel has not reached: a 1×1 transparent GIF, so
+/// the element costs nothing and never touches the network.
+const SLIDE_IDLE : &str =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/// The hue sampler draws into a 128×128 canvas, so it reads a 128px rendition
+/// instead of re-downloading the full-size photo (which cost 1.6 MB a slide).
+const HUE_SAMPLE_WIDTH : u16 = 128;
+
+/// The same Unsplash photo at another width.
+fn at_width(src : &str, width : u16) -> String {
+  src.replace("w=1920", &format!("w={width}"),)
+}
+
+/// Give a slide its URL. Called from the carousel timer once the page is
+/// running — deliberately *not* through a reactive attribute: a per-image
+/// closure subscribing to a signal stopped the rest of the page hydrating.
+#[cfg(feature = "hydrate")]
+fn arm_slide(index : usize) {
+  let Some(document,) = window().and_then(|w| w.document(),) else {
+    return;
+  };
+  // Addressed by id: the curated web-sys feature set here has no NodeList.
+  let Some(element,) = document.get_element_by_id(&format!("hero-slide-{index}"),) else {
+    return;
+  };
+  let Some(src,) = SLIDES.get(index,) else {
+    return;
+  };
+
+  let _ = element.set_attribute("srcset", &slide_srcset(src,),);
+  let _ = element.set_attribute("src", src,);
+}
+
+fn slide_srcset(src : &str) -> String {
+  SLIDE_WIDTHS
+    .iter()
+    .map(|width| format!("{} {width}w", at_width(src, *width)))
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -51,16 +102,19 @@ pub fn Hero() -> impl IntoView {
       handler.forget();
     },);
 
-    let url = SLIDES[0];
-    extract_hue_from_url(url, move |hue| set_hue.set(hue,),);
+    let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
+    extract_hue_from_url(&first, move |hue| set_hue.set(hue,),);
 
     let slide_index = Rc::new(Cell::new(1_usize,),);
     set_interval(
       move || {
         let i = slide_index.get() % SLIDES.len();
         slide_index.set(i + 1,);
-        let url = SLIDES[i];
-        extract_hue_from_url(url, move |hue| set_hue.set(hue,),);
+        // Arm the slide that follows the one now on screen.
+        arm_slide((i + 1) % SLIDES.len(),);
+
+        let sample = at_width(SLIDES[i], HUE_SAMPLE_WIDTH,);
+        extract_hue_from_url(&sample, move |hue| set_hue.set(hue,),);
       },
       Duration::from_secs_f64(SLIDE_SECS,),
     );
@@ -71,12 +125,25 @@ pub fn Hero() -> impl IntoView {
       <figure class="hero__backdrop" aria-hidden="true">
         {SLIDES
           .iter()
-          .zip((0u32..).map(|i| f64::from(i) * SLIDE_SECS))
-          .map(|(src, delay)| {
+          .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
+          .enumerate()
+          .map(|(index, (src, delay))| {
+            let src : &'static str = src;
+            let (src, srcset) = if index < SLIDES_ARMED_ON_LOAD {
+              (src.to_owned(), slide_srcset(src,),)
+            } else {
+              (SLIDE_IDLE.to_owned(), String::new(),)
+            };
             view! {
-              <span
+              <img
+                id=format!("hero-slide-{index}")
                 class="hero__slide"
-                style=format!("background-image:url('{src}');animation-delay:{delay}s")
+                alt=""
+                decoding="async"
+                sizes="100vw"
+                style=format!("animation-delay:{delay}s")
+                src=src
+                srcset=srcset
               />
             }
           })

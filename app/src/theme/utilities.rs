@@ -79,7 +79,10 @@ pub fn rgb_to_oklch_hue(red : f64, green : f64, blue : f64,) -> Option<f64,> {
 /// mean because hue is an angle on a circle. Averaging 350° and 10° naively
 /// gives 180° when the correct answer is 0°.
 #[cfg(feature = "hydrate")]
-pub fn extract_hue_from_url(url : &'static str, on_hue : impl Fn(f64,)+'static,) {
+pub fn extract_hue_from_url(url : &str, on_hue : impl Fn(f64,)+'static,) {
+  // Owned: the future outlives this call. Callers pass the small rendition they
+  // want sampled (see `HUE_SAMPLE_WIDTH`), not the full-size photo.
+  let url = url.to_owned();
   spawn_local(async move {
     let Some(window,) = web_sys::window() else {
       return;
@@ -115,7 +118,7 @@ pub fn extract_hue_from_url(url : &'static str, on_hue : impl Fn(f64,)+'static,)
     },) as Box<dyn FnOnce(),>,);
 
     img.set_onload(Some(on_load.as_ref().unchecked_ref(),),);
-    img.set_src(url,);
+    img.set_src(&url,);
     on_load.forget();
 
     if rx.await.is_err() {

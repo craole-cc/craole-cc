@@ -34,6 +34,8 @@ pub fn Related(slug : String,) -> impl IntoView {
                                     <img
                                       src=item.file_path
                                       alt=item.alt_text
+                                      width=item.width.map(|w| w.to_string())
+                                      height=item.height.map(|h| h.to_string())
                                       loading="lazy"
                                       decoding="async"
                                       class="art-related__img"

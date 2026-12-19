@@ -1,4 +1,48 @@
 mod db;
+
+// ── Response policy ───────────────────────────────────────────────────────────
+// Served by the app rather than the proxy, so it holds for `cargo leptos serve`,
+// the browser suite, and production alike.
+
+/// Cache-Control for a request: immutable for a versioned `/pkg/` URL (the
+/// stylesheet carries `?v=`), a day for the unversioned JS/WASM next to it, a
+/// week for fonts and media, and revalidation for anything that renders HTML.
+async fn cache_policy(
+  request : axum::extract::Request,
+  next : axum::middleware::Next,
+) -> axum::response::Response {
+  let path = request.uri().path().to_owned();
+  let versioned = request.uri().query().is_some_and(|query| {
+    query
+      .split('&')
+      .any(|pair| pair.split('=').next() == Some("v",),)
+  },);
+
+  let mut response = next.run(request,).await;
+  let policy = if path.starts_with("/pkg/",) {
+    if versioned {
+      "public, max-age=31536000, immutable"
+    } else {
+      "public, max-age=86400"
+    }
+  } else if is_static_asset(&path,) {
+    "public, max-age=604800"
+  } else {
+    "no-cache"
+  };
+
+  response.headers_mut().insert(
+    axum::http::header::CACHE_CONTROL,
+    axum::http::HeaderValue::from_static(policy,),
+  );
+  response
+}
+
+fn is_static_asset(path : &str,) -> bool {
+  ["/fonts/", "/icons/", "/media/", "/images/", "/projects/", "/data/"]
+    .iter()
+    .any(|prefix| path.starts_with(prefix,),)
+}
 use {
   app::{
     App,
@@ -113,6 +157,10 @@ async fn main() -> anyhow::Result<(),> {
     // ──────────────────────────────────────────────────────────────────────
 
   .fallback(file_and_error_handler::<AppState, _>(shell,),)
+  // Documents always revalidate so a deploy is picked up on the next request;
+  // assets carry a cache lifetime, long where the URL is versioned.
+  .layer(axum::middleware::from_fn(cache_policy,),)
+  .layer(tower_http::compression::CompressionLayer::new(),)
   .with_state::<()>(app_state,);
 
   log!("Listening on http://{}", addr);

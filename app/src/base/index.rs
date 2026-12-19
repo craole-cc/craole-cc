@@ -5,6 +5,19 @@ use crate::prelude::*;
 pub fn App() -> impl IntoView {
   provide_meta_context();
 
+  // Tell the outside world the page is interactive. The browser tests wait for
+  // this instead of guessing when hydration finished; a click that lands before
+  // it is simply lost, which is how a passing suite becomes flaky.
+  #[cfg(feature = "hydrate")]
+  Effect::new(|_| {
+    if let Some(html,) = window()
+      .and_then(|w| w.document(),)
+      .and_then(|d| d.document_element(),)
+    {
+      let _ = html.set_attribute("data-hydrated", "true",);
+    }
+  });
+
   view! {
     <Stylesheet id="leptos" href="/pkg/craole-cc.css?v=brand-0193bc" />
     <Title text="Craole-CC" />
@@ -42,6 +55,10 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
         <link rel="icon" type="image/svg+xml" href="/icons/brand/favicon.svg" />
         <link rel="icon" href="/icons/brand/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/icons/brand/apple-touch-icon.png" />
+        <meta
+          name="description"
+          content="Craig “Craole” Cole — creative engineering and visual narrative. Projects, writing, and art."
+        />
         <AutoReload options=options.clone() />
         <HydrationScripts options />
         <MetaTags />
