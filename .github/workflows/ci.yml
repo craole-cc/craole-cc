@@ -119,10 +119,15 @@ jobs:
         run: |
           set -uo pipefail
           [ -f browser-suite.log ] || exit 0
-          { grep -E '^(error|hint|warning)|already used|failed|FAIL' browser-suite.log || true; } \
+          { grep -E '^(error|hint|warning)|already used|Error:' browser-suite.log || true; } \
             | head -12 | while IFS= read -r line; do
               printf '::error title=suite::%s\n' "$line"
             done
+          # The report's tail carries the failed assertions themselves.
+          [ -f .ai/test-reports/latest.md ] || exit 0
+          tail -n 30 .ai/test-reports/latest.md | while IFS= read -r line; do
+            printf '::error title=report::%s\n' "$line"
+          done
           exit 0
 
       - name: Show the run report
