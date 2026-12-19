@@ -275,6 +275,10 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
   }
 
+  if let Some(hint) = browser_hint(&outcomes) {
+    eprintln!("\nhint: {hint}");
+  }
+
   Ok(if failed {
     ExitCode::FAILURE
   } else {
@@ -481,6 +485,27 @@ fn write_report(
   fs::write(&path, body).map_err(|err| format!("cannot write {}: {err}", path.display()))
 }
 
+/// Playwright fails every spec at once when its browser build does not match the
+/// installed package — 38 identical launch errors that hide the one-line fix.
+fn browser_hint(outcomes: &[Outcome]) -> Option<String> {
+  let missing = outcomes
+    .iter()
+    .filter(|outcome| !outcome.ok)
+    .filter_map(|outcome| outcome.log.as_ref())
+    .filter_map(|path| fs::read_to_string(path).ok())
+    .any(|text| {
+      text.contains("Executable doesn't exist")
+        || text.contains("Looks like Playwright was just installed")
+    });
+
+  missing.then(|| {
+    "Playwright's browser build does not match the installed package, so every spec \
+     failed at launch. Run `pnpm exec playwright install chromium` (never \
+     `--with-deps` on NixOS), then re-run."
+      .to_owned()
+  })
+}
+
 fn render_report(root: &Path, options: &Options, outcomes: &[Outcome], stamp: &str) -> String {
   let failed: Vec<&Outcome> = outcomes.iter().filter(|outcome| !outcome.ok).collect();
   let verdict = if failed.is_empty() { "PASS" } else { "FAIL" };
@@ -537,6 +562,12 @@ fn render_report(root: &Path, options: &Options, outcomes: &[Outcome], stamp: &s
           lines.push(format!("  - {failure}"));
         }
       }
+    }
+
+    if let Some(hint) = browser_hint(outcomes) {
+      lines.push(String::new());
+      lines.push("## Hint".to_owned());
+      lines.push(format!("- {hint}"));
     }
 
     for outcome in &failed {

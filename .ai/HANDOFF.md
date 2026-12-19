@@ -131,6 +131,10 @@ no killing at all when stdin is not a terminal.
   `mc test --build` once after a toolchain change to warm the target directory.
 - Publishing the report needs push access. A rejected push keeps the commit local and ends the run
   with `the commit is in place but pushing … failed`; fix it with `gh auth setup-git`, then push.
+- `pnpm install` can bump `@playwright/test`, after which every spec fails at launch with
+  `Executable doesn't exist … chrome-headless-shell`. Fix with `pnpm exec playwright install chromium`
+  (never `--with-deps` on NixOS). The runner now detects that case and prints the fix instead of
+  leaving 38 identical launch errors.
 - The busy-port question uses gum when it is on PATH, reading from `/dev/tty` with the menu on
   stderr. `--kill-port` / `--reuse-server` skip it entirely.
 
