@@ -13,12 +13,13 @@ list ever appears here again, it has drifted — delete it and link the issue.
 > Enable **Settings → General → Features → Issues**, then run:
 >
 > ```sh
-> python3 scripts/roadmap-issues.py --dry-run   # preview what will be created
-> python3 scripts/roadmap-issues.py             # create parents, then sub-issues
+> cargo xtask roadmap-issues --dry-run   # preview what will be created
+> cargo xtask roadmap-issues             # create parents, then sub-issues
 > ```
 >
-> The script is idempotent (it matches on exact titles), attaches each sub-issue to its parent, and
-> refreshes the table below. Current state and outstanding manual steps are recorded in
+> `roadmap-issues` lives in the `xtask` crate (no Python anywhere in this repository), is idempotent
+> (it matches on exact titles), attaches each sub-issue to its parent, and refreshes the table below.
+> Current state and outstanding manual steps are recorded in
 > [`.ai/HANDOFF.md`](../.ai/HANDOFF.md).
 
 <!-- roadmap:index:begin -->
@@ -76,7 +77,7 @@ When a real dependency appears, write `Blocked by #N` in the sub-issue body and 
 
 ## Maintaining this index
 
-- **New work:** add `documentation/roadmap/<id>.md`, run `scripts/roadmap-issues.py`, commit the
+- **New work:** add `documentation/roadmap/<id>.md`, run `cargo xtask roadmap-issues`, commit the
   manifest with the change.
 - **Finished work:** close the sub-issue from the pull request (`Closes #N`), update `CHANGELOG.md`.
   Touch this file only when a phase goal, phase list, or dependency changes.

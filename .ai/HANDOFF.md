@@ -18,7 +18,8 @@ On this branch:
 - `AGENTS.md` — branching, labels, issue hierarchy, PR rules, definition of done, docs ownership.
 - `.github/pull_request_template.md` and `.github/ISSUE_TEMPLATE/` (task, bug, phase parent, config).
 - `documentation/ROADMAP.md` rewritten as a milestone/parent index; issue definitions in
-  `documentation/roadmap/` (3 parents, 10 sub-issues); `scripts/roadmap-issues.py` applies them.
+  `documentation/roadmap/` (3 parents, 10 sub-issues); `cargo xtask roadmap-issues` applies them
+  (Rust crate `xtask/`, replacing the earlier Python script — Python is banned repo-wide).
 - Checklist dedupe in `README.md`, `CONTRIBUTING.md`, and `documentation/UPDATING_SITE.md`.
 - Back-link rail in `style/base/_tokens.scss`; index/article alignment, `--spaced` cleanup in the two
   article navs, and an e2e assertion in `tests/specs/navigation.spec.ts`.
@@ -38,9 +39,9 @@ No parent issues or sub-issues exist yet. Labels (`roadmap`, `task`, `ux`, `dx`,
 ## Manual toggles (owner)
 
 1. **Enable Issues** — Settings → General → Features → Issues.
-2. **Create the issue hierarchy** — `python3 scripts/roadmap-issues.py --dry-run`, then run it without
-   `--dry-run`. It creates the three phase parents under milestones #1–#3, attaches the ten
-   sub-issues, and regenerates the ROADMAP table. Re-run is safe.
+2. **Create the issue hierarchy** — `cargo xtask roadmap-issues --dry-run`, then run it without
+   `--dry-run`. It creates the three phase parents under milestones #1–#3,
+   attaches the ten sub-issues, and regenerates the ROADMAP table. Re-run is safe.
 3. **Close the Phase 1 parent** after #5 merges; there is no open Phase 1 work, and milestone #1 closes
    with it.
 4. **Branch protection** — add the Playwright job to required checks when it lands (Phase 3 item). The
@@ -60,12 +61,31 @@ only take effect after this PR merges to `main`.
   `-D warnings`, and the workspace tests.
 - `sass style/main.scss` with Dart Sass 1.77.8: compiles with no warnings; computed paddings inspected
   in the output.
-- `python3 scripts/roadmap-issues.py --dry-run`: parses all 13 files, correct order, milestones, and
-  ROADMAP table.
-- `python3 -m py_compile scripts/roadmap-issues.py`; issue forms structure-checked against the issue
-  form schema.
-- **Not run:** the Playwright suite (no browser in the sandbox, and it is not wired into CI yet), so
-  the new rail assertion is unexecuted. Run `pnpm --filter end2end test` before marking the PR ready.
+- `cargo xtask roadmap-issues` is covered by unit tests in `xtask/src/main.rs` (manifest parse,
+  parent-before-child ordering, index table shape, front-matter fields); `cargo test` in CI runs them
+  against the real `documentation/roadmap/` files. The `--dry-run` output was **not** executed in the
+  authoring sandbox (no cargo there) — the owner runs it once Issues is enabled.
+- Issue forms structure-checked against the issue form schema.
+
+Owner-verified on their machine (2026-12-19), branch as pushed:
+
+- `cargo run -p content -- sync-db . sqlite://database/data/portfolio.db` →
+  `projects=12 posts=7 media=20`; `sqlite3` confirms 12 projects and 7 posts.
+- Playwright full suite: **33 passed, 5 failed** — see the known-failure list below.
+- Rail position confirmed fixed on the index pages and articles.
+
+### Known Playwright failures (5) — all recorded in the Phase 3 `playwright-ci` issue
+
+| Spec | Cause | Owner |
+| --- | --- | --- |
+| `accessibility.spec.ts:4` main landmark | two `<main>`: `app/src/base/index.rs:14` and `app/src/pages/home/view.rs:9` | **code fix** — home should use a `<div class="readable">` |
+| `accessibility.spec.ts:8` nav landmark | two legit navs (`#primary-nav`, `footer.footer__pages`) | test — scope to the primary nav |
+| `footer.spec.ts:27` facet links | stale selector `.footer__facet`; footer renders `footer__pages`/`footer__page` | test — `tests/fixtures/base.ts` |
+| `foundation.spec.ts:18` console errors | dev-only Leptos client error: ws `127.0.0.1:3006/live_reload` refused | test — ignore socket noise |
+| `navigation.spec.ts:11` logo mark | two theme-swapped logo images match strictly | test — assert the visible one |
+
+All five are fixed on the branch (one code change, four spec/fixture repairs) and still need a re-run
+to confirm 38/38; the results are also recorded in `documentation/roadmap/phase-3-playwright-ci.md`.
 
 ## Decisions
 
@@ -81,5 +101,5 @@ only take effect after this PR merges to `main`.
 
 ## Next step
 
-Enable Issues, run the script, then verify with `nix develop --command bash scripts/ci.sh` and
-`pnpm --filter end2end test`, mark #5 ready, and merge.
+Enable Issues, run `cargo xtask roadmap-issues`, then verify with
+`nix develop --command bash scripts/ci.sh` and `pnpm --filter end2end test`, mark #5 ready, and merge.

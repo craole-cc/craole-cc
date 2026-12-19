@@ -21,6 +21,10 @@ instruction in a second file, link instead.
   migration, never by editing an applied one.
 - **Keep `.sqlx/` in sync** with every query, migration, or result-shape change, and commit the
   regenerated metadata.
+- **Rust only — no Python anywhere in this repository.** A task that needs scripting becomes a
+  `cargo xtask` subcommand in `xtask/` (run it as `cargo xtask <command>`), or a Rust binary under
+  `scripts/`. Shell stays for CI glue. Do not add a `.py` file, a Python heredoc, or a `python3 -c`
+  one-liner; port the existing ones instead of extending them.
 - **Never commit** `database/data/**`, `.env`, `target/`, generated Playwright output, or secrets.
   Served files live under `assets/`; private or raw data never does.
 - **Claims must be true.** The README, CV post, project copy, and captions describe real work. Do not
@@ -41,6 +45,7 @@ instruction in a second file, link instead.
 | `assets/` | Publicly served images, audio, fonts, and icons |
 | `style/` | SCSS design system and Tailwind input |
 | `tests/` | Playwright end-to-end specs and fixtures |
+| `xtask/` | `cargo xtask` maintenance commands (roadmap issues, repo chores) — never Python |
 | `scripts/` | Dev/CI helpers, including the quality gate |
 | `documentation/` | Runbooks, the roadmap index, and `roadmap/` issue definitions |
 | `.ai/` | Live session handoff state |
@@ -72,8 +77,8 @@ the files you touch; do not reformat unrelated code inside a behavioural change.
 - [`documentation/ROADMAP.md`](./documentation/ROADMAP.md) is the index: phase goals, milestone and
   parent-issue links. It must not grow a second task list.
 - Issue and parent-issue definitions live in [`documentation/roadmap/`](./documentation/roadmap/).
-  Apply them with `python3 scripts/roadmap-issues.py` (`--dry-run` first). The script is idempotent
-  and safe to re-run.
+  Apply them with `cargo xtask roadmap-issues` (`--dry-run` first). It is idempotent and safe to
+  re-run.
 - Link work in both directions: a PR that finishes an issue writes `Closes #123`; a PR that advances
   a parent writes `Part of #123`. Sub-issues are attached to their parent, not to a milestone of
   their own.

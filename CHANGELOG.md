@@ -12,8 +12,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - GitHub-native workflow documentation: `AGENTS.md` (branch, label, issue, and pull-request rules), a
   pull request template, issue forms, and `.ai/HANDOFF.md` for session state.
-- `documentation/roadmap/` issue definitions plus `scripts/roadmap-issues.py`, which creates the
-  phase parent issues and their sub-issues under milestones #1–#3 and refreshes the roadmap index.
+- `documentation/roadmap/` issue definitions plus a new `xtask` crate: `cargo xtask roadmap-issues`
+  creates the phase parent issues and their sub-issues under milestones #1–#3 and refreshes the
+  roadmap index. Repository tooling is Rust only — no Python scripts.
 - Shared `BackLink` component (`←` + label) used by the Dev, Art, and Log index pages to link back Home, and by all detail pages to link back to their section — replacing three hand-rolled back anchors.
 - First unit tests in the `app` crate: OKLCH hue conversion, log read-time/article-body helpers, and Markdown sanitiser paths.
 - `documentation/ROADMAP.md` tracking the repo-review follow-up against GitHub milestones #1–#3.
