@@ -910,6 +910,23 @@ fn kill_listener(port: u16) -> Result<(), String> {
   ))
 }
 
+fn listener_pids(port: u16) -> Result<Vec<String>, String> {
+  let output = Command::new("lsof")
+    .arg(format!("-tiTCP:{port}"))
+    .arg("-sTCP:LISTEN")
+    .output()
+    .map_err(|err| format!("cannot run lsof to free port {port}: {err}"))?;
+
+  Ok(
+    String::from_utf8_lossy(&output.stdout)
+      .lines()
+      .map(str::trim)
+      .filter(|line| !line.is_empty() && line.chars().all(|c| c.is_ascii_digit()))
+      .map(str::to_owned)
+      .collect(),
+  )
+}
+
 /// `cargo leptos watch` keeps running after the server it spawned is killed and
 /// rebinds the port on the next file change, so the watcher above the listener
 /// goes too. Ancestors are only taken while they belong to `cargo leptos`: the
