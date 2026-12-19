@@ -342,7 +342,9 @@ crate). Results are exported by default: `.ai/test-reports/latest.md` holds the 
 stage's result, the failing tests, and the log paths; `target/test-reports/<stamp>/` holds the full
 output. The summary is committed and pushed to the current branch for you — only that file — so a
 reviewer or another session can read the run. It is never published from `main` (that deploys
-production); use `--no-push`, `--no-publish`, or `--no-export` to narrow it.
+production); use `--no-push`, `--no-publish`, or `--no-export` to narrow it. Publishing needs push
+access to the remote: if the push is rejected the commit stays local, the run says so, and the test
+verdict is still the exit code.
 
 The suite starts its own server and refuses to run against a stale one. If something is already on
 port 3005 it asks — a `gum` picker when that is on PATH, a plain `[k]`/`[r]`/`[n]` prompt otherwise.

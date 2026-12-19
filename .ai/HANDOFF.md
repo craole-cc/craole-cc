@@ -124,6 +124,16 @@ Before that, an occupied port 3005 stopped the run with instructions; it now ask
 (`[k]` kill, `[r]` reuse, `[n]` stop), with `--kill-port` / `--reuse-server` answering in advance and
 no killing at all when stdin is not a terminal.
 
+### Operational notes (owner runs, 2026-12-19)
+
+- The Playwright server timeout is 10 minutes and `E2E_SERVER_TIMEOUT=<ms>` overrides it. A toolchain
+  bump rebuilds every dependency, and a cold `cargo leptos watch` blew past the old 180 s cap; run
+  `mc test --build` once after a toolchain change to warm the target directory.
+- Publishing the report needs push access. A rejected push keeps the commit local and ends the run
+  with `the commit is in place but pushing … failed`; fix it with `gh auth setup-git`, then push.
+- The busy-port question uses gum when it is on PATH, reading from `/dev/tty` with the menu on
+  stderr. `--kill-port` / `--reuse-server` skip it entirely.
+
 ## Decisions
 
 - **Roadmap shape:** one parent per phase; sub-issues only for open work. Delivered Phase 1 work is

@@ -68,10 +68,12 @@ const EXPECT_TIMEOUT_MS = 8_000;
 
 /**
  * Web-server startup timeout (ms).
- * The first `cargo leptos watch` compile (Rust + WASM) can take 60–90 s on a
- * cold cache. 3 minutes is generous enough for CI without being unbounded.
+ * The first `cargo leptos watch` compile (Rust + WASM) takes 60–90 s on a warm
+ * cache, but a fresh toolchain or a lockfile bump rebuilds every dependency and
+ * blows past 3 minutes. 10 minutes covers a cold build; override per machine
+ * with `E2E_SERVER_TIMEOUT=<ms>`.
  */
-const SERVER_TIMEOUT_MS = 180_000;
+const SERVER_TIMEOUT_MS = Number(process.env.E2E_SERVER_TIMEOUT ?? 600_000);
 
 // ── Main config ───────────────────────────────────────────────────────────────
 

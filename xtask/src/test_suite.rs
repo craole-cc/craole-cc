@@ -271,7 +271,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     if options.commit
       && let Err(err) = publish(&root, &options, &outcomes, &stamp)
     {
-      eprintln!("warning: the report was written but not published: {err}");
+      eprintln!("warning: the report was not published: {err}");
     }
   }
 
@@ -448,11 +448,16 @@ fn publish(
   let subject = message.as_str();
   run_git(root, &["add", "--", REPORT_PATH])?;
   run_git(root, &["commit", "-m", subject, "--", REPORT_PATH])?;
-  println!("published: {message}");
+  println!("committed: {message}");
 
   if options.push {
     let remote_branch = branch.as_str();
-    run_git(root, &["push", "origin", remote_branch])?;
+    if let Err(err) = run_git(root, &["push", "origin", remote_branch]) {
+      return Err(format!(
+        "the commit is in place but pushing to origin/{remote_branch} failed ({err}); \
+         run `gh auth setup-git` or fix the remote credentials, then `git push`"
+      ));
+    }
     println!("pushed to origin/{remote_branch}");
   } else {
     println!("not pushed (--no-push)");
