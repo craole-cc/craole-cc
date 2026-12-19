@@ -31,6 +31,44 @@ const SLIDES : &[&str] = &[
 
 const SLIDE_SECS : f64 = 5.0;
 
+/// Widths offered to the browser. A phone takes `640w`; the 1920w original is
+/// only downloaded by a screen that can actually use it.
+const SLIDE_WIDTHS : &[u16] = &[640, 828, 1080, 1440, 1920];
+
+/// The hue sampler draws into a 128×128 canvas, so it reads a 128px rendition
+/// instead of re-downloading the full-size photo (which cost 1.6 MB a slide).
+const HUE_SAMPLE_WIDTH : u16 = 128;
+
+/// How many slides may load before the carousel moves. The first paints the
+/// hero, the second is ready for the first crossfade; every later slide is armed
+/// one tick (5 s) before it appears.
+const SLIDES_ARMED_ON_LOAD : usize = 2;
+
+/// Stand-in for a slide that has not been armed: a 1×1 transparent GIF, so the
+/// element occupies its place without ever touching the network.
+const SLIDE_IDLE : &str =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/// The same Unsplash photo at another width.
+fn at_width(src : &str, width : u16) -> String {
+  src.replace("w=1920", &format!("w={width}"),)
+}
+
+fn slide_src(src : &str, index : usize, armed : usize) -> String {
+  if index < armed { src.to_owned() } else { SLIDE_IDLE.to_owned() }
+}
+
+fn slide_srcset(src : &str, index : usize, armed : usize) -> String {
+  if index >= armed {
+    return String::new();
+  }
+  SLIDE_WIDTHS
+    .iter()
+    .map(|width| format!("{} {width}w", at_width(src, *width)))
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -38,6 +76,9 @@ pub fn Hero() -> impl IntoView {
 
   // scrolled signal exists in all builds — only the Effect is hydrate-only
   let (scrolled, set_scrolled,) = signal(false,);
+  // Slides the browser may load. Starts at two and rises as the carousel moves,
+  // so a visit begins with one photo instead of fifteen.
+  let (armed, set_armed,) = signal(SLIDES_ARMED_ON_LOAD,);
 
   #[cfg(feature = "hydrate")]
   {
@@ -51,16 +92,21 @@ pub fn Hero() -> impl IntoView {
       handler.forget();
     },);
 
-    let url = SLIDES[0];
-    extract_hue_from_url(url, move |hue| set_hue.set(hue,),);
+    let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
+    extract_hue_from_url(&first, move |hue| set_hue.set(hue,),);
 
     let slide_index = Rc::new(Cell::new(1_usize,),);
     set_interval(
       move || {
         let i = slide_index.get() % SLIDES.len();
         slide_index.set(i + 1,);
-        let url = SLIDES[i];
-        extract_hue_from_url(url, move |hue| set_hue.set(hue,),);
+        // Arm one slide ahead of the one now on screen.
+        set_armed.update(|count| {
+          *count = (*count).max(i + 2,).min(SLIDES.len(),);
+        },);
+
+        let sample = at_width(SLIDES[i], HUE_SAMPLE_WIDTH,);
+        extract_hue_from_url(&sample, move |hue| set_hue.set(hue,),);
       },
       Duration::from_secs_f64(SLIDE_SECS,),
     );
@@ -71,12 +117,19 @@ pub fn Hero() -> impl IntoView {
       <figure class="hero__backdrop" aria-hidden="true">
         {SLIDES
           .iter()
-          .zip((0u32..).map(|i| f64::from(i) * SLIDE_SECS))
-          .map(|(src, delay)| {
+          .enumerate()
+          .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
+          .map(|((index, src), delay)| {
+            let src = *src;
             view! {
-              <span
+              <img
                 class="hero__slide"
-                style=format!("background-image:url('{src}');animation-delay:{delay}s")
+                alt=""
+                decoding="async"
+                sizes="100vw"
+                style=format!("animation-delay:{delay}s")
+                src=move || slide_src(src, index, armed.get(),)
+                srcset=move || slide_srcset(src, index, armed.get(),)
               />
             }
           })
