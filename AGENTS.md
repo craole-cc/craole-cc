@@ -95,7 +95,8 @@ the files you touch; do not reformat unrelated code inside a behavioural change.
 - Open early as a **Draft** while work is in progress; mark ready only when the gate is green.
 - State the exact verification you ran and its result. "Should work" is not verification.
 - One PR = one concern. If the diff grows a second concern, split it.
-- Squash-merge once review and checks pass, then delete the branch.
+- Merge (merge commit, as previous phase PRs did) once review and checks pass, then delete the
+  branch.
 
 ### Labels and milestones
 

@@ -305,6 +305,9 @@ def main() -> int:
         number = known.get(item["title"])
         if number is not None:
             numbers[item["id"]] = number
+            # Re-link on re-runs: the parent always comes first in `ordered`.
+            if item["kind"] == "sub" and item["parent"] in numbers:
+                link_sub_issue(repo, numbers[item["parent"]], number)
             continue
 
         if item["kind"] == "parent":
@@ -315,7 +318,11 @@ def main() -> int:
             milestone = milestones[item["milestone"]] if "milestone" in item else None
             if milestone is None:
                 parent = next(candidate for candidate in items if candidate["id"] == item["parent"])
-                milestone = milestones[parent["milestone"]]
+                milestone = milestones.get(parent["milestone"])
+                if milestone is None:
+                    raise SystemExit(
+                        f"error: milestone #{parent['milestone']} does not exist in {repo}"
+                    )
 
         item_labels = [label for label in item["labels_list"] if label in labels]
         number = create_issue(repo, item, milestone, item_labels)
