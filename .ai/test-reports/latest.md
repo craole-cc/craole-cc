@@ -1,16 +1,27 @@
 # Test report
 
-- **Run:** 20261219T202215Z
+- **Run:** 20261219T223520Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** ae6ca78
-- **Working tree:** 1 modified path(s)
-- **Command:** `cargo xtask test --e2e --browser=chromium`
-- **Result:** **PASS**
+- **Commit:** 1952b73
+- **Working tree:** clean
+- **Command:** `cargo xtask test --pagespeed`
+- **Result:** **FAIL**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| playwright | `pnpm exec playwright test --project=chromium` | pass | 157s | `target/test-reports/20261219T202215Z/playwright.log` |
+| pagespeed | `lighthouse http://127.0.0.1:3005/` | FAIL | 25s | — |
 
-No failures.
+## PageSpeed
+
+Measured against `http://127.0.0.1:3005/`.
+
+| Viewport | Perf | A11y | SEO |
+| --- | --- | --- | --- |
+
+| Viewport | LCP | CLS | TBT | Weight | Req |
+| --- | --- | --- | --- | --- | --- |
+
+## Failures
+- `pagespeed` — failed (see log)
 
 Re-run with `cargo xtask test --<stage>`; the summary above is overwritten each run.
