@@ -1,15 +1,15 @@
 # Test report
 
-- **Run:** 20261219T223520Z
+- **Run:** 20261219T223932Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** 1952b73
+- **Commit:** 65e9428
 - **Working tree:** clean
 - **Command:** `cargo xtask test --pagespeed`
 - **Result:** **FAIL**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| pagespeed | `lighthouse http://127.0.0.1:3005/` | FAIL | 25s | — |
+| pagespeed | `lighthouse http://127.0.0.1:3005/` | FAIL | 23s | — |
 
 ## PageSpeed
 
