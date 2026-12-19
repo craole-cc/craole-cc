@@ -128,7 +128,7 @@ pub fn Hero() -> impl IntoView {
           .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
           .enumerate()
           .map(|(index, (src, delay))| {
-            let src : &'static str = *src;
+            let src : &'static str = src;
             let (src, srcset) = if index < SLIDES_ARMED_ON_LOAD {
               (src.to_owned(), slide_srcset(src,),)
             } else {
