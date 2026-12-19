@@ -58,9 +58,10 @@ only take effect after this PR merges to `main`.
 
 ## Verification actually run
 
-- **GitHub Actions `Rust workspace` job: green** on the current head (8m09s, run
-  [50424538061](https://github.com/craole-cc/craole-cc/actions/runs/50424538061) on `2b0dd53`), and
-  earlier on `575cd52` (run 50419162054). That
+- **GitHub Actions `Rust workspace` job: green** on the current head (9m, run
+  [50430423048](https://github.com/craole-cc/craole-cc/actions/runs/50430423048) on `e957cf3`, which
+  compiles and lints the new `cargo xtask test`), and earlier on `2b0dd53` (run 50424538061) and
+  `575cd52` (run 50419162054). That
   job runs the Nix dev shell and `scripts/ci.sh` end to end: content validation, static export,
   `cargo leptos build` (including the Sass bundle), SQLx metadata check, `cargo check`, clippy with
   `-D warnings`, and the workspace tests.
