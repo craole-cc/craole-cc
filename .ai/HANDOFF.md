@@ -45,22 +45,27 @@ No parent issues or sub-issues exist yet. Labels (`roadmap`, `task`, `ux`, `dx`,
    with it.
 4. **Branch protection** — add the Playwright job to required checks when it lands (Phase 3 item). The
    integration token cannot change repository settings.
-5. **Mark PR #5 ready** once `scripts/ci.sh` and the Playwright suite pass on a machine with the
-   toolchain.
+5. **Mark PR #5 ready** — the Rust/CI job is green; run `pnpm --filter end2end test` first, since the
+   rail assertion has not been executed anywhere yet.
 
 Note: GitHub reads issue and pull request templates from the **default branch**, so the new templates
 only take effect after this PR merges to `main`.
 
 ## Verification actually run
 
+- **GitHub Actions `Rust workspace` job: green** (8m22s, run
+  [50417978990](https://github.com/craole-cc/craole-cc/actions/runs/50417978990) on `ceb3808`). That
+  job runs the Nix dev shell and `scripts/ci.sh` end to end: content validation, static export,
+  `cargo leptos build` (including the Sass bundle), SQLx metadata check, `cargo check`, clippy with
+  `-D warnings`, and the workspace tests.
 - `sass style/main.scss` with Dart Sass 1.77.8: compiles with no warnings; computed paddings inspected
   in the output.
 - `python3 scripts/roadmap-issues.py --dry-run`: parses all 13 files, correct order, milestones, and
   ROADMAP table.
 - `python3 -m py_compile scripts/roadmap-issues.py`; issue forms structure-checked against the issue
   form schema.
-- **Not available in this sandbox:** `nix`, the Rust toolchain, and Playwright browsers. `cargo check`,
-  clippy, `scripts/ci.sh`, and the new e2e assertion were **not** executed.
+- **Not run:** the Playwright suite (no browser in the sandbox, and it is not wired into CI yet), so
+  the new rail assertion is unexecuted. Run `pnpm --filter end2end test` before marking the PR ready.
 
 ## Decisions
 
