@@ -11,21 +11,33 @@ type AppFixtures = {
   desktopPage: Page;
 };
 
+/**
+ * Navigate and wait until the app is interactive.
+ *
+ * The shell sets `data-hydrated` once Leptos has taken over. Without this the
+ * suite races WASM: a click that lands first hits an inert button, and the
+ * spec fails on a page that was only slow, not broken.
+ */
+async function gotoHydrated(page: Page, path = "/") : Promise<void> {
+  await page.goto(path);
+  await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+}
+
 export const test = base.extend<AppFixtures>({
   homePage: async ({ page }, use) => {
-    await page.goto("/");
+    await gotoHydrated(page);
     await use(page);
   },
 
   mobilePage: async ({ page }, use) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/");
+    await gotoHydrated(page);
     await use(page);
   },
 
   desktopPage: async ({ page }, use) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await gotoHydrated(page);
     await use(page);
   },
 });
