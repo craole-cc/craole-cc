@@ -912,8 +912,8 @@ fn kill_listener(port: u16) -> Result<(), String> {
 
 /// `cargo leptos watch` keeps running after the server it spawned is killed and
 /// rebinds the port on the next file change, so the watcher above the listener
-/// goes too. Ancestors are only taken while they are Leptos processes: the walk
-/// must never climb into the caller's own shell.
+/// goes too. Ancestors are only taken while they belong to `cargo leptos`: the
+/// walk must never climb into the caller's own shell.
 fn with_watchers(pids: &[String]) -> Vec<String> {
   let me = std::process::id().to_string();
   let mut targets: Vec<String> = pids.to_vec();
@@ -959,11 +959,15 @@ fn with_watchers(pids: &[String]) -> Vec<String> {
 }
 
 fn describe_listeners(port: u16) -> String {
-  Command::new("lsof")
-    .args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN"])
+  let pattern = format!("-iTCP:{port}");
+  let Ok(output) = Command::new("lsof")
+    .args(["-nP", pattern.as_str(), "-sTCP:LISTEN"])
     .output()
-    .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
-    .unwrap_or_default()
+  else {
+    return String::new();
+  };
+
+  String::from_utf8_lossy(&output.stdout).trim().to_owned()
 }
 
 /// Free the port again immediately before the browser stage: a watcher that
