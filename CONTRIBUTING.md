@@ -345,7 +345,8 @@ reviewer or another session can read the run. It is never published from `main` 
 production); use `--no-push`, `--no-publish`, or `--no-export` to narrow it.
 
 The suite starts its own server and refuses to run against a stale one. If something is already on
-port 3005 it asks: `[k]` kill it and continue, `[r]` reuse it, `[n]` stop (the default). `--kill-port`
+port 3005 it asks — a `gum` picker when that is on PATH, a plain `[k]`/`[r]`/`[n]` prompt otherwise.
+`[k]` kills it and continues, `[r]` reuses it, `[n]` stops (the default). `--kill-port`
 skips the question and always frees the port; `--reuse-server` always keeps the running server; a
 non-interactive run (CI, piped stdin) never kills anything and stops with the flags in the message.
 Playwright runs chromium only;

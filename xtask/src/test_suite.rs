@@ -718,6 +718,10 @@ enum PortChoice {
   Stop,
 }
 
+const BUSY_KILL: &str = "kill the listener and start a fresh server";
+const BUSY_REUSE: &str = "reuse the running server (it may serve a stale build)";
+const BUSY_STOP: &str = "stop and leave it running (default)";
+
 /// Ask what to do about an occupied port. A non-interactive run never kills
 /// anything: it stops and explains the flags instead.
 fn resolve_busy_port(options: &Options) -> Result<PortChoice, String> {
@@ -727,7 +731,43 @@ fn resolve_busy_port(options: &Options) -> Result<PortChoice, String> {
   if !io::stdin().is_terminal() {
     return Ok(PortChoice::Stop);
   }
+  if tool_available("gum", &["--version"]) {
+    return choose_with_gum();
+  }
+  choose_with_prompt()
+}
 
+/// The dev shell ships `gum`, so prefer its picker; plain stdin is the fallback.
+fn choose_with_gum() -> Result<PortChoice, String> {
+  let header = format!("port {SITE_PORT} is already in use");
+  let output = Command::new("gum")
+    .args([
+      "choose",
+      "--header",
+      header.as_str(),
+      "--header.foreground",
+      "212",
+      "--cursor",
+      "> ",
+      "--cursor.foreground",
+      "82",
+      BUSY_KILL,
+      BUSY_REUSE,
+      BUSY_STOP,
+    ])
+    .output()
+    .map_err(|err| format!("could not run gum: {err}"))?;
+
+  // Esc and ctrl-c cancel the picker with a non-zero status: that is "stop".
+  let answer = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+  Ok(match answer.as_str() {
+    BUSY_KILL => PortChoice::Kill,
+    BUSY_REUSE => PortChoice::Reuse,
+    _ => PortChoice::Stop,
+  })
+}
+
+fn choose_with_prompt() -> Result<PortChoice, String> {
   println!(
     "port {SITE_PORT} is already in use (usually `cargo leptos watch`).\n  \
      [k] kill it and start a fresh server\n  \

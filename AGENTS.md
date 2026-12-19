@@ -84,8 +84,9 @@ branch on its own — only that file is staged — so another session reads the 
 instead of a pasted terminal buffer. It is never published from `main`, because a push to `main`
 deploys production; `--no-push`, `--no-publish`, and `--no-export` narrow that behaviour.
 
-The e2e stage owns its server. If port 3005 is taken it asks — `[k]` kill, `[r]` reuse, `[n]` stop —
-and `--kill-port` / `--reuse-server` answer in advance. A non-interactive run never kills anything.
+The e2e stage owns its server. If port 3005 is taken it asks — `gum choose` when gum is on PATH,
+otherwise a plain prompt — with `[k]` kill, `[r]` reuse, `[n]` stop; `--kill-port` / `--reuse-server`
+answer in advance. A non-interactive run never kills anything.
 Playwright is chromium-only here: firefox and webkit need system libraries this flake does not ship,
 and `playwright install --with-deps` is banned on NixOS.
 
