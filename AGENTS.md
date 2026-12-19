@@ -68,6 +68,22 @@ nix develop --command bash scripts/ci.sh
 `STRICT_FORMAT=1` opts into the rustfmt/treefmt stage (the tree is not rustfmt-clean yet). Format
 the files you touch; do not reformat unrelated code inside a behavioural change.
 
+Local testing has one entry point, from the repository root — never `cd tests`:
+
+```sh
+mc test                  # build + Rust tests + Playwright (chromium); report in .ai/test-reports/latest.md
+mc test --e2e            # browser suite only
+mc test --build          # compile and check the artifacts
+mc test --xtask          # Rust workspace tests only
+cargo xtask test --help  # the same stages, plus --content, --ci, --browser, --keep-going
+```
+
+Every run writes `.ai/test-reports/latest.md` (verdict, per-stage result, failing tests, log paths)
+and `target/test-reports/<stamp>/*.log`. Commit the summary when you want another session to read
+the result instead of pasting a terminal buffer. Playwright is chromium-only here: firefox and
+webkit need system libraries this flake does not ship, and `playwright install --with-deps` is
+banned on NixOS.
+
 ## 4. GitHub-native workflow
 
 ### Issues

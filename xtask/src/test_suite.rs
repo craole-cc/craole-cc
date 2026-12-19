@@ -1,0 +1,623 @@
+//! `cargo xtask test` — one entry point for the project's test gate.
+//!
+//! Stages are opt-in flags; with no flags every stage runs. Every stage streams
+//! to the terminal *and* tees into a log file, and the whole run is summarised in
+//! `.ai/test-reports/latest.md` so the owner can hand the result to another
+//! session without copy-pasting a terminal buffer.
+
+use std::{
+  fs,
+  net::{Ipv4Addr, SocketAddr, TcpStream},
+  path::{Path, PathBuf},
+  process::{Command, ExitCode},
+  time::{Duration, Instant},
+};
+
+const SITE_PORT: u16 = 3005;
+const REPORT_PATH: &str = ".ai/test-reports/latest.md";
+const LOG_ROOT: &str = "target/test-reports";
+const BROWSERS: [&str; 3] = ["chromium", "firefox", "webkit"];
+const ARTIFACTS: [&str; 3] = [
+  "site/pkg/craole-cc.js",
+  "site/pkg/craole-cc.wasm",
+  "debug/backend",
+];
+
+// ── Options ───────────────────────────────────────────────────────────────────
+
+#[derive(Default)]
+struct Options {
+  build: bool,
+  rust: bool,
+  e2e: bool,
+  ci: bool,
+  content: bool,
+  browsers: Vec<String>,
+  export: bool,
+  reuse_server: bool,
+  keep_going: bool,
+  passthrough: Vec<String>,
+}
+
+fn parse(args: &[String]) -> Result<Options, String> {
+  let mut options = Options {
+    export: true,
+    ..Options::default()
+  };
+  let mut index = 0;
+
+  while index < args.len() {
+    let arg = args[index].as_str();
+    match arg {
+      "--build" => options.build = true,
+      "--xtask" | "--rust" | "--unit" => options.rust = true,
+      "--e2e" | "--playwright" => options.e2e = true,
+      "--ci" => options.ci = true,
+      "--content" => options.content = true,
+      "--export" => options.export = true,
+      "--no-export" => options.export = false,
+      "--reuse-server" => options.reuse_server = true,
+      "--keep-going" => options.keep_going = true,
+      "--browser" => {
+        index += 1;
+        let value = args
+          .get(index)
+          .ok_or_else(|| "--browser needs a name (chromium, firefox, webkit, all)".to_owned())?;
+        push_browsers(&mut options.browsers, value)?;
+      }
+      "--" => {
+        options.passthrough.extend(args[index + 1..].iter().cloned());
+        break;
+      }
+      other if other.starts_with("--browser=") => {
+        push_browsers(&mut options.browsers, other.trim_start_matches("--browser="))?;
+      }
+      other => return Err(format!("unknown flag `{other}`\n\n{}", usage())),
+    }
+    index += 1;
+  }
+
+  if !(options.build || options.rust || options.e2e || options.ci || options.content) {
+    options.build = true;
+    options.rust = true;
+    options.e2e = true;
+  }
+  if options.browsers.is_empty() {
+    options.browsers.push("chromium".to_owned());
+  }
+  Ok(options)
+}
+
+fn push_browsers(into: &mut Vec<String>, value: &str) -> Result<(), String> {
+  for name in value.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+    if name == "all" {
+      into.extend(BROWSERS.iter().map(|browser| (*browser).to_owned()));
+      continue;
+    }
+    if !BROWSERS.contains(&name) {
+      return Err(format!(
+        "unknown browser `{name}` (expected chromium, firefox, webkit, or all)"
+      ));
+    }
+    into.push(name.to_owned());
+  }
+  into.dedup();
+  Ok(())
+}
+
+fn usage() -> String {
+  [
+    "usage: cargo xtask test [stage flags] [options] [-- playwright args]",
+    "",
+    "Stages (default: --build --xtask --e2e):",
+    "  --build              Compile the site (cargo leptos build) and check the artifacts",
+    "  --xtask              Rust workspace tests (nextest when installed, else cargo test)",
+    "  --e2e                Playwright suite against a freshly built server",
+    "  --content            Content validation + seed/export checks (scripts/ci.sh --export-only)",
+    "  --ci                 The whole CI gate (scripts/ci.sh)",
+    "",
+    "Options:",
+    "  --browser <names>    Comma list: chromium (default), firefox, webkit, all",
+    "  --export             Write the run report (default on)",
+    "  --no-export          Print only; write no report or logs",
+    "  --reuse-server       Test against a server already listening on 3005",
+    "  --keep-going         Keep running stages after a failure (default: stop at the first)",
+    "  -- <args>            Passed to Playwright, e.g. -- specs/hero.spec.ts",
+    "",
+    "Every run writes:",
+    "  .ai/test-reports/latest.md        summary, failures, and log paths (commit to share)",
+    "  target/test-reports/<stamp>/*.log full output of every stage",
+  ]
+  .join("\n")
+}
+
+// ── Stages ────────────────────────────────────────────────────────────────────
+
+struct Stage {
+  name: &'static str,
+  command: String,
+  dir: PathBuf,
+  envs: Vec<(String, String)>,
+  artifacts: Vec<PathBuf>,
+}
+
+impl Stage {
+  fn new(name: &'static str, command: String, root: &Path) -> Self {
+    Self {
+      name,
+      command,
+      dir: root.to_path_buf(),
+      envs: Vec::new(),
+      artifacts: Vec::new(),
+    }
+  }
+}
+
+/// One stage's result, kept for the report.
+struct Outcome {
+  name: &'static str,
+  command: String,
+  ok: bool,
+  seconds: u128,
+  log: Option<PathBuf>,
+}
+
+// ── Entry point ───────────────────────────────────────────────────────────────
+
+pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
+  if args.iter().any(|arg| arg == "-h" || arg == "--help") {
+    println!("{}", usage());
+    return Ok(ExitCode::SUCCESS);
+  }
+
+  let options = parse(args)?;
+  let root = super::repo_root();
+  let stamp = utc_stamp();
+
+  let mut stages = build_stages(&root, &options)?;
+
+  if options.e2e && !options.reuse_server && port_in_use(SITE_PORT) {
+    return Err(format!(
+      "port {SITE_PORT} is already in use, so the suite would test whatever server is \
+       running there.\n  stop it with `mc kill-port {SITE_PORT}`, or pass --reuse-server \
+       to test against it on purpose"
+    ));
+  }
+
+  let log_dir = root.join(LOG_ROOT).join(&stamp);
+  if options.export {
+    fs::create_dir_all(&log_dir)
+      .map_err(|err| format!("cannot create {}: {err}", log_dir.display()))?;
+  }
+
+  let count = stages.len();
+  println!("cargo xtask test — {count} stage(s)");
+  for stage in &stages {
+    let name = stage.name;
+    let command = stage.command.as_str();
+    println!("  · {name}: {command}");
+  }
+
+  let mut outcomes = Vec::new();
+  let mut failed = false;
+
+  while !stages.is_empty() {
+    let stage = stages.remove(0);
+    if failed && !options.keep_going {
+      outcomes.push(Outcome {
+        name: stage.name,
+        command: stage.command,
+        ok: false,
+        seconds: 0,
+        log: None,
+      });
+      let name = stage.name;
+      println!("\n==> {name} skipped (a previous stage failed)");
+      continue;
+    }
+
+    let name = stage.name;
+    let command = stage.command.as_str();
+    println!("\n==> {name}\n    {command}");
+    let log = if options.export {
+      Some(log_dir.join(format!("{}.log", slug(stage.name))))
+    } else {
+      None
+    };
+    let outcome = execute(&stage, log.as_deref(), &root)?;
+    if !outcome.ok {
+      failed = true;
+    }
+    outcomes.push(outcome);
+  }
+
+  let report = render_report(&root, &options, &outcomes, &stamp);
+
+  if options.export {
+    let path = root.join(REPORT_PATH);
+    if let Some(parent) = path.parent() {
+      fs::create_dir_all(parent)
+        .map_err(|err| format!("cannot create {}: {err}", parent.display()))?;
+    }
+    fs::write(&path, &report)
+      .map_err(|err| format!("cannot write {}: {err}", path.display()))?;
+    println!("\nreport: {}", path.display());
+    println!("        (commit it to share the run with another session)");
+    println!("logs:   {}", log_dir.display());
+  }
+
+  Ok(if failed {
+    ExitCode::FAILURE
+  } else {
+    ExitCode::SUCCESS
+  })
+}
+
+fn build_stages(root: &Path, options: &Options) -> Result<Vec<Stage>, String> {
+  let mut stages = Vec::new();
+
+  if options.content {
+    stages.push(Stage::new(
+      "content",
+      "bash scripts/ci.sh --export-only".to_owned(),
+      root,
+    ));
+  }
+
+  if options.build {
+    let target = target_dir(root);
+    let mut stage = Stage::new("build", "cargo leptos build".to_owned(), root);
+    stage.artifacts = ARTIFACTS.iter().map(|name| target.join(name)).collect();
+    stages.push(stage);
+  }
+
+  if options.rust {
+    stages.push(Stage::new("rust", rust_command(), root));
+  }
+
+  if options.e2e {
+    stages.push(e2e_stage(root, options)?);
+  }
+
+  if options.ci {
+    stages.push(Stage::new("ci", "bash scripts/ci.sh".to_owned(), root));
+  }
+
+  Ok(stages)
+}
+
+fn rust_command() -> String {
+  if tool_available("cargo", &["nextest", "--version"]) {
+    "cargo nextest run --workspace".to_owned()
+  } else {
+    "cargo test --workspace".to_owned()
+  }
+}
+
+fn e2e_stage(root: &Path, options: &Options) -> Result<Stage, String> {
+  let tests = root.join("tests");
+  if !tests.join("node_modules").is_dir() {
+    return Err("tests/node_modules is missing — run `pnpm install` in tests/ first".to_owned());
+  }
+
+  let mut command = String::from("pnpm exec playwright test");
+  for browser in &options.browsers {
+    command.push_str(&format!(" --project={browser}"));
+  }
+  for extra in &options.passthrough {
+    command.push(' ');
+    command.push_str(&shell_quote(extra));
+  }
+
+  let mut stage = Stage::new("playwright", command, &tests);
+  let base_url = format!("http://127.0.0.1:{SITE_PORT}");
+  let fresh = if options.reuse_server { "0" } else { "1" };
+  stage
+    .envs
+    .push(("BASE_URL".to_owned(), base_url));
+  stage
+    .envs
+    .push(("E2E_FRESH_SERVER".to_owned(), fresh.to_owned()));
+  if options.browsers.iter().any(|browser| browser != "chromium") {
+    stage
+      .envs
+      .push(("E2E_ALL_BROWSERS".to_owned(), "1".to_owned()));
+  }
+
+  Ok(stage)
+}
+
+// ── Execution ─────────────────────────────────────────────────────────────────
+
+fn execute(stage: &Stage, log: Option<&Path>, root: &Path) -> Result<Outcome, String> {
+  let start = Instant::now();
+  let mut command = Command::new("bash");
+  command.current_dir(&stage.dir);
+
+  match log {
+    Some(path) => {
+      let script = format!(
+        "set -o pipefail\n{} 2>&1 | tee {}\n",
+        stage.command,
+        shell_quote(&path.display().to_string())
+      );
+      command.arg("-c").arg(script);
+    }
+    None => {
+      command.arg("-c").arg(&stage.command);
+    }
+  }
+
+  for (key, value) in &stage.envs {
+    command.env(key, value);
+  }
+
+  let shell_command = stage.command.as_str();
+  let status = command
+    .status()
+    .map_err(|err| format!("could not start `{shell_command}`: {err}"))?;
+
+  let mut ok = status.success();
+  if ok && !stage.artifacts.is_empty() {
+    for artifact in &stage.artifacts {
+      if !artifact.exists() {
+        eprintln!("  ! missing build artifact: {}", artifact.display());
+        ok = false;
+      }
+    }
+    if ok {
+      println!("  · artifacts present under {}", stage.artifacts[0].parent().unwrap_or(root).display());
+    }
+  }
+
+  Ok(Outcome {
+    name: stage.name,
+    command: stage.command.clone(),
+    ok,
+    seconds: u128::from(start.elapsed().as_secs()),
+    log: log.map(Path::to_path_buf),
+  })
+}
+
+// ── Report ────────────────────────────────────────────────────────────────────
+
+fn render_report(root: &Path, options: &Options, outcomes: &[Outcome], stamp: &str) -> String {
+  let failed: Vec<&Outcome> = outcomes.iter().filter(|outcome| !outcome.ok).collect();
+  let verdict = if failed.is_empty() { "PASS" } else { "FAIL" };
+
+  let mut lines = vec![
+    "# Test report".to_owned(),
+    String::new(),
+    format!("- **Run:** {stamp}"),
+    format!("- **Branch:** {}", git(root, &["rev-parse", "--abbrev-ref", "HEAD"])),
+    format!("- **Commit:** {}", git(root, &["rev-parse", "--short", "HEAD"])),
+    format!("- **Working tree:** {}", working_tree(root)),
+    format!("- **Command:** `{}`", describe(options)),
+    format!("- **Result:** **{verdict}**"),
+    String::new(),
+    "| Stage | Command | Result | Time | Log |".to_owned(),
+    "| --- | --- | --- | --- | --- |".to_owned(),
+  ];
+
+  for outcome in outcomes {
+    let result = if outcome.ok { "pass" } else { "FAIL" };
+    let log = outcome
+      .log
+      .as_ref()
+      .map_or_else(|| "—".to_owned(), |path| format!("`{}`", display_from_root(root, path)));
+    let name = outcome.name;
+    let command = outcome.command.as_str();
+    let seconds = outcome.seconds;
+    lines.push(format!("| {name} | `{command}` | {result} | {seconds}s | {log} |"));
+  }
+
+  if failed.is_empty() {
+    lines.push(String::new());
+    lines.push("No failures.".to_owned());
+  } else {
+    lines.push(String::new());
+    lines.push("## Failures".to_owned());
+    for outcome in &failed {
+      let name = outcome.name;
+      if outcome.log.is_none() && outcome.seconds == 0 {
+        lines.push(format!("- `{name}` — skipped after an earlier failure"));
+        continue;
+      }
+      let text = outcome
+        .log
+        .as_ref()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .unwrap_or_default();
+      let failures = extract_failures(&text);
+      if failures.is_empty() {
+        lines.push(format!("- `{name}` — failed (see log)"));
+      } else {
+        lines.push(format!("- `{name}`:"));
+        for failure in failures {
+          lines.push(format!("  - {failure}"));
+        }
+      }
+    }
+
+    for outcome in &failed {
+      let Some(log) = outcome.log.as_ref() else {
+        continue;
+      };
+      let Ok(text) = fs::read_to_string(log) else {
+        continue;
+      };
+      let tail = tail_lines(&text, 60);
+      lines.push(String::new());
+      let name = outcome.name;
+      lines.push(format!("## Tail of `{name}`"));
+      lines.push("```text".to_owned());
+      lines.push(tail);
+      lines.push("```".to_owned());
+    }
+  }
+
+  lines.push(String::new());
+  lines.push(
+    "Re-run with `cargo xtask test --<stage>`; the summary above is overwritten each run."
+      .to_owned(),
+  );
+  lines.join("\n") + "\n"
+}
+
+fn describe(options: &Options) -> String {
+  let mut parts = vec!["cargo xtask test".to_owned()];
+  if options.build {
+    parts.push("--build".to_owned());
+  }
+  if options.rust {
+    parts.push("--xtask".to_owned());
+  }
+  if options.e2e {
+    parts.push("--e2e".to_owned());
+    parts.push(format!("--browser={}", options.browsers.join(",")));
+  }
+  if options.content {
+    parts.push("--content".to_owned());
+  }
+  if options.ci {
+    parts.push("--ci".to_owned());
+  }
+  if options.reuse_server {
+    parts.push("--reuse-server".to_owned());
+  }
+  if !options.passthrough.is_empty() {
+    parts.push(format!("-- {}", options.passthrough.join(" ")));
+  }
+  parts.join(" ")
+}
+
+/// Playwright prints `  12) [chromium] › specs/foo.spec.ts:4:3 › test name`.
+fn extract_failures(text: &str) -> Vec<String> {
+  let mut failures = Vec::new();
+  for line in text.lines() {
+    let trimmed = line.trim_start();
+    let Some((head, rest)) = trimmed.split_once(')') else {
+      continue;
+    };
+    if head.is_empty() || !head.chars().all(|character| character.is_ascii_digit()) {
+      continue;
+    }
+    let rest = rest.trim();
+    if rest.starts_with('[') || rest.starts_with("FAIL") {
+      failures.push(format!("`{rest}`"));
+    }
+  }
+  if failures.is_empty() {
+    for line in text.lines() {
+      let trimmed = line.trim();
+      if trimmed.starts_with("---- ") || trimmed.contains("FAILED") {
+        failures.push(format!("`{trimmed}`"));
+      }
+    }
+  }
+  failures.dedup();
+  failures.truncate(40);
+  failures
+}
+
+fn tail_lines(text: &str, count: usize) -> String {
+  let lines: Vec<&str> = text.lines().collect();
+  let start = lines.len().saturating_sub(count);
+  lines[start..].join("\n")
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+fn utc_stamp() -> String {
+  let output = Command::new("date").arg("-u").arg("+%Y%m%dT%H%M%SZ").output();
+  match output {
+    Ok(output) if output.status.success() => {
+      String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    }
+    _ => "run".to_owned(),
+  }
+}
+
+fn git(root: &Path, args: &[&str]) -> String {
+  Command::new("git")
+    .arg("-C")
+    .arg(root)
+    .args(args)
+    .output()
+    .ok()
+    .filter(|output| output.status.success())
+    .map_or_else(|| "unknown".to_owned(), |output| {
+      String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    })
+}
+
+fn working_tree(root: &Path) -> String {
+  let status = git(root, &["status", "--porcelain"]);
+  if status.is_empty() || status == "unknown" {
+    "clean".to_owned()
+  } else {
+    format!("{} modified path(s)", status.lines().count())
+  }
+}
+
+fn target_dir(root: &Path) -> PathBuf {
+  let output = Command::new("cargo")
+    .arg("metadata")
+    .arg("--format-version")
+    .arg("1")
+    .arg("--no-deps")
+    .current_dir(root)
+    .output();
+
+  if let Ok(output) = output
+    && output.status.success()
+  {
+    let text = String::from_utf8_lossy(&output.stdout);
+    if let Some(rest) = text.split("\"target_directory\":\"").nth(1)
+      && let Some(end) = rest.find('"')
+    {
+      return PathBuf::from(&rest[..end]);
+    }
+  }
+
+  root.join("target")
+}
+
+fn tool_available(program: &str, args: &[&str]) -> bool {
+  Command::new(program)
+    .args(args)
+    .stdout(std::process::Stdio::null())
+    .stderr(std::process::Stdio::null())
+    .status()
+    .is_ok_and(|status| status.success())
+}
+
+fn port_in_use(port: u16) -> bool {
+  let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+  TcpStream::connect_timeout(&address, Duration::from_millis(300)).is_ok()
+}
+
+fn slug(name: &str) -> String {
+  name
+    .chars()
+    .map(|character| {
+      if character.is_ascii_alphanumeric() {
+        character.to_ascii_lowercase()
+      } else {
+        '-'
+      }
+    })
+    .collect()
+}
+
+fn display_from_root(root: &Path, path: &Path) -> String {
+  path
+    .strip_prefix(root)
+    .unwrap_or(path)
+    .display()
+    .to_string()
+}
+
+fn shell_quote(value: &str) -> String {
+  format!("'{}'", value.replace('\'', r"'\''"))
+}

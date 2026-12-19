@@ -39,7 +39,22 @@ fix is on the branch — re-run before wiring CI:
 | `accessibility.spec.ts` nav landmark | two legitimate navs (primary + footer), strict-mode violation | spec scopes to `getByRole("navigation", { name: "Primary" })` |
 | `footer.spec.ts` facet links | stale `.footer__facet` selector; the footer renders `footer__pages` / `footer__page` | fixture key renamed to `footerPageLink` |
 | `foundation.spec.ts` console errors | dev-only Leptos hot-reload socket (`ws://127.0.0.1:3006/live_reload`) refused | spec filters websocket/hot-reload noise |
-| `navigation.spec.ts` logo mark | light and dark marks both ship; the theme hides one | spec asserts the `:visible` mark |
+| `navigation.spec.ts` logo mark | light and dark marks both ship; the theme hides one | spec asserts exactly one mark is displayed |
+
+A later run against all three browsers produced 36 passed / 78 failed: 76 were `browserType.launch`
+failures (firefox and webkit lack system libraries on NixOS, and `playwright install --with-deps` is
+not an option here), and the two chromium failures came from a stale dev server serving the pre-fix
+build.
+
+Two consequences are on the branch:
+
+- **Browser matrix:** `tests/playwright.config.ts` runs chromium by default and adds firefox/webkit
+  only when `E2E_ALL_BROWSERS=1` (set by `--browser firefox,webkit`). The CI stage should keep the
+  same default; the extra browsers need a runner that installs their libraries.
+- **Server ownership:** `E2E_FRESH_SERVER=1` (set by `cargo xtask test --e2e`) makes Playwright start
+  its own server instead of reusing one, so a stale build cannot produce a phantom failure again.
+
+Re-run with `mc test --e2e`; the report lands in `.ai/test-reports/latest.md`.
 
 ## Acceptance criteria
 

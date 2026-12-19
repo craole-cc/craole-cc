@@ -23,6 +23,10 @@ On this branch:
 - Checklist dedupe in `README.md`, `CONTRIBUTING.md`, and `documentation/UPDATING_SITE.md`.
 - Back-link rail in `style/base/_tokens.scss`; index/article alignment, `--spaced` cleanup in the two
   article navs, and an e2e assertion in `tests/specs/navigation.spec.ts`.
+- `cargo xtask test` / `mc test` — one runner for the whole test gate, with stage flags
+  (`--build`, `--xtask`, `--e2e`, `--content`, `--ci`) and a report exported to
+  `.ai/test-reports/latest.md` by default. Playwright now defaults to chromium and refuses to test a
+  server it did not start.
 
 ## Blocked
 
@@ -72,7 +76,11 @@ Owner-verified on their machine (2026-12-19), branch as pushed:
 
 - `cargo run -p content -- sync-db . sqlite://database/data/portfolio.db` →
   `projects=12 posts=7 media=20`; `sqlite3` confirms 12 projects and 7 posts.
-- Playwright full suite: **33 passed, 5 failed** — see the known-failure list below.
+- Playwright, chromium only: **33 passed, 5 failed** — see the known-failure list below.
+- Playwright, all three browsers (a later run): **36 passed, 78 failed**. 76 of those are
+  `browserType.launch` — firefox and webkit are missing system libraries on NixOS. The two chromium
+  failures were a stale server still serving the pre-fix `<main>`, which is why the browser matrix is
+  now chromium-only and the suite insists on its own server.
 - Rail position confirmed fixed on the index pages and articles.
 
 ### Known Playwright failures (5) — all recorded in the Phase 3 `playwright-ci` issue
@@ -85,8 +93,16 @@ Owner-verified on their machine (2026-12-19), branch as pushed:
 | `foundation.spec.ts:18` console errors | dev-only Leptos client error: ws `127.0.0.1:3006/live_reload` refused | test — ignore socket noise |
 | `navigation.spec.ts:11` logo mark | two theme-swapped logo images match strictly | test — assert the visible one |
 
-All five are fixed on the branch (one code change, four spec/fixture repairs) and still need a re-run
-to confirm 38/38; the results are also recorded in `documentation/roadmap/phase-3-playwright-ci.md`.
+All five are fixed on the branch (one code change, four spec/fixture repairs) and still need a
+chromium re-run to confirm 38/38:
+
+```sh
+exit                     # leave the dev shell so the new `mc test` shim loads
+nix develop
+mc test --e2e            # report lands in .ai/test-reports/latest.md
+```
+
+The results are also recorded in `documentation/roadmap/phase-3-playwright-ci.md`.
 
 ## Decisions
 
@@ -102,5 +118,6 @@ to confirm 38/38; the results are also recorded in `documentation/roadmap/phase-
 
 ## Next step
 
-Enable Issues, run `cargo xtask roadmap-issues`, then verify with
-`nix develop --command bash scripts/ci.sh` and `pnpm --filter end2end test`, mark #5 ready, and merge.
+1. Re-enter the dev shell, run `mc test --e2e`, and share `.ai/test-reports/latest.md`.
+2. Enable Issues, run `cargo xtask roadmap-issues`, commit the regenerated ROADMAP table.
+3. Mark PR #5 ready and merge (merge commit), then close the Phase 1 parent.

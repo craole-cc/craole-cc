@@ -9,8 +9,19 @@ test.describe("Navigation", () => {
   });
 
   test("logo mark is visible", async ({ homePage: page }) => {
-    // Two marks ship (light and dark); the theme hides one, so assert the visible one.
-    await expect(page.locator(`${SEL.navLogoMark}:visible`).first()).toBeVisible();
+    // Two marks ship and the theme hides exactly one of them.
+    await expect(page.locator(".site-nav__logo")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const marks = page.locator(SEL.navLogoMark);
+        const total = await marks.count();
+        let visible = 0;
+        for (let i = 0; i < total; i += 1) {
+          if (await marks.nth(i).isVisible()) visible += 1;
+        }
+        return visible;
+      })
+      .toBe(1);
   });
 
   test("nav acquires --scrolled modifier after scrolling", async ({ homePage: page }) => {

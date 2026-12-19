@@ -326,6 +326,27 @@ To opt into formatting checks locally:
 STRICT_FORMAT=1 bash scripts/ci.sh
 ```
 
+### Running the tests yourself
+
+One command, from the repository root — do not `cd tests` first:
+
+```sh
+mc test                  # build + Rust tests + Playwright (chromium)
+mc test --e2e            # browser suite only
+mc test --build          # compile and check the build artifacts
+cargo xtask test --help  # every stage and option
+```
+
+`mc test` and `cargo xtask test` are the same runner (Mission Control delegates to the `xtask`
+crate). Results are exported by default: `.ai/test-reports/latest.md` holds the verdict, each
+stage's result, the failing tests, and the log paths; `target/test-reports/<stamp>/` holds the full
+output. Commit the summary when you want another session to read it.
+
+The suite starts its own server and refuses to run against a stale one — stop `cargo leptos watch`
+first (`mc kill-port 3005`) or pass `--reuse-server` on purpose. Playwright runs chromium only;
+firefox and webkit need native libraries that this flake does not ship, so `--browser firefox,webkit`
+opts in and `playwright install --with-deps` is never used here (it calls `apt`).
+
 ---
 
 ## Common Troubleshooting

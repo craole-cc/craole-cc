@@ -5,11 +5,13 @@ import { defineConfig, devices } from "@playwright/test";
 // ───────────────────────────────────────────────────────────────────────────────
 //
 // QUICK REFERENCE
-//   pnpm test                  run all tests (local, reuses existing server)
+//   cargo xtask test --e2e     the supported way in: chromium, fresh server, report file
+//   mc test --e2e              same thing through Mission Control
+//   pnpm test                  run from tests/ (chromium only, reuses a running server)
 //   pnpm test --ui             open interactive UI mode
 //   pnpm test specs/theme      run a single spec module
 //   pnpm test --debug          step through tests with Playwright inspector
-//   CI=true pnpm test          simulate CI behaviour (fresh server, no retries waived)
+//   CI=true pnpm test          simulate CI behaviour (fresh server, retries, one worker)
 //
 // STRUCTURE
 //   tests/
@@ -28,6 +30,21 @@ import { defineConfig, devices } from "@playwright/test";
 // ── Environment helpers ───────────────────────────────────────────────────────
 
 const IS_CI = !!process.env.CI;
+
+/**
+ * `cargo xtask test --e2e` sets this: start our own server instead of testing
+ * whatever is already listening on 3005. A stale `cargo leptos watch` process
+ * serves a stale build, which shows up as phantom failures.
+ */
+const FRESH_SERVER = process.env.E2E_FRESH_SERVER === "1";
+
+/**
+ * Only chromium ships the system libraries on NixOS. Firefox and webkit need
+ * native packages that `playwright install --with-deps` would pull in with apt,
+ * which this project does not do (see AGENTS.md). `cargo xtask test --e2e
+ * --browser firefox,webkit` turns the extra projects on.
+ */
+const ALL_BROWSERS = process.env.E2E_ALL_BROWSERS === "1";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -150,20 +167,29 @@ export default defineConfig({
 
   // ── Browser matrix ───────────────────────────────────────────────────────────
 
+  /**
+   * Chromium is the default project. Firefox and webkit only join the run when
+   * `E2E_ALL_BROWSERS=1` is set, because their system libraries are not part of
+   * this flake — a full matrix fails at `browserType.launch` on NixOS.
+   */
   projects: [
-    // ── Desktop browsers (always active) ──────────────────────────────────────
+    // ── Desktop browsers ──────────────────────────────────────────────────────
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
-    {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
-    },
+    ...(ALL_BROWSERS
+      ? [
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"] },
+          },
+          {
+            name: "webkit",
+            use: { ...devices["Desktop Safari"] },
+          },
+        ]
+      : []),
     // ── Mobile viewports ──────────────────────────────────────────────────────
     //
     // Uncomment to enable. The responsive.spec.ts suite already exercises
@@ -191,6 +217,8 @@ export default defineConfig({
    *    If `cargo leptos watch` is already running on port 3005 (e.g. in a
    *    separate terminal), Playwright reuses it and skips the compile step,
    *    giving sub-second test startup.  If no server is found, it starts one.
+   *    `E2E_FRESH_SERVER=1` (set by `cargo xtask test --e2e`) forces a fresh
+   *    server so the run cannot test a stale build.
    *
    *  CI     — `reuseExistingServer: false`
    *    Always starts a fresh server so the test environment is reproducible.
@@ -207,7 +235,7 @@ export default defineConfig({
     cwd: "..",
     command: "cargo leptos watch",
     url: BASE_URL,
-    reuseExistingServer: !IS_CI,
+    reuseExistingServer: !IS_CI && !FRESH_SERVER,
     timeout: SERVER_TIMEOUT_MS,
     stdout: "pipe",
     stderr: "pipe",

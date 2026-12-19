@@ -12,6 +12,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - GitHub-native workflow documentation: `AGENTS.md` (branch, label, issue, and pull-request rules), a
   pull request template, issue forms, and `.ai/HANDOFF.md` for session state.
+- `cargo xtask test` (also `mc test`): one test gate with stage flags (`--build`, `--xtask`,
+  `--e2e`, `--content`, `--ci`) that exports a run report to `.ai/test-reports/latest.md` and full
+  logs to `target/test-reports/`, so results travel as a file instead of a pasted terminal buffer.
 - `documentation/roadmap/` issue definitions plus a new `xtask` crate: `cargo xtask roadmap-issues`
   creates the phase parent issues and their sub-issues under milestones #1–#3 and refreshes the
   roadmap index. Repository tooling is Rust only — no Python scripts.

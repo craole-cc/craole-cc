@@ -2,6 +2,8 @@
 //! and must not pull in an extra runtime.
 //!
 //! Commands:
+//! - `test` — run the project's test stages (build, Rust tests, Playwright) and
+//!   write a shareable report to `.ai/test-reports/latest.md`.
 //! - `roadmap-issues` — create the roadmap parent issues and sub-issues from
 //!   `documentation/roadmap/*.md`, attach each sub-issue to its parent, and
 //!   refresh the index table in `documentation/ROADMAP.md`.
@@ -19,6 +21,8 @@ use std::{
   path::{Path, PathBuf},
   process::{Command, ExitCode},
 };
+
+mod test_suite;
 
 const MANIFEST_DIR: &str = "documentation/roadmap";
 const ROADMAP_FILE: &str = "documentation/ROADMAP.md";
@@ -47,6 +51,7 @@ fn run() -> Result<ExitCode, String> {
   let rest: Vec<String> = args.collect();
 
   match command.as_str() {
+    "test" => test_suite::run(&rest),
     "roadmap-issues" => roadmap_issues(&rest),
     "-h" | "--help" | "help" => {
       println!("{}", usage());
@@ -61,6 +66,8 @@ fn usage() -> String {
     "usage: cargo xtask <command>",
     "",
     "commands:",
+    "  test [stage flags]   Run the test gate and write .ai/test-reports/latest.md",
+    "                       (cargo xtask test --help lists the stages and options)",
     "  roadmap-issues [--dry-run] [--repo OWNER/REPO]",
     "      Create the roadmap parent issues and sub-issues defined in",
     "      documentation/roadmap/, link each sub-issue to its parent, and refresh",
@@ -486,7 +493,10 @@ fn render_index(items: &[Item], repo: &str, numbers: &BTreeMap<String, u32>) -> 
     let milestone = format!("[#{number}](https://github.com/{repo}/milestone/{number})");
     let issue = match numbers.get(&parent.id) {
       Some(issue) => format!("[#{issue}](https://github.com/{repo}/issues/{issue})"),
-      None => format!("pending (`{}`)", parent.id),
+      None => {
+        let id = parent.id.as_str();
+        format!("pending (`{id}`)")
+      }
     };
     let children = items
       .iter()
@@ -694,7 +704,7 @@ fn missing_milestone(item: &Item) -> String {
   )
 }
 
-fn repo_root() -> PathBuf {
+pub(crate) fn repo_root() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR"))
     .parent()
     .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
@@ -741,7 +751,8 @@ mod tests {
       let seen = plan[..index]
         .iter()
         .any(|candidate| candidate.id == parent);
-      assert!(seen, "{parent} should be planned before {}", item.id);
+      let id = item.id.as_str();
+      assert!(seen, "{parent} should be planned before {id}");
     }
   }
 
