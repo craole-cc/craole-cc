@@ -1,15 +1,15 @@
 # Test report
 
-- **Run:** 20261219T060630Z
+- **Run:** 20261219T164511Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** 0ca1957
+- **Commit:** ee4cf00
 - **Working tree:** 1 modified path(s)
 - **Command:** `cargo xtask test --e2e --browser=chromium --kill-port`
 - **Result:** **FAIL**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| playwright | `pnpm exec playwright test --project=chromium` | FAIL | 62s | `target/test-reports/20261219T060630Z/playwright.log` |
+| playwright | `pnpm exec playwright test --project=chromium` | FAIL | 117s | `target/test-reports/20261219T164511Z/playwright.log` |
 
 ## Failures
 - `playwright`:
@@ -51,6 +51,9 @@
   - `[chromium] › specs/theme.spec.ts:13:3 › Theme switcher › theme options are present in dropdown`
   - `[chromium] › specs/theme.spec.ts:19:3 › Theme switcher › selecting dark sets data-theme attribute`
   - `[chromium] › specs/theme.spec.ts:25:3 › Theme switcher › selecting light sets data-theme attribute`
+
+## Hint
+- Playwright's browser build does not match the installed package, so every spec failed at launch. Run `pnpm exec playwright install chromium` (never `--with-deps` on NixOS), then re-run.
 
 ## Tail of `playwright`
 ```text
