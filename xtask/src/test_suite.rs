@@ -244,6 +244,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
 
     let name = stage.name;
+    if name == "playwright" {
+      free_port_before_e2e(&options)?;
+    }
     let command = stage.command.as_str();
     println!("\n==> {name}\n    {command}");
     let log = if options.export {
@@ -876,46 +879,104 @@ fn choose_with_prompt(mut tty: fs::File) -> Result<PortChoice, String> {
   }
 }
 
-/// SIGTERM the listener, escalate to SIGKILL, then wait for the port to drop.
+/// SIGTERM the listener and any Leptos watcher above it, escalate to SIGKILL,
+/// then wait for the port to drop.
 fn kill_listener(port: u16) -> Result<(), String> {
   let pids = listener_pids(port)?;
   if pids.is_empty() {
     return Ok(());
   }
-  println!("killing listener(s) on port {port}: {}", pids.join(", "));
 
-  for pid in &pids {
+  let targets = with_watchers(&pids);
+  println!("killing listener(s) on port {port}: {}", targets.join(", "));
+
+  for pid in &targets {
     let _ = Command::new("kill").arg(pid).status();
   }
   if wait_for_free(port, 40) {
     return Ok(());
   }
 
-  for pid in &pids {
+  for pid in &targets {
     let _ = Command::new("kill").arg("-9").arg(pid).status();
   }
-  if wait_for_free(port, 20) {
+  if wait_for_free(port, 40) {
     return Ok(());
   }
 
-  Err(format!("port {port} is still in use after killing {pids:?}"))
+  Err(format!(
+    "port {port} is still in use after killing {targets:?}:\n{}",
+    describe_listeners(port)
+  ))
 }
 
-fn listener_pids(port: u16) -> Result<Vec<String>, String> {
-  let output = Command::new("lsof")
-    .arg(format!("-tiTCP:{port}"))
-    .arg("-sTCP:LISTEN")
-    .output()
-    .map_err(|err| format!("cannot run lsof to free port {port}: {err}"))?;
+/// `cargo leptos watch` keeps running after the server it spawned is killed and
+/// rebinds the port on the next file change, so the watcher above the listener
+/// goes too. Ancestors are only taken while they are Leptos processes: the walk
+/// must never climb into the caller's own shell.
+fn with_watchers(pids: &[String]) -> Vec<String> {
+  let me = std::process::id().to_string();
+  let mut targets: Vec<String> = pids.to_vec();
 
-  Ok(
-    String::from_utf8_lossy(&output.stdout)
-      .lines()
-      .map(str::trim)
-      .filter(|line| !line.is_empty() && line.chars().all(|c| c.is_ascii_digit()))
-      .map(str::to_owned)
-      .collect(),
-  )
+  for pid in pids {
+    let mut current = pid.clone();
+    for _ in 0..8 {
+      let Ok(output) = Command::new("ps")
+        .args(["-o", "ppid=", "-p", current.as_str()])
+        .output()
+      else {
+        break;
+      };
+      let Ok(parent) = String::from_utf8_lossy(&output.stdout).trim().parse::<u32>() else {
+        break;
+      };
+      if parent <= 1 {
+        break;
+      }
+
+      let parent = parent.to_string();
+      if parent == me || targets.contains(&parent) {
+        break;
+      }
+
+      let Ok(output) = Command::new("ps")
+        .args(["-o", "command=", "-p", parent.as_str()])
+        .output()
+      else {
+        break;
+      };
+      let command = String::from_utf8_lossy(&output.stdout).to_lowercase();
+      if !command.contains("leptos") {
+        break;
+      }
+
+      targets.push(parent.clone());
+      current = parent;
+    }
+  }
+
+  targets
+}
+
+fn describe_listeners(port: u16) -> String {
+  Command::new("lsof")
+    .args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN"])
+    .output()
+    .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    .unwrap_or_default()
+}
+
+/// Free the port again immediately before the browser stage: a watcher that
+/// survived, or one rebinding during an earlier stage, would otherwise reach
+/// Playwright as "already used".
+fn free_port_before_e2e(options: &Options) -> Result<(), String> {
+  if !options.e2e || options.reuse_server || !options.kill_port {
+    return Ok(());
+  }
+  if port_in_use(SITE_PORT) {
+    kill_listener(SITE_PORT)?;
+  }
+  Ok(())
 }
 
 fn wait_for_free(port: u16, ticks: u32) -> bool {
