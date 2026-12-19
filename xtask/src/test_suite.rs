@@ -7,10 +7,10 @@
 
 use std::{
   fs,
-  io::{self, IsTerminal, Write},
+  io::{self, BufRead, Write},
   net::{Ipv4Addr, SocketAddr, TcpStream},
   path::{Path, PathBuf},
-  process::{Command, ExitCode},
+  process::{Command, ExitCode, Stdio},
   thread,
   time::{Duration, Instant},
 };
@@ -728,19 +728,40 @@ fn resolve_busy_port(options: &Options) -> Result<PortChoice, String> {
   if options.kill_port {
     return Ok(PortChoice::Kill);
   }
-  if !io::stdin().is_terminal() {
+  // /dev/tty, not stdin: cargo, `mc`, and pipes all forward stdin differently,
+  // but an interactive terminal is what the question actually needs.
+  let Some(tty) = open_tty() else {
     return Ok(PortChoice::Stop);
-  }
+  };
   if tool_available("gum", &["--version"]) {
-    return choose_with_gum();
+    let picked = choose_with_gum(&tty)?;
+    if let Some(choice) = picked {
+      return Ok(choice);
+    }
   }
-  choose_with_prompt()
+  choose_with_prompt(tty)
 }
 
-/// The dev shell ships `gum`, so prefer its picker; plain stdin is the fallback.
-fn choose_with_gum() -> Result<PortChoice, String> {
+fn open_tty() -> Option<fs::File> {
+  fs::OpenOptions::new()
+    .read(true)
+    .write(true)
+    .open("/dev/tty")
+    .ok()
+}
+
+/// The dev shell ships `gum`, so prefer its picker.
+///
+/// gum draws the menu on stderr and prints the choice on stdout, so stderr is
+/// left attached to the terminal and only stdout is captured. Capturing both
+/// hides the menu while its stdin waits for a keypress — an invisible hang.
+fn choose_with_gum(tty: &fs::File) -> Result<Option<PortChoice>, String> {
   let header = format!("port {SITE_PORT} is already in use");
-  let output = Command::new("gum")
+  let stdin = tty
+    .try_clone()
+    .map_err(|err| format!("cannot duplicate the terminal handle: {err}"))?;
+
+  let mut child = Command::new("gum")
     .args([
       "choose",
       "--header",
@@ -755,32 +776,60 @@ fn choose_with_gum() -> Result<PortChoice, String> {
       BUSY_REUSE,
       BUSY_STOP,
     ])
-    .output()
+    .stdin(Stdio::from(stdin))
+    .stdout(Stdio::piped())
+    .stderr(Stdio::inherit())
+    .spawn()
     .map_err(|err| format!("could not run gum: {err}"))?;
 
-  // Esc and ctrl-c cancel the picker with a non-zero status: that is "stop".
+  // A picker that never returns would hang the run with nothing on screen.
+  let deadline = Instant::now() + Duration::from_secs(120);
+  loop {
+    match child.try_wait() {
+      Ok(Some(_)) => break,
+      Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(100)),
+      Ok(None) => {
+        let _ = child.kill();
+        return Err("gum did not return within 120s; the picker was killed".to_owned());
+      }
+      Err(err) => return Err(format!("cannot wait for gum: {err}")),
+    }
+  }
+
+  let output = child
+    .wait_with_output()
+    .map_err(|err| format!("gum failed: {err}"))?;
+
+  // Esc or ctrl-c cancels the picker: that is "stop".
+  if !output.status.success() {
+    return Ok(Some(PortChoice::Stop));
+  }
+
   let answer = String::from_utf8_lossy(&output.stdout).trim().to_owned();
   Ok(match answer.as_str() {
-    BUSY_KILL => PortChoice::Kill,
-    BUSY_REUSE => PortChoice::Reuse,
-    _ => PortChoice::Stop,
+    BUSY_KILL => Some(PortChoice::Kill),
+    BUSY_REUSE => Some(PortChoice::Reuse),
+    // gum succeeded but chose nothing usable: ask the plain way instead.
+    _ => None,
   })
 }
 
-fn choose_with_prompt() -> Result<PortChoice, String> {
-  println!(
+fn choose_with_prompt(mut tty: fs::File) -> Result<PortChoice, String> {
+  let question = format!(
     "port {SITE_PORT} is already in use (usually `cargo leptos watch`).\n  \
      [k] kill it and start a fresh server\n  \
      [r] reuse the running server (it may serve a stale build)\n  \
-     [n] stop (default)"
+     [n] stop (default)\n> "
   );
-  print!("> ");
-  io::stdout()
-    .flush()
+  tty
+    .write_all(question.as_bytes())
     .map_err(|err| format!("cannot write to the terminal: {err}"))?;
+  tty
+    .flush()
+    .map_err(|err| format!("cannot flush the terminal: {err}"))?;
 
   let mut answer = String::new();
-  io::stdin()
+  io::BufReader::new(tty)
     .read_line(&mut answer)
     .map_err(|err| format!("cannot read the answer: {err}"))?;
 
