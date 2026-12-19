@@ -42,14 +42,6 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
         <link rel="icon" type="image/svg+xml" href="/icons/brand/favicon.svg" />
         <link rel="icon" href="/icons/brand/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/icons/brand/apple-touch-icon.png" />
-        // The hero headline is the first text painted; fetch its face alongside
-        // the document instead of after the stylesheet parses.
-        <link
-          rel="preload"
-          href="/fonts/petrona-latin-variable-normal.woff2"
-          as="font"
-          crossorigin="anonymous"
-        />
         <meta
           name="description"
           content="Craig “Craole” Cole — creative engineering and visual narrative. Projects, writing, and art."
