@@ -246,12 +246,15 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
       .map_err(|err| format!("cannot create {}: {err}", log_dir.display()))?;
   }
 
-  let count = stages.len();
+  let count = stages.len() + usize::from(options.pagespeed);
   println!("cargo xtask test — {count} stage(s)");
   for stage in &stages {
     let name = stage.name;
     let command = stage.command.as_str();
     println!("  · {name}: {command}");
+  }
+  if options.pagespeed {
+    println!("  · pagespeed: lighthouse, mobile + desktop");
   }
 
   let mut outcomes = Vec::new();
@@ -549,7 +552,7 @@ fn lighthouse(
   label: &str,
   desktop: bool,
 ) -> Result<(String, String, Vec<String>), String> {
-  let json = stem.with_extension("report.json");
+  let json = stem.with_extension("json");
   let mut command = Command::new("pnpm");
   command
     .current_dir(root)
@@ -567,11 +570,15 @@ fn lighthouse(
   if desktop {
     command.arg("--preset=desktop");
   }
-  if !command.status().is_ok_and(|status| status.success()) {
-    return Err("Lighthouse did not finish".to_owned());
+  let output = command.output().map_err(|err| err.to_string())?;
+  if !output.status.success() {
+    return Err(explain(&output.stderr));
   }
 
-  let text = fs::read_to_string(&json).map_err(|err| err.to_string())?;
+  let text = fs::read_to_string(&json).map_err(|err| {
+    let dir = stem.parent().unwrap_or(root);
+    format!("{err} — {} holds {}", json.display(), written(dir))
+  })?;
   let data: serde_json::Value = serde_json::from_str(&text).map_err(|err| err.to_string())?;
 
   let perf = percent(&data, "performance");
@@ -590,6 +597,31 @@ fn lighthouse(
   let units = count.to_string();
   let timing_row = row(&[label.to_owned(), lcp, cls, tbt, weight, units]);
   Ok((score_row, timing_row, findings(&data)))
+}
+
+/// Lighthouse hides its real complaint in a wall of progress output.
+fn explain(stderr: &[u8]) -> String {
+  let text = String::from_utf8_lossy(stderr);
+  let lines: Vec<&str> = text.lines().filter(|line| !line.trim().is_empty()).collect();
+  if lines.is_empty() {
+    return "Lighthouse failed without saying why".to_owned();
+  }
+  let start = lines.len().saturating_sub(6);
+  lines[start..].join("\n")
+}
+
+fn written(dir: &Path) -> String {
+  let Ok(entries) = fs::read_dir(dir) else {
+    return "nothing readable".to_owned();
+  };
+  let mut names = Vec::new();
+  for entry in entries.flatten() {
+    names.push(entry.file_name().to_string_lossy().into_owned());
+  }
+  if names.is_empty() {
+    return "no files".to_owned();
+  }
+  names.join(", ")
 }
 
 fn row(cells: &[String]) -> String {
@@ -635,17 +667,22 @@ fn findings(data: &serde_json::Value) -> Vec<String> {
 }
 
 /// The first port that answers, so `--pagespeed` needs no address from anyone.
+///
+/// Only the ports this tooling owns are probed. 3005 is deliberately absent: on
+/// a shared box another user can be listening there, and measuring their server
+/// while reporting it as this branch is worse than failing.
 fn probe_site_url() -> Result<String, String> {
-  let mut ports = vec![site_port(), 3005, 3105, 3205];
-  ports.dedup();
+  let mut ports = vec![3205, 3105];
+  if site_port() != 3005 {
+    ports.push(site_port());
+  }
   for port in ports {
     if port_in_use(port) {
       return Ok(format!("http://127.0.0.1:{port}/"));
     }
   }
   let hint = "nothing is serving, so there is nothing to measure: start a release \
-              build with `PORT=3205 cargo leptos serve --release`, or pass \
-              `--url http://host:port/`";
+              build with `mc serve-release`, or pass `--url http://host:port/`";
   Err(hint.to_owned())
 }
 
