@@ -28,6 +28,19 @@ Out of scope: new test coverage beyond making the existing specs pass.
 Run the suite locally against a dev server on the configured port and fix what fails **before**
 adding the CI stage. Record the result in the PR.
 
+## Current state (2026-12-19)
+
+Full suite on `arena/d9a2f2a5-craole-cc`: **33 passed, 5 failed**. Each failure is traced, and the
+fix is on the branch — re-run before wiring CI:
+
+| Failure | Cause | Fix on the branch |
+| --- | --- | --- |
+| `accessibility.spec.ts` main landmark | two `<main>` elements: the page landmark in `app/src/base/index.rs` plus a second one in `app/src/pages/home/view.rs` | code — home renders `<div class="readable">`; the spec now asserts exactly one `<main>` |
+| `accessibility.spec.ts` nav landmark | two legitimate navs (primary + footer), strict-mode violation | spec scopes to `getByRole("navigation", { name: "Primary" })` |
+| `footer.spec.ts` facet links | stale `.footer__facet` selector; the footer renders `footer__pages` / `footer__page` | fixture key renamed to `footerPageLink` |
+| `foundation.spec.ts` console errors | dev-only Leptos hot-reload socket (`ws://127.0.0.1:3006/live_reload`) refused | spec filters websocket/hot-reload noise |
+| `navigation.spec.ts` logo mark | light and dark marks both ship; the theme hides one | spec asserts the `:visible` mark |
+
 ## Acceptance criteria
 
 - [ ] `pnpm --filter end2end test` passes locally against `cargo leptos watch` on the default port.

@@ -24,9 +24,10 @@ test.describe("Footer", () => {
     await expect(socials.first()).toBeVisible();
   });
 
-  test("facet nav links are present", async ({ homePage: page }) => {
-    const facets = page.locator(SEL.footerFacet);
-    expect(await facets.count()).toBeGreaterThan(0);
+  test("footer page links are present", async ({ homePage: page }) => {
+    const links = page.locator(SEL.footerPageLink);
+    expect(await links.count()).toBeGreaterThan(0);
+    await expect(links.first()).toBeVisible();
   });
 
   test("copyright alias name is visible", async ({ homePage: page }) => {

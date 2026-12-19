@@ -9,7 +9,8 @@ test.describe("Navigation", () => {
   });
 
   test("logo mark is visible", async ({ homePage: page }) => {
-    await expect(page.locator(SEL.navLogoMark)).toBeVisible();
+    // Two marks ship (light and dark); the theme hides one, so assert the visible one.
+    await expect(page.locator(`${SEL.navLogoMark}:visible`).first()).toBeVisible();
   });
 
   test("nav acquires --scrolled modifier after scrolling", async ({ homePage: page }) => {

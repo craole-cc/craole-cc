@@ -65,7 +65,7 @@ export const SEL = {
   divider: ".divider",
   dividerDot: ".divider__dot",
   footerSocialLink: ".footer__social-link",
-  footerFacet: ".footer__facet",
+  footerPageLink: ".footer__page",
   footerAlias: ".footer__alias",
   footerTechRust: ".footer__tech--rust",
   footerTechLeptos: ".footer__tech--leptos",
