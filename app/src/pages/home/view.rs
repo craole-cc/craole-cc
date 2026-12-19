@@ -6,10 +6,12 @@ pub fn Home() -> impl IntoView {
   view! {
     <div id="home" class="home">
       <Hero />
-      <main class="readable">
+      // The page landmark lives in `base::App`; a second `<main>` here broke the
+      // single-landmark rule for assistive technology.
+      <div class="readable">
         <Vision />
         <Disciplines />
-      </main>
+      </div>
       <Highlights />
     </div>
   }

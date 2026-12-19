@@ -5,7 +5,8 @@
   flex-direction: column;
   gap: spacing(8);
 
-  > main {
+  // The readable column is a <div>: the single page landmark is `base::App`'s <main>.
+  > .readable {
     display: flex;
     flex-direction: column;
     gap: spacing(8);
