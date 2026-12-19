@@ -79,10 +79,12 @@ cargo xtask test --help  # the same stages, plus --content, --ci, --browser, --k
 ```
 
 Every run writes `.ai/test-reports/latest.md` (verdict, per-stage result, failing tests, log paths)
-and `target/test-reports/<stamp>/*.log`. Commit the summary when you want another session to read
-the result instead of pasting a terminal buffer. Playwright is chromium-only here: firefox and
-webkit need system libraries this flake does not ship, and `playwright install --with-deps` is
-banned on NixOS.
+and `target/test-reports/<stamp>/*.log`. The summary is then committed and pushed to the current
+branch on its own — only that file is staged — so another session reads the result from the diff
+instead of a pasted terminal buffer. It is never published from `main`, because a push to `main`
+deploys production; `--no-push`, `--no-publish`, and `--no-export` narrow that behaviour. Playwright
+is chromium-only here: firefox and webkit need system libraries this flake does not ship, and
+`playwright install --with-deps` is banned on NixOS.
 
 ## 4. GitHub-native workflow
 

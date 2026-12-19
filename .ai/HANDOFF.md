@@ -97,7 +97,7 @@ Owner-verified on their machine (2026-12-19), branch as pushed:
 All five are fixed on the branch (one code change, four spec/fixture repairs). The results are also
 recorded in `documentation/roadmap/phase-3-playwright-ci.md`.
 
-### `mc test --e2e` — 37 passed, 1 failed (2026-12-19)
+### `mc test --e2e` — 38/38 pass (2026-12-19)
 
 Run through the new runner (chromium, its own fresh server, 2m13s). The single remaining failure was
 `navigation.spec.ts:11 logo mark is visible`: from the `sm` breakpoint up, `style/components/header/
@@ -113,11 +113,10 @@ Two runner fixes came out of that run:
   reporter blocked the stage (and swallowed the report) until it was interrupted.
 - The report is written after **every** stage, so an interrupted run still leaves what it reached.
 
-Confirm with:
-
-```sh
-mc test --e2e            # expect 38/38; report lands in .ai/test-reports/latest.md
-```
+The follow-up run through the runner passed **38/38** (chromium, 91s, report
+`20261219T032810Z`, committed as `4869229`). The whole suite — landmarks, footer links, console
+filter, back-link rail, theme, responsive — is green, and the report travels with the branch: the
+runner now commits and pushes `.ai/test-reports/latest.md` on its own (never from `main`).
 
 ## Decisions
 
@@ -133,6 +132,5 @@ mc test --e2e            # expect 38/38; report lands in .ai/test-reports/latest
 
 ## Next step
 
-1. Re-enter the dev shell, run `mc test --e2e`, and share `.ai/test-reports/latest.md`.
-2. Enable Issues, run `cargo xtask roadmap-issues`, commit the regenerated ROADMAP table.
-3. Mark PR #5 ready and merge (merge commit), then close the Phase 1 parent.
+1. Enable Issues, run `cargo xtask roadmap-issues`, commit the regenerated ROADMAP table.
+2. Mark PR #5 ready and merge (merge commit), then close the Phase 1 parent.

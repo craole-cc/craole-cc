@@ -34,6 +34,8 @@ struct Options {
   content: bool,
   browsers: Vec<String>,
   export: bool,
+  commit: bool,
+  push: bool,
   reuse_server: bool,
   keep_going: bool,
   passthrough: Vec<String>,
@@ -42,6 +44,8 @@ struct Options {
 fn parse(args: &[String]) -> Result<Options, String> {
   let mut options = Options {
     export: true,
+    commit: true,
+    push: true,
     ..Options::default()
   };
   let mut index = 0;
@@ -55,7 +59,16 @@ fn parse(args: &[String]) -> Result<Options, String> {
       "--ci" => options.ci = true,
       "--content" => options.content = true,
       "--export" => options.export = true,
-      "--no-export" => options.export = false,
+      "--no-export" => {
+        options.export = false;
+        options.commit = false;
+        options.push = false;
+      }
+      "--no-commit" | "--no-publish" => {
+        options.commit = false;
+        options.push = false;
+      }
+      "--no-push" => options.push = false,
       "--reuse-server" => options.reuse_server = true,
       "--keep-going" => options.keep_going = true,
       "--browser" => {
@@ -118,15 +131,19 @@ fn usage() -> String {
     "",
     "Options:",
     "  --browser <names>    Comma list: chromium (default), firefox, webkit, all",
-    "  --export             Write the run report (default on)",
-    "  --no-export          Print only; write no report or logs",
+    "  --export             Write, commit, and push the run report (default on)",
+    "  --no-export          Print only; write no report, log, or commit",
+    "  --no-push            Write and commit the report, but do not push it",
+    "  --no-publish         Write the report only; leave git alone",
     "  --reuse-server       Test against a server already listening on 3005",
     "  --keep-going         Keep running stages after a failure (default: stop at the first)",
     "  -- <args>            Passed to Playwright, e.g. -- specs/hero.spec.ts",
     "",
     "Every run writes:",
-    "  .ai/test-reports/latest.md        summary, failures, and log paths (commit to share)",
-    "  target/test-reports/<stamp>/*.log full output of every stage",
+    "  .ai/test-reports/latest.md        summary, failures, and log paths; committed and",
+    "                                    pushed to the current branch so another session",
+    "                                    can read the result (never pushed from main)",
+    "  target/test-reports/<stamp>/*.log full output of every stage (gitignored)",
   ]
   .join("\n")
 }
@@ -240,8 +257,12 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
   if options.export {
     write_report(&root, &options, &outcomes, &stamp)?;
     println!("\nreport: {}", root.join(REPORT_PATH).display());
-    println!("        (commit it to share the run with another session)");
     println!("logs:   {}", log_dir.display());
+    if options.commit
+      && let Err(err) = publish(&root, &options, &outcomes, &stamp)
+    {
+      eprintln!("warning: the report was written but not published: {err}");
+    }
   }
 
   Ok(if failed {
@@ -383,6 +404,53 @@ fn execute(stage: &Stage, log: Option<&Path>, root: &Path) -> Result<Outcome, St
 
 // ── Report ────────────────────────────────────────────────────────────────────
 
+/// Commit the summary and push it, so the next session can read the result
+/// without a terminal transcript. Only `REPORT_PATH` is staged.
+fn publish(
+  root: &Path,
+  options: &Options,
+  outcomes: &[Outcome],
+  stamp: &str,
+) -> Result<(), String> {
+  let status = run_git(root, &["status", "--porcelain", "--", REPORT_PATH])?;
+  if status.trim().is_empty() {
+    println!("report unchanged; nothing to commit");
+    return Ok(());
+  }
+
+  let branch = run_git(root, &["rev-parse", "--abbrev-ref", "HEAD"])?;
+  if branch == "HEAD" || branch.is_empty() {
+    return Err("detached HEAD: check out a branch before publishing a report".to_owned());
+  }
+  if branch == "main" {
+    println!("report written; not committed because a push to main deploys production");
+    return Ok(());
+  }
+
+  let failing = outcomes.iter().filter(|outcome| !outcome.ok).count();
+  let verdict = if failing == 0 {
+    "pass".to_owned()
+  } else {
+    format!("{failing} failing stage(s)")
+  };
+  let message = format!("test: record run {stamp} ({verdict})");
+
+  let subject = message.as_str();
+  run_git(root, &["add", "--", REPORT_PATH])?;
+  run_git(root, &["commit", "-m", subject, "--", REPORT_PATH])?;
+  println!("published: {message}");
+
+  if options.push {
+    let remote_branch = branch.as_str();
+    run_git(root, &["push", "origin", remote_branch])?;
+    println!("pushed to origin/{remote_branch}");
+  } else {
+    println!("not pushed (--no-push)");
+  }
+
+  Ok(())
+}
+
 fn write_report(
   root: &Path,
   options: &Options,
@@ -502,6 +570,11 @@ fn describe(options: &Options) -> String {
   if options.reuse_server {
     parts.push("--reuse-server".to_owned());
   }
+  if !options.commit {
+    parts.push("--no-publish".to_owned());
+  } else if !options.push {
+    parts.push("--no-push".to_owned());
+  }
   if !options.passthrough.is_empty() {
     parts.push(format!("-- {}", options.passthrough.join(" ")));
   }
@@ -553,6 +626,23 @@ fn utc_stamp() -> String {
     }
     _ => "run".to_owned(),
   }
+}
+
+/// Like [`git`], but reports failures instead of swallowing them.
+fn run_git(root: &Path, args: &[&str]) -> Result<String, String> {
+  let output = Command::new("git")
+    .arg("-C")
+    .arg(root)
+    .args(args)
+    .output()
+    .map_err(|err| format!("could not run git: {err}"))?;
+
+  if !output.status.success() {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    return Err(format!("git {} failed: {}", args.join(" "), stderr.trim()));
+  }
+
+  Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
 fn git(root: &Path, args: &[&str]) -> String {

@@ -340,7 +340,9 @@ cargo xtask test --help  # every stage and option
 `mc test` and `cargo xtask test` are the same runner (Mission Control delegates to the `xtask`
 crate). Results are exported by default: `.ai/test-reports/latest.md` holds the verdict, each
 stage's result, the failing tests, and the log paths; `target/test-reports/<stamp>/` holds the full
-output. Commit the summary when you want another session to read it.
+output. The summary is committed and pushed to the current branch for you — only that file — so a
+reviewer or another session can read the run. It is never published from `main` (that deploys
+production); use `--no-push`, `--no-publish`, or `--no-export` to narrow it.
 
 The suite starts its own server and refuses to run against a stale one — stop `cargo leptos watch`
 first (`mc kill-port 3005`) or pass `--reuse-server` on purpose. Playwright runs chromium only;
