@@ -552,7 +552,7 @@ fn lighthouse(
   label: &str,
   desktop: bool,
 ) -> Result<(String, String, Vec<String>), String> {
-  let json = stem.with_extension("json");
+  let target = stem.with_extension("json");
   let mut command = Command::new("pnpm");
   command
     .current_dir(root)
@@ -564,7 +564,7 @@ fn lighthouse(
     .arg("--output=json")
     .arg("--quiet")
     .arg("--output-path")
-    .arg(stem)
+    .arg(&target)
     .env("CHROME_PATH", chrome)
     .stdout(Stdio::null());
   if desktop {
@@ -575,10 +575,18 @@ fn lighthouse(
     return Err(explain(&output.stderr));
   }
 
-  let text = fs::read_to_string(&json).map_err(|err| {
+  // Lighthouse names the file after --output-path, but has also written
+  // `<stem>.report.json` across versions; take whichever landed.
+  let mut json = stem.with_extension("json");
+  if !json.is_file() {
+    json = stem.with_extension("report.json");
+  }
+  if !json.is_file() {
     let dir = stem.parent().unwrap_or(root);
-    format!("{err} — {} holds {}", json.display(), written(dir))
-  })?;
+    return Err(format!("no report; {} holds {}", dir.display(), written(dir)));
+  }
+
+  let text = fs::read_to_string(&json).map_err(|err| err.to_string())?;
   let data: serde_json::Value = serde_json::from_str(&text).map_err(|err| err.to_string())?;
 
   let perf = percent(&data, "performance");
