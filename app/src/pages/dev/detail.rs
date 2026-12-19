@@ -226,7 +226,7 @@ fn Content(p : ProjectDetail,) -> impl IntoView {
   view! {
     <article class="dev-detail readable">
       <nav class="dev-detail__nav" aria-label="Breadcrumb">
-        <BackLink href="/dev" label="Dev" extra_class="back-link--spaced" />
+        <BackLink href="/dev" label="Dev" />
       </nav>
 
       <header class="dev-detail__header">

@@ -1,5 +1,10 @@
 @use "../../index" as *;
 
+// Placement is not defined here on purpose. Section index headers and article
+// breadcrumbs both pad to `$back-link-rail` (base/_tokens.scss), which is what
+// keeps the button in the same place on /dev, /log, /art and their articles.
+// This file only styles the link itself; `--on-photo` adjusts it for overlays.
+
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -30,7 +35,9 @@
     border-radius: radius(sm);
   }
 
-  // Extra breathing room below (section headers, post breadcrumb)
+  // Extra breathing room below the link, used by the three section index
+  // headers to separate it from the eyebrow label. Article breadcrumbs use the
+  // rail's own bottom padding instead.
   &--spaced {
     margin-bottom: spacing(6);
   }
