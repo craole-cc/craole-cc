@@ -46,6 +46,8 @@ struct Options {
   commit: bool,
   push: bool,
   reuse_server: bool,
+  pagespeed: bool,
+  pagespeed_url: Option<String>,
   kill_port: bool,
   keep_going: bool,
   passthrough: Vec<String>,
@@ -80,6 +82,17 @@ fn parse(args: &[String]) -> Result<Options, String> {
       }
       "--no-push" => options.push = false,
       "--reuse-server" => options.reuse_server = true,
+      "--pagespeed" | "--lighthouse" | "--lh" => options.pagespeed = true,
+      "--url" => {
+        index += 1;
+        let value = args
+          .get(index)
+          .ok_or_else(|| "--url needs an address, e.g. --url http://127.0.0.1:3205/".to_owned())?;
+        options.pagespeed_url = Some(value.clone());
+      }
+      other if other.starts_with("--url=") => {
+        options.pagespeed_url = Some(other.trim_start_matches("--url=").to_owned());
+      }
       "--kill-port" => options.kill_port = true,
       "--keep-going" => options.keep_going = true,
       "--browser" => {
@@ -101,7 +114,13 @@ fn parse(args: &[String]) -> Result<Options, String> {
     index += 1;
   }
 
-  if !(options.build || options.rust || options.e2e || options.ci || options.content) {
+  if !(options.build
+    || options.rust
+    || options.e2e
+    || options.ci
+    || options.content
+    || options.pagespeed)
+  {
     options.build = true;
     options.rust = true;
     options.e2e = true;
@@ -138,6 +157,7 @@ fn usage() -> String {
     "  --xtask              Rust workspace tests (nextest when installed, else cargo test)",
     "  --e2e                Playwright suite against a freshly built server",
     "  --content            Content validation + seed/export checks (scripts/ci.sh --export-only)",
+    "  --pagespeed          Lighthouse mobile + desktop against the build already serving the site",
     "  --ci                 The whole CI gate (scripts/ci.sh)",
     "",
     "Options:",
@@ -147,6 +167,7 @@ fn usage() -> String {
     "  --no-push            Write and commit the report, but do not push it",
     "  --no-publish         Write the report only; leave git alone",
     "  --reuse-server       Test against a server already listening on the suite port",
+    "  --url <address>      What --pagespeed measures (default: the first of 3005, 3105, 3205 answering)",
     "  --kill-port          Free the suite port before the run instead of asking",
     "  --keep-going         Keep running stages after a failure (default: stop at the first)",
     "  -- <args>            Passed to Playwright, e.g. -- specs/hero.spec.ts",
@@ -236,6 +257,23 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
   let mut outcomes = Vec::new();
   let mut failed = false;
 
+  let pagespeed = if options.pagespeed {
+    let measured = measure_pagespeed(&root, &options, &log_dir)?;
+    if !measured.ok {
+      failed = true;
+    }
+    outcomes.push(Outcome {
+      name: "pagespeed",
+      command: measured.command.clone(),
+      ok: measured.ok,
+      seconds: measured.seconds,
+      log: None,
+    });
+    Some(measured)
+  } else {
+    None
+  };
+
   while !stages.is_empty() {
     let stage = stages.remove(0);
     if failed && !options.keep_going {
@@ -271,12 +309,12 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     // Write after every stage: an interrupted run still leaves the results it
     // had reached, instead of nothing.
     if options.export {
-      write_report(&root, &options, &outcomes, &stamp)?;
+      write_report(&root, &options, &outcomes, &stamp, pagespeed.as_ref())?;
     }
   }
 
   if options.export {
-    write_report(&root, &options, &outcomes, &stamp)?;
+    write_report(&root, &options, &outcomes, &stamp, pagespeed.as_ref())?;
     println!("\nreport: {}", root.join(REPORT_PATH).display());
     println!("logs:   {}", log_dir.display());
     if options.commit
@@ -430,6 +468,225 @@ fn execute(stage: &Stage, log: Option<&Path>, root: &Path) -> Result<Outcome, St
   })
 }
 
+// ── PageSpeed ─────────────────────────────────────────────────────────────────
+
+/// `--pagespeed`: measure the release build that is already serving the site.
+///
+/// Lighthouse is the only browser measurement the suite can make for itself, so
+/// the numbers land in the same report as the tests instead of being copied out
+/// of a terminal by hand.
+fn measure_pagespeed(
+  root: &Path,
+  options: &Options,
+  log_dir: &Path,
+) -> Result<(Outcome, String), String> {
+  let start = Instant::now();
+  let url = match &options.pagespeed_url {
+    Some(url) => url.clone(),
+    None => probe_site_url()?,
+  };
+  let chrome = chrome_path()?;
+  let dir = log_dir.join("pagespeed");
+  fs::create_dir_all(&dir).map_err(|err| err.to_string())?;
+
+  println!("\n==> pagespeed\n    {url}");
+
+  let mut scores = Vec::new();
+  let mut timings = Vec::new();
+  let mut notes = Vec::new();
+  let mut failed = false;
+
+  for (label, desktop) in [("mobile", false), ("desktop", true)] {
+    let stem = dir.join(label);
+    match lighthouse(root, &url, &chrome, &stem, label, desktop) {
+      Ok((score_row, timing_row, found)) => {
+        scores.push(score_row);
+        timings.push(timing_row);
+        for note in found {
+          println!("    - {note}");
+          notes.push(note);
+        }
+      }
+      Err(err) => {
+        eprintln!("  ! {label}: {err}");
+        failed = true;
+      }
+    }
+  }
+
+  let mut section = vec![
+    "## PageSpeed".to_owned(),
+    String::new(),
+    format!("Measured against `{url}`."),
+    String::new(),
+    "| Viewport | Perf | A11y | SEO |".to_owned(),
+    "| --- | --- | --- | --- |".to_owned(),
+  ];
+  section.extend(scores);
+  section.push(String::new());
+  section.push("| Viewport | LCP | CLS | TBT | Weight | Req |".to_owned());
+  section.push("| --- | --- | --- | --- | --- | --- |".to_owned());
+  section.extend(timings);
+  if !notes.is_empty() {
+    section.push(String::new());
+    section.push("Audits still failing:".to_owned());
+    for note in &notes {
+      section.push(format!("- {note}"));
+    }
+  }
+
+  let outcome = Outcome {
+    name: "pagespeed",
+    command: format!("lighthouse {url}"),
+    ok: !failed,
+    seconds: u128::from(start.elapsed().as_secs()),
+    log: None,
+  };
+  Ok((outcome, section.join("\n")))
+}
+
+/// One viewport: run Lighthouse, print the headline, and return the two markdown
+/// rows plus any accessibility or SEO audit that is still short of 1.
+fn lighthouse(
+  root: &Path,
+  url: &str,
+  chrome: &Path,
+  stem: &Path,
+  label: &str,
+  desktop: bool,
+) -> Result<(String, String, Vec<String>), String> {
+  let json = stem.with_extension("report.json");
+  let mut command = Command::new("pnpm");
+  command
+    .current_dir(root)
+    .arg("dlx")
+    .arg("lighthouse")
+    .arg(url)
+    .arg("--only-categories=performance,accessibility,seo")
+    .arg("--chrome-flags=--headless=new --no-sandbox")
+    .arg("--output=json")
+    .arg("--quiet")
+    .arg("--output-path")
+    .arg(stem)
+    .env("CHROME_PATH", chrome)
+    .stdout(Stdio::null());
+  if desktop {
+    command.arg("--preset=desktop");
+  }
+  if !command.status().is_ok_and(|status| status.success()) {
+    return Err("Lighthouse did not finish".to_owned());
+  }
+
+  let text = fs::read_to_string(&json).map_err(|err| err.to_string())?;
+  let data: serde_json::Value = serde_json::from_str(&text).map_err(|err| err.to_string())?;
+
+  let perf = percent(&data, "performance");
+  let a11y = percent(&data, "accessibility");
+  let seo = percent(&data, "seo");
+  let lcp = display(&data, "largest-contentful-paint");
+  let cls = display(&data, "cumulative-layout-shift");
+  let tbt = display(&data, "total-blocking-time");
+  let weight = display(&data, "total-byte-weight");
+  let count = request_count(&data);
+
+  println!("  {label}: {perf} perf, {a11y} a11y, {seo} seo");
+  println!("  LCP {lcp} | CLS {cls} | {weight} | {count} requests");
+
+  let score_row = row(&[label.to_owned(), perf, a11y, seo]);
+  let units = count.to_string();
+  let timing_row = row(&[label.to_owned(), lcp, cls, tbt, weight, units]);
+  Ok((score_row, timing_row, findings(&data)))
+}
+
+fn row(cells: &[String]) -> String {
+  format!("| {} |", cells.join(" | "))
+}
+
+fn percent(data: &serde_json::Value, name: &str) -> String {
+  let score = data["categories"][name]["score"].as_f64();
+  score.map_or_else(|| "?".to_owned(), |value| format!("{:.0}", value * 100.0))
+}
+
+fn display(data: &serde_json::Value, audit: &str) -> String {
+  let value = data["audits"][audit]["displayValue"].as_str();
+  value.map_or_else(|| "?".to_owned(), str::to_owned)
+}
+
+fn request_count(data: &serde_json::Value) -> usize {
+  let items = &data["audits"]["network-requests"]["details"]["items"];
+  items.as_array().map_or(0, Vec::len)
+}
+
+/// Accessibility and SEO audits that Lighthouse scored below 1, so the report
+/// says what is actually left to fix instead of sending anyone to the HTML view.
+fn findings(data: &serde_json::Value) -> Vec<String> {
+  let mut notes = Vec::new();
+  for category in ["accessibility", "seo"] {
+    let Some(refs) = data["categories"][category]["auditRefs"].as_array() else {
+      continue;
+    };
+    for entry in refs {
+      let Some(id) = entry["id"].as_str() else {
+        continue;
+      };
+      let audit = &data["audits"][id];
+      if !audit["score"].as_f64().is_some_and(|score| score < 1.0) {
+        continue;
+      }
+      let title = audit["title"].as_str().unwrap_or(id);
+      notes.push(format!("{id}: {title}"));
+    }
+  }
+  notes
+}
+
+/// The first port that answers, so `--pagespeed` needs no address from anyone.
+fn probe_site_url() -> Result<String, String> {
+  let mut ports = vec![site_port(), 3005, 3105, 3205];
+  ports.dedup();
+  for port in ports {
+    if port_in_use(port) {
+      return Ok(format!("http://127.0.0.1:{port}/"));
+    }
+  }
+  let hint = "nothing is serving, so there is nothing to measure: start a release \
+              build with `PORT=3205 cargo leptos serve --release`, or pass \
+              `--url http://host:port/`";
+  Err(hint.to_owned())
+}
+
+/// The Chrome that Playwright already installed, unless `CHROME_PATH` says
+/// otherwise. Lighthouse needs one and NixOS has no `/opt/google/chrome`.
+fn chrome_path() -> Result<PathBuf, String> {
+  if let Ok(value) = env::var("CHROME_PATH") {
+    let path = PathBuf::from(value);
+    if path.is_file() {
+      return Ok(path);
+    }
+  }
+
+  let home = env::var("HOME").map_err(|_| "HOME is not set".to_owned())?;
+  let cache = PathBuf::from(home).join(".cache").join("ms-playwright");
+  let mut queue = vec![cache];
+  while let Some(dir) = queue.pop() {
+    let Ok(entries) = fs::read_dir(&dir) else {
+      continue;
+    };
+    for entry in entries.flatten() {
+      let path = entry.path();
+      if path.is_dir() {
+        queue.push(path);
+      } else if path.file_name().is_some_and(|name| name == "chrome") {
+        return Ok(path);
+      }
+    }
+  }
+
+  let hint = "no Chrome to drive: run `pnpm --dir tests exec playwright install chromium` \
+              (never `--with-deps` on NixOS) or set CHROME_PATH";
+  Err(hint.to_owned())
+}
+
 // ── Report ────────────────────────────────────────────────────────────────────
 
 /// Commit the summary and push it, so the next session can read the result
@@ -489,13 +746,14 @@ fn write_report(
   options: &Options,
   outcomes: &[Outcome],
   stamp: &str,
+  pagespeed: Option<&Pagespeed>,
 ) -> Result<(), String> {
   let path = root.join(REPORT_PATH);
   if let Some(parent) = path.parent() {
     fs::create_dir_all(parent)
       .map_err(|err| format!("cannot create {}: {err}", parent.display()))?;
   }
-  let body = render_report(root, options, outcomes, stamp);
+  let body = render_report(root, options, outcomes, stamp, pagespeed);
   fs::write(&path, body).map_err(|err| format!("cannot write {}: {err}", path.display()))
 }
 
@@ -520,7 +778,13 @@ fn browser_hint(outcomes: &[Outcome]) -> Option<String> {
   })
 }
 
-fn render_report(root: &Path, options: &Options, outcomes: &[Outcome], stamp: &str) -> String {
+fn render_report(
+  root: &Path,
+  options: &Options,
+  outcomes: &[Outcome],
+  stamp: &str,
+  pagespeed: Option<&Pagespeed>,
+) -> String {
   let failed: Vec<&Outcome> = outcomes.iter().filter(|outcome| !outcome.ok).collect();
   let verdict = if failed.is_empty() { "PASS" } else { "FAIL" };
 
@@ -548,6 +812,10 @@ fn render_report(root: &Path, options: &Options, outcomes: &[Outcome], stamp: &s
     let command = outcome.command.as_str();
     let seconds = outcome.seconds;
     lines.push(format!("| {name} | `{command}` | {result} | {seconds}s | {log} |"));
+  }
+
+  if let Some(pagespeed) = pagespeed {
+    lines.extend(render_pagespeed_section(pagespeed));
   }
 
   if failed.is_empty() {
@@ -620,6 +888,12 @@ fn describe(options: &Options) -> String {
   if options.e2e {
     parts.push("--e2e".to_owned());
     parts.push(format!("--browser={}", options.browsers.join(",")));
+  }
+  if options.pagespeed {
+    parts.push("--pagespeed".to_owned());
+  }
+  if let Some(url) = &options.pagespeed_url {
+    parts.push(format!("--url {url}"));
   }
   if options.content {
     parts.push("--content".to_owned());

@@ -76,7 +76,8 @@ mc test                  # build + Rust tests + Playwright (chromium); report in
 mc test --e2e            # browser suite only
 mc test --build          # compile and check the artifacts
 mc test --xtask          # Rust workspace tests only
-cargo xtask test --help  # the same stages, plus --content, --ci, --browser, --keep-going
+mc test --pagespeed      # Lighthouse mobile + desktop against a release build already serving
+cargo xtask test --help  # the same stages, plus --content, --ci, --pagespeed, --browser, --keep-going
 ```
 
 Every run writes `.ai/test-reports/latest.md` (verdict, per-stage result, failing tests, log paths)
