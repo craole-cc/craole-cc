@@ -49,7 +49,23 @@ jobs:
         run: nix flake metadata --accept-flake-config
 
       - name: Run project CI
-        run: nix develop --accept-flake-config --command bash scripts/ci.sh
+        run: |
+          set -euo pipefail
+          nix develop --accept-flake-config --command bash scripts/ci.sh 2>&1 | tee ci-output.log
+
+      # Job logs live behind blob storage that some sessions cannot reach, while
+      # annotations are readable from the API. Surface the first errors as
+      # annotations so a failure can be diagnosed without downloading anything.
+      - name: Report the failure inline
+        if: failure()
+        shell: bash
+        run: |
+          set -uo pipefail
+          [ -f ci-output.log ] || exit 0
+          grep -E '^(error|warning: unused)|  --> ' ci-output.log | head -10 | while IFS= read -r line; do
+            printf '::error title=ci::%s\n' "$line"
+          done
+          exit 0
 
   e2e:
     name: Browser suite
