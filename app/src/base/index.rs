@@ -48,7 +48,6 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
           rel="preload"
           href="/fonts/petrona-latin-variable-normal.woff2"
           as="font"
-          type="font/woff2"
           crossorigin="anonymous"
         />
         <meta
