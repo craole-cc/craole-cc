@@ -1,15 +1,15 @@
 # Test report
 
-- **Run:** 20261220T011845Z
+- **Run:** 20261220T041256Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** 705531a
+- **Commit:** 71a5d7e
 - **Working tree:** clean
 - **Command:** `cargo xtask test --pagespeed`
 - **Result:** **PASS**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| pagespeed | `lighthouse http://127.0.0.1:3205/` | pass | 27s | — |
+| pagespeed | `lighthouse http://127.0.0.1:3205/` | pass | 28s | — |
 
 ## PageSpeed
 
@@ -22,8 +22,8 @@ Measured against `http://127.0.0.1:3205/`.
 
 | Viewport | LCP | CLS | TBT | Weight | Req |
 | --- | --- | --- | --- | --- | --- |
-| mobile | 10.5 s | 0 | 1,880 ms | Total size was 1,850 KiB | 20 |
-| desktop | 3.3 s | 0 | 30 ms | Total size was 4,396 KiB | 24 |
+| mobile | 10.6 s | 0 | 2,040 ms | Total size was 1,850 KiB | 20 |
+| desktop | 3.3 s | 0 | 30 ms | Total size was 4,395 KiB | 24 |
 
 Audits still failing:
 - color-contrast: Background and foreground colors do not have a sufficient contrast ratio. [section.vision > div.vision__inner > div.vision__label > span] [section.home-highlights > div.home-highlights__header > div > p.home-highlights__eyebrow]
