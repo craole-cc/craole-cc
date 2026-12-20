@@ -19,7 +19,8 @@ Commands:
   serve        Start the site with cargo leptos watch (ports from Cargo.toml)
   web          Alias for serve
   test         Delegate to `cargo xtask test` when the workspace has an xtask crate
-               (--build/--xtask/--e2e/--content/--ci, report written to .ai/test-reports/);
+               (--build/--xtask/--e2e/--content/--ci/--pagespeed, report written to
+               .ai/test-reports/);
                otherwise cargo nextest, with --ci = scripts/ci.sh and --export = export checks
   ci           Run the full project CI gate (scripts/ci.sh)
   version      Show rustc version

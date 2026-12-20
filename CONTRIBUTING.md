@@ -334,6 +334,7 @@ One command, from the repository root — do not `cd tests` first:
 mc test                  # build + Rust tests + Playwright (chromium)
 mc test --e2e            # browser suite only
 mc test --build          # compile and check the build artifacts
+mc test --pagespeed      # build + serve the release app, then Lighthouse both viewports
 cargo xtask test --help  # every stage and option
 ```
 

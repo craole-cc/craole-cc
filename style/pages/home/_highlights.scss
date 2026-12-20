@@ -22,7 +22,8 @@
 
   &__eyebrow {
     margin: 0 0 spacing(2);
-    color: var(--color-primary);
+    // primary-text is 5.9:1 on the page background; primary is 3.6:1.
+    color: var(--color-primary-text);
     font-size: fontsize(sm);
     font-weight: 700;
     letter-spacing: 0.14em;

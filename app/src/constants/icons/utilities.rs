@@ -8,7 +8,11 @@ use {
 
 #[component]
 #[allow(clippy::must_use_candidate)]
-pub fn Render(icon : Icon, #[prop(optional, into)] class : Option<String,>,) -> impl IntoView {
+pub fn Render(
+  icon : Icon,
+  #[prop(optional, into)] class : Option<String,>,
+  #[prop(optional)] hidden : bool,
+) -> impl IntoView {
   let extra = class.unwrap_or_default();
   let iclass = icon.class;
   let final_class = if extra.is_empty() {
@@ -18,6 +22,15 @@ pub fn Render(icon : Icon, #[prop(optional, into)] class : Option<String,>,) -> 
   };
 
   match icon.source {
+    // `icondata` renders `<svg role="img">` with no text alternative, so an
+    // icon whose parent already has an accessible name has to be hidden here.
+    | Source::Leptos(ico,) if hidden => view! {
+      <div class=final_class aria-hidden="true" title=icon.tooltip>
+        <LeptosIcon icon=ico />
+      </div>
+    }
+    .into_any(),
+
     | Source::Leptos(ico,) => view! {
       <div class=final_class aria-label=icon.label title=icon.tooltip>
         <LeptosIcon icon=ico />

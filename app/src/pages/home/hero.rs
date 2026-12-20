@@ -31,6 +31,64 @@ const SLIDES : &[&str] = &[
 
 const SLIDE_SECS : f64 = 5.0;
 
+/// Widths offered to the browser. A phone takes `640w`; the 1920w original is
+/// only downloaded by a screen that can actually use it.
+const SLIDE_WIDTHS : &[u16] = &[640, 828, 1080, 1440, 1920];
+
+/// The hue sampler draws into a 128×128 canvas, so it reads a 128px rendition
+/// instead of re-downloading the full-size photo (which cost 1.6 MB a slide).
+const HUE_SAMPLE_WIDTH : u16 = 128;
+
+/// The same Unsplash photo at another width.
+fn at_width(src : &str, width : u16) -> String {
+  src.replace("w=1920", &format!("w={width}"),)
+}
+
+/// Give a slide its URL. Called from the carousel timer once the page is
+/// running — deliberately *not* through a reactive attribute: a per-image
+/// closure subscribing to a signal stopped the rest of the page hydrating.
+#[cfg(feature = "hydrate")]
+fn arm_slide(index : usize) {
+  let Some(document,) = window().and_then(|w| w.document(),) else {
+    return;
+  };
+  // Addressed by id: the curated web-sys feature set here has no NodeList.
+  let Some(element,) = document.get_element_by_id(&format!("hero-slide-{index}"),) else {
+    return;
+  };
+  let Some(src,) = SLIDES.get(index,) else {
+    return;
+  };
+
+  let url = at_width(src, viewport_width(),);
+  let style = element.get_attribute("style",).unwrap_or_default();
+  let _ = element.set_attribute("style", &format!("{style}background-image:url('{url}');"),);
+}
+
+/// The narrowest source that still covers this viewport. A background cannot
+/// carry a `srcset`, so the width is chosen here instead.
+#[cfg(feature = "hydrate")]
+fn viewport_width() -> u16 {
+  let width = window()
+    .and_then(|w| w.inner_width().ok(),)
+    .and_then(|value| value.as_f64(),)
+    .unwrap_or(1280.0,);
+  for candidate in SLIDE_WIDTHS {
+    if f64::from(*candidate,) >= width {
+      return *candidate;
+    }
+  }
+  SLIDE_WIDTHS.last().copied().unwrap_or(1920,)
+}
+
+fn slide_srcset(src : &str) -> String {
+  SLIDE_WIDTHS
+    .iter()
+    .map(|width| format!("{} {width}w", at_width(src, *width)))
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -51,16 +109,25 @@ pub fn Hero() -> impl IntoView {
       handler.forget();
     },);
 
-    let url = SLIDES[0];
-    extract_hue_from_url(url, move |hue| set_hue.set(hue,),);
+    let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
+    extract_hue_from_url(&first, move |hue| set_hue.set(hue,),);
+
+    // Slide 0 paints the hero; slide 1 is the first crossfade, five seconds
+    // away, so fetch it as soon as the page is running.
+    if SLIDES.len() > 1 {
+      arm_slide(1,);
+    }
 
     let slide_index = Rc::new(Cell::new(1_usize,),);
     set_interval(
       move || {
         let i = slide_index.get() % SLIDES.len();
         slide_index.set(i + 1,);
-        let url = SLIDES[i];
-        extract_hue_from_url(url, move |hue| set_hue.set(hue,),);
+        // Arm the slide that follows the one now on screen.
+        arm_slide((i + 1) % SLIDES.len(),);
+
+        let sample = at_width(SLIDES[i], HUE_SAMPLE_WIDTH,);
+        extract_hue_from_url(&sample, move |hue| set_hue.set(hue,),);
       },
       Duration::from_secs_f64(SLIDE_SECS,),
     );
@@ -71,13 +138,37 @@ pub fn Hero() -> impl IntoView {
       <figure class="hero__backdrop" aria-hidden="true">
         {SLIDES
           .iter()
-          .zip((0u32..).map(|i| f64::from(i) * SLIDE_SECS))
-          .map(|(src, delay)| {
-            view! {
-              <span
-                class="hero__slide"
-                style=format!("background-image:url('{src}');animation-delay:{delay}s")
-              />
+          .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
+          .enumerate()
+          .map(|(index, (src, delay))| {
+            // Only the first slide is an <img>. Every later slide is a painted
+            // background: a decorative crossfade must not hand the browser a
+            // fresh LCP candidate every five seconds.
+            if index == 0 {
+              let src : &'static str = src;
+              view! {
+                <img
+                  id="hero-slide-0"
+                  class="hero__slide"
+                  alt=""
+                  decoding="async"
+                  fetchpriority="high"
+                  sizes="100vw"
+                  style=format!("animation-delay:{delay}s")
+                  src=src
+                  srcset=slide_srcset(src,)
+                />
+              }
+              .into_any()
+            } else {
+              view! {
+                <div
+                  id=format!("hero-slide-{index}")
+                  class="hero__slide hero__slide--bg"
+                  style=format!("animation-delay:{delay}s")
+                ></div>
+              }
+              .into_any()
             }
           })
           .collect_view()}
