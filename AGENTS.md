@@ -76,8 +76,7 @@ mc test                  # build + Rust tests + Playwright (chromium); report in
 mc test --e2e            # browser suite only
 mc test --build          # compile and check the artifacts
 mc test --xtask          # Rust workspace tests only
-mc serve-release         # serve the release build on 3205 (never 3005) for PageSpeed work
-mc test --pagespeed      # Lighthouse mobile + desktop against a release build already serving
+mc test --pagespeed      # build + serve the release app, then Lighthouse both viewports
 cargo xtask test --help  # the same stages, plus --content, --ci, --pagespeed, --browser, --keep-going
 ```
 

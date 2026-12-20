@@ -17,9 +17,6 @@ Commands:
   lint         Run treefmt, cargo fmt check, and clippy
   run          Run cargo run
   serve        Start the site with cargo leptos watch (ports from Cargo.toml)
-  serve-release
-               Serve the release build with cargo leptos serve --release on
-               $PORT (default 3205) - what PageSpeed numbers must come from
   web          Alias for serve
   test         Delegate to `cargo xtask test` when the workspace has an xtask crate
                (--build/--xtask/--e2e/--content/--ci/--pagespeed, report written to
@@ -80,14 +77,6 @@ run)
   ;;
 serve|web)
   exec cargo leptos watch "$@"
-  ;;
-serve-release|release)
-  # 3005 is routinely held by another user on a shared box, so the release
-  # server takes 3205 unless PORT says otherwise. The backend prefers PORT over
-  # the site-addr in Cargo.toml; cargo-leptos still prints its own banner.
-  port=${PORT:-3205}
-  printf 'Serving the release build on http://127.0.0.1:%s\n' "$port"
-  PORT=$port exec cargo leptos serve --release "$@"
   ;;
 test)
   # A workspace with an xtask crate owns its own test matrix and report file.

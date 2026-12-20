@@ -10,7 +10,7 @@ use std::{
   io::{self, BufRead, Write},
   net::{Ipv4Addr, SocketAddr, TcpStream},
   path::{Path, PathBuf},
-  process::{Command, ExitCode, Stdio},
+  process::{Child, Command, ExitCode, Stdio},
   thread,
   time::{Duration, Instant},
 };
@@ -478,9 +478,17 @@ fn measure_pagespeed(
   log_dir: &Path,
 ) -> Result<(Outcome, String), String> {
   let start = Instant::now();
-  let url = match &options.pagespeed_url {
-    Some(url) => url.clone(),
-    None => probe_site_url()?,
+  // One command, one terminal: if nothing is serving, build and serve the
+  // release profile here instead of asking for a second shell.
+  let port = 3205;
+  let mut spawned = None;
+  let url = if let Some(url) = &options.pagespeed_url {
+    url.clone()
+  } else if let Ok(found) = probe_site_url() {
+    found
+  } else {
+    spawned = start_release(root, port).ok().flatten();
+    format!("http://127.0.0.1:{port}/")
   };
   let chrome = chrome_path()?;
   let dir = log_dir.join("pagespeed");
@@ -530,6 +538,12 @@ fn measure_pagespeed(
     for note in &notes {
       section.push(format!("- {note}"));
     }
+  }
+
+  if let Some(mut child) = spawned {
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = kill_listener(port);
   }
 
   let outcome = Outcome {
@@ -727,9 +741,44 @@ fn probe_site_url() -> Result<String, String> {
       return Ok(format!("http://127.0.0.1:{port}/"));
     }
   }
-  let hint = "nothing is serving, so there is nothing to measure: start a release \
-              build with `mc serve-release`, or pass `--url http://host:port/`";
-  Err(hint.to_owned())
+  Err("no server of ours is answering".to_owned())
+}
+
+/// Build the release profile and serve it on `port`, returning the child so the
+/// caller can put it down again. Release matters: a debug build measures wrong.
+fn start_release(root: &Path, port: u16) -> Result<Option<Child>, String> {
+  println!("  nothing is serving; building the release profile");
+
+  let built = Command::new("cargo")
+    .current_dir(root)
+    .args(["leptos", "build", "--release"])
+    .status()
+    .map_err(|err| err.to_string())?;
+  if !built.success() {
+    return Err("cargo leptos build --release failed".to_owned());
+  }
+
+  let mut child = Command::new("cargo")
+    .current_dir(root)
+    .args(["leptos", "serve", "--release"])
+    .env("PORT", port.to_string())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn()
+    .map_err(|err| err.to_string())?;
+
+  let started = Instant::now();
+  while started.elapsed() < Duration::from_secs(180) {
+    if port_in_use(port) {
+      return Ok(Some(child));
+    }
+    if let Ok(Some(_)) = child.try_wait() {
+      return Err("the release server exited before it listened".to_owned());
+    }
+    thread::sleep(Duration::from_millis(500));
+  }
+
+  Err("the release server never started listening".to_owned())
 }
 
 /// The Chrome that Playwright already installed, unless `CHROME_PATH` says
