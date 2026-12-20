@@ -81,14 +81,6 @@ fn viewport_width() -> u16 {
   SLIDE_WIDTHS.last().copied().unwrap_or(1920,)
 }
 
-fn slide_srcset(src : &str) -> String {
-  SLIDE_WIDTHS
-    .iter()
-    .map(|width| format!("{} {width}w", at_width(src, *width)))
-    .collect::<Vec<_>>()
-    .join(", ")
-}
-
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -141,34 +133,27 @@ pub fn Hero() -> impl IntoView {
           .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
           .enumerate()
           .map(|(index, (src, delay))| {
-            // Only the first slide is an <img>. Every later slide is a painted
-            // background: a decorative crossfade must not hand the browser a
-            // fresh LCP candidate every five seconds.
-            if index == 0 {
-              let src : &'static str = src;
-              view! {
-                <img
-                  id="hero-slide-0"
-                  class="hero__slide"
-                  alt=""
-                  decoding="async"
-                  fetchpriority="high"
-                  sizes="100vw"
-                  style=format!("animation-delay:{delay}s")
-                  src=src
-                  srcset=slide_srcset(src,)
-                />
-              }
-              .into_any()
+            // Every slide is a painted background, the poster included. The
+            // poster's image is in the markup so it starts downloading with the
+            // page - and a background never becomes an LCP candidate, which is
+            // the whole point: this crossfade used to hand the browser a fresh
+            // largest-paint candidate every five seconds, so LCP measured the
+            // animation rather than the page.
+            let src : &'static str = src;
+            let style = if index == 0 {
+              format!(
+                "animation-delay:{delay}s;background-image:url('{}')",
+                at_width(src, 1280,)
+              )
             } else {
-              view! {
-                <div
-                  id=format!("hero-slide-{index}")
-                  class="hero__slide hero__slide--bg"
-                  style=format!("animation-delay:{delay}s")
-                ></div>
-              }
-              .into_any()
+              format!("animation-delay:{delay}s")
+            };
+            view! {
+              <div
+                id=format!("hero-slide-{index}")
+                class="hero__slide hero__slide--bg"
+                style=style
+              ></div>
             }
           })
           .collect_view()}
