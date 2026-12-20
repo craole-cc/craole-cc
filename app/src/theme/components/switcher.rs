@@ -69,7 +69,7 @@ pub fn Switcher(
         on:click=move |_| set_open.update(|v| *v = !*v)
       >
         {move || {
-          view! { <IconRender icon=theme.get().icon() hidden /> }
+          view! { <IconRender icon=theme.get().icon() hidden=true /> }
         }}
       </button>
 

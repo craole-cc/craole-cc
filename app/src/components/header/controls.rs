@@ -19,7 +19,7 @@ fn Hamburger(open : ReadSignal<bool,>, set_open : WriteSignal<bool,>,) -> impl I
     >
       {move || {
         let icon = if open.get() { menu_close::default() } else { menu_open::default() };
-        view! { <IconRender icon hidden /> }
+        view! { <IconRender icon hidden=true /> }
       }}
     </button>
   }
