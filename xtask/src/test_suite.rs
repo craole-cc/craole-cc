@@ -619,6 +619,7 @@ fn lighthouse(
   println!("  {label}: {perf} perf, {a11y} a11y, {seo} seo");
   println!("  LCP {lcp} | CLS {cls} | {weight} | {count} requests");
   println!("  FCP {fcp} | SI {si} | TBT {tbt} | TTI {tti}");
+  println!("  LCP element: {}", lcp_element(&data));
   for line in opportunities(&data) {
     println!("    ~ {line}");
   }
@@ -674,6 +675,22 @@ fn opportunities(data: &serde_json::Value) -> Vec<String> {
   found.sort_by(|left, right| right.0.total_cmp(&left.0));
   found.truncate(5);
   found.into_iter().map(|(_, text)| text).collect()
+}
+
+/// Which element Lighthouse thinks the LCP is. A late LCP is a font swap, an
+/// image arriving after the carousel armed it, or plain bytes - and the fix is
+/// completely different in each case.
+fn lcp_element(data: &serde_json::Value) -> String {
+  let report = &data["audits"]["largest-contentful-paint-element"]["details"]["items"];
+  let Some(items) = report.as_array() else {
+    return "not reported".to_owned();
+  };
+  for item in items {
+    if let Some(at) = item["node"]["selector"].as_str() {
+      return at.to_owned();
+    }
+  }
+  "not reported".to_owned()
 }
 
 fn row(cells: &[String]) -> String {

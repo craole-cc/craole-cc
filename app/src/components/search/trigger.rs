@@ -6,7 +6,7 @@ pub fn Trigger(set_open : WriteSignal<bool,>,) -> impl IntoView {
   view! {
     <button
       class="spotlight__trigger"
-      aria-label="Search site (Cmd+K)"
+      aria-label="Search site (⌘K)"
       title="Search (⌘K)"
       on:click=move |_| set_open.set(true)
     >

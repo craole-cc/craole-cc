@@ -35,7 +35,9 @@ const DISCIPLINES: &[Discipline] = &[
 #[component]
 pub fn Disciplines() -> impl IntoView {
   view! {
-    <section id="disciplines" class="disciplines">
+    <section id="disciplines" class="disciplines" aria-labelledby="disciplines-title">
+      // Every card is an h3; without this the first one follows the page h1.
+      <h2 id="disciplines-title" class="sr-only">"Disciplines"</h2>
       {DISCIPLINES
         .iter()
         .map(|d| {
