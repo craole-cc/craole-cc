@@ -26,6 +26,9 @@ fn site_port() -> u16 {
 const REPORT_PATH: &str = ".ai/test-reports/latest.md";
 const LOG_ROOT: &str = "target/test-reports";
 const BROWSERS: [&str; 3] = ["chromium", "firefox", "webkit"];
+/// Where `--pagespeed` serves its own build. Not 3005 (a dev server) or 3205
+/// (whatever the owner started by hand): the measurement must be this tree.
+const PAGESPEED_PORT: u16 = 3215;
 const ARTIFACTS: [&str; 3] = [
   "site/pkg/craole-cc.js",
   "site/pkg/craole-cc.wasm",
@@ -480,14 +483,15 @@ fn measure_pagespeed(
   let start = Instant::now();
   // One command, one terminal: if nothing is serving, build and serve the
   // release profile here instead of asking for a second shell.
-  let port = 3205;
+  // A server someone else started can be an older build, and measuring that
+  // reports a staleness as a result. Unless `--url` names a server explicitly,
+  // build this working tree and serve it privately.
+  let port = PAGESPEED_PORT;
   let mut spawned = None;
   let url = if let Some(url) = &options.pagespeed_url {
     url.clone()
-  } else if let Ok(found) = probe_site_url() {
-    found
   } else {
-    spawned = start_release(root, port).ok().flatten();
+    spawned = Some(start_release(root, port)?);
     format!("http://127.0.0.1:{port}/")
   };
   let chrome = chrome_path()?;
@@ -681,20 +685,36 @@ fn opportunities(data: &serde_json::Value) -> Vec<String> {
 /// image arriving after the carousel armed it, or plain bytes - and the fix is
 /// completely different in each case.
 fn lcp_element(data: &serde_json::Value) -> String {
-  let report = &data["audits"]["largest-contentful-paint-element"]["details"]["items"];
-  let Some(items) = report.as_array() else {
-    return "not reported".to_owned();
-  };
-  for item in items {
-    let node = &item["node"];
-    if let Some(at) = node["selector"].as_str() {
-      // The snippet carries the chosen srcset candidate, which is how we tell
-      // slide 0 from a slide the carousel armed ten seconds later.
-      let snippet = node["snippet"].as_str().unwrap_or("");
-      return format!("{at} {snippet}");
+  let details = &data["audits"]["largest-contentful-paint-element"]["details"];
+  node_at(details, 0,)
+    .map_or_else(|| "not reported".to_owned(), |(at, snippet,)| format!("{at} {snippet}"))
+}
+
+/// The LCP node sits at a different depth in different Lighthouse versions, so
+/// look for the first `selector` rather than assuming a shape.
+fn node_at(value: &serde_json::Value, depth: u8,) -> Option<(String, String,)> {
+  if depth > 6 {
+    return None;
+  }
+  if let Some(at) = value["selector"].as_str() {
+    let snippet = value["snippet"].as_str().unwrap_or("");
+    return Some((at.to_owned(), snippet.to_owned(),));
+  }
+  if let Some(items) = value.as_array() {
+    for item in items {
+      if let Some(found) = node_at(item, depth + 1,) {
+        return Some(found);
+      }
     }
   }
-  "not reported".to_owned()
+  if let Some(map) = value.as_object() {
+    for child in map.values() {
+      if let Some(found) = node_at(child, depth + 1,) {
+        return Some(found);
+      }
+    }
+  }
+  None
 }
 
 fn row(cells: &[String]) -> String {
@@ -747,28 +767,13 @@ fn findings(data: &serde_json::Value) -> Vec<String> {
   notes
 }
 
-/// The first port that answers, so `--pagespeed` needs no address from anyone.
-///
-/// Only the ports this tooling owns are probed. 3005 is deliberately absent: on
-/// a shared box another user can be listening there, and measuring their server
-/// while reporting it as this branch is worse than failing.
-fn probe_site_url() -> Result<String, String> {
-  let mut ports = vec![3205, 3105];
-  if site_port() != 3005 {
-    ports.push(site_port());
-  }
-  for port in ports {
-    if port_in_use(port) {
-      return Ok(format!("http://127.0.0.1:{port}/"));
-    }
-  }
-  Err("no server of ours is answering".to_owned())
-}
-
 /// Build the release profile and serve it on `port`, returning the child so the
 /// caller can put it down again. Release matters: a debug build measures wrong.
-fn start_release(root: &Path, port: u16) -> Result<Option<Child>, String> {
-  println!("  nothing is serving; building the release profile");
+fn start_release(root: &Path, port: u16) -> Result<Child, String> {
+  if port_in_use(port) {
+    return Err(format!("port {port} is busy; pass `--url` to measure that server"));
+  }
+  println!("  building the release profile of this working tree");
 
   let built = Command::new("cargo")
     .current_dir(root)
@@ -791,7 +796,7 @@ fn start_release(root: &Path, port: u16) -> Result<Option<Child>, String> {
   let started = Instant::now();
   while started.elapsed() < Duration::from_secs(180) {
     if port_in_use(port) {
-      return Ok(Some(child));
+      return Ok(child);
     }
     if let Ok(Some(_)) = child.try_wait() {
       return Err("the release server exited before it listened".to_owned());
