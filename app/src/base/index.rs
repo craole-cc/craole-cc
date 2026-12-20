@@ -47,15 +47,23 @@ pub fn App() -> impl IntoView {
 
 /// The headline is the largest paint, and it swaps to Petrona when the font
 /// arrives - which, on a slow link, is after the WASM has taken the bandwidth.
-/// `rel="preload"` asks for it first, but `as` and `type` are Rust keywords that
-/// the `view!` macro rejects, so the tags go in as raw HTML the same way
-/// `THEME_INIT` does. Browsers honour preload links in the body.
-const FONT_PRELOADS : &str = concat!(
-  r#"<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous"
-     href="/fonts/petrona-latin-variable-italic.woff2">"#,
-  r#"<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous"
-     href="/fonts/petrona-latin-variable-normal.woff2">"#,
-);
+/// Preloading asks for it first. It has to be scripted: `as` and `type` are Rust
+/// keywords the `view!` macro rejects, and a `<div>` carrying the tags as raw
+/// HTML shifts the hydration cursor, which takes the whole app down.
+const FONT_PRELOADS_JS : &str = r#"
+for (const href of [
+  "/fonts/petrona-latin-variable-italic.woff2",
+  "/fonts/petrona-latin-variable-normal.woff2",
+]) {
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = "font";
+  link.type = "font/woff2";
+  link.crossOrigin = "anonymous";
+  link.href = href;
+  document.head.appendChild(link);
+}
+"#;
 
 pub fn shell(options : LeptosOptions,) -> impl IntoView {
   view! {
@@ -78,9 +86,9 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
         // ? inner_html is required — text nodes inside view! are
         // ? HTML-escaped, so plain string content never executes
         <script inner_html=THEME_INIT />
+        <script inner_html=FONT_PRELOADS_JS />
       </head>
       <body>
-        <div class="sr-only" inner_html=FONT_PRELOADS></div>
         <App />
       </body>
     </html>
