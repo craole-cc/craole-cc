@@ -685,9 +685,23 @@ fn opportunities(data: &serde_json::Value) -> Vec<String> {
 /// image arriving after the carousel armed it, or plain bytes - and the fix is
 /// completely different in each case.
 fn lcp_element(data: &serde_json::Value) -> String {
-  let details = &data["audits"]["largest-contentful-paint-element"]["details"];
-  node_at(details, 0,)
-    .map_or_else(|| "not reported".to_owned(), |(at, snippet,)| format!("{at} {snippet}"))
+  let Some(audits) = data["audits"].as_object() else {
+    return "no audits".to_owned();
+  };
+  let mut seen = Vec::new();
+  for (id, audit) in audits {
+    if !id.to_lowercase().contains("lcp") {
+      continue;
+    }
+    if let Some((at, snippet,)) = node_at(&audit["details"], 0,) {
+      return format!("{id}: {at} {snippet}");
+    }
+    seen.push(id.clone());
+  }
+  if seen.is_empty() {
+    return "no lcp audit carried a node".to_owned();
+  }
+  format!("no node; saw {seen:?}")
 }
 
 /// The LCP node sits at a different depth in different Lighthouse versions, so

@@ -152,6 +152,7 @@ pub fn Hero() -> impl IntoView {
                   class="hero__slide"
                   alt=""
                   decoding="async"
+                  fetchpriority="high"
                   sizes="100vw"
                   style=format!("animation-delay:{delay}s")
                   src=src
