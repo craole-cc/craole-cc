@@ -26,6 +26,13 @@
     // will-change: opacity;
   }
 
+  // Slides after the first are painted backgrounds, not <img> elements.
+  &__slide--bg {
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
   &__scrim {
     position: absolute;
     inset: 0;

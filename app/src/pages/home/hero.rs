@@ -35,16 +35,6 @@ const SLIDE_SECS : f64 = 5.0;
 /// only downloaded by a screen that can actually use it.
 const SLIDE_WIDTHS : &[u16] = &[640, 828, 1080, 1440, 1920];
 
-/// How many slides load with the page. The first paints the hero, the second is
-/// ready for the first crossfade; the carousel arms the rest one tick (5 s)
-/// before each appears.
-const SLIDES_ARMED_ON_LOAD : usize = 2;
-
-/// Stand-in for a slide the carousel has not reached: a 1×1 transparent GIF, so
-/// the element costs nothing and never touches the network.
-const SLIDE_IDLE : &str =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-
 /// The hue sampler draws into a 128×128 canvas, so it reads a 128px rendition
 /// instead of re-downloading the full-size photo (which cost 1.6 MB a slide).
 const HUE_SAMPLE_WIDTH : u16 = 128;
@@ -70,8 +60,25 @@ fn arm_slide(index : usize) {
     return;
   };
 
-  let _ = element.set_attribute("srcset", &slide_srcset(src,),);
-  let _ = element.set_attribute("src", src,);
+  let url = at_width(src, viewport_width(),);
+  let style = element.get_attribute("style",).unwrap_or_default();
+  let _ = element.set_attribute("style", &format!("{style}background-image:url('{url}');"),);
+}
+
+/// The narrowest source that still covers this viewport. A background cannot
+/// carry a `srcset`, so the width is chosen here instead.
+#[cfg(feature = "hydrate")]
+fn viewport_width() -> u16 {
+  let width = window()
+    .and_then(|w| w.inner_width().ok(),)
+    .and_then(|value| value.as_f64(),)
+    .unwrap_or(1280.0,);
+  for candidate in SLIDE_WIDTHS {
+    if f64::from(*candidate,) >= width {
+      return *candidate;
+    }
+  }
+  SLIDE_WIDTHS.last().copied().unwrap_or(1920,)
 }
 
 fn slide_srcset(src : &str) -> String {
@@ -105,6 +112,12 @@ pub fn Hero() -> impl IntoView {
     let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
     extract_hue_from_url(&first, move |hue| set_hue.set(hue,),);
 
+    // Slide 0 paints the hero; slide 1 is the first crossfade, five seconds
+    // away, so fetch it as soon as the page is running.
+    if SLIDES.len() > 1 {
+      arm_slide(1,);
+    }
+
     let slide_index = Rc::new(Cell::new(1_usize,),);
     set_interval(
       move || {
@@ -128,23 +141,33 @@ pub fn Hero() -> impl IntoView {
           .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
           .enumerate()
           .map(|(index, (src, delay))| {
-            let src : &'static str = src;
-            let (src, srcset) = if index < SLIDES_ARMED_ON_LOAD {
-              (src.to_owned(), slide_srcset(src,),)
+            // Only the first slide is an <img>. Every later slide is a painted
+            // background: a decorative crossfade must not hand the browser a
+            // fresh LCP candidate every five seconds.
+            if index == 0 {
+              let src : &'static str = src;
+              view! {
+                <img
+                  id="hero-slide-0"
+                  class="hero__slide"
+                  alt=""
+                  decoding="async"
+                  sizes="100vw"
+                  style=format!("animation-delay:{delay}s")
+                  src=src
+                  srcset=slide_srcset(src,)
+                />
+              }
+              .into_any()
             } else {
-              (SLIDE_IDLE.to_owned(), String::new(),)
-            };
-            view! {
-              <img
-                id=format!("hero-slide-{index}")
-                class="hero__slide"
-                alt=""
-                decoding="async"
-                sizes="100vw"
-                style=format!("animation-delay:{delay}s")
-                src=src
-                srcset=srcset
-              />
+              view! {
+                <div
+                  id=format!("hero-slide-{index}")
+                  class="hero__slide hero__slide--bg"
+                  style=format!("animation-delay:{delay}s")
+                ></div>
+              }
+              .into_any()
             }
           })
           .collect_view()}
