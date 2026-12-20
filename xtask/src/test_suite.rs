@@ -598,8 +598,16 @@ fn lighthouse(
   let weight = display(&data, "total-byte-weight");
   let count = request_count(&data);
 
+  let fcp = display(&data, "first-contentful-paint");
+  let si = display(&data, "speed-index");
+  let tti = display(&data, "interactive");
+
   println!("  {label}: {perf} perf, {a11y} a11y, {seo} seo");
   println!("  LCP {lcp} | CLS {cls} | {weight} | {count} requests");
+  println!("  FCP {fcp} | SI {si} | TBT {tbt} | TTI {tti}");
+  for line in opportunities(&data) {
+    println!("    ~ {line}");
+  }
 
   let score_row = row(&[label.to_owned(), perf, a11y, seo]);
   let units = count.to_string();
@@ -630,6 +638,28 @@ fn written(dir: &Path) -> String {
     return "no files".to_owned();
   }
   names.join(", ")
+}
+
+/// Lighthouse's own savings estimates, largest first: what to fix next in its
+/// words rather than in mine.
+fn opportunities(data: &serde_json::Value) -> Vec<String> {
+  let Some(audits) = data["audits"].as_object() else {
+    return Vec::new();
+  };
+  let mut found = Vec::new();
+  for (id, audit) in audits {
+    let details = &audit["details"];
+    let bytes = details["overallSavingsBytes"].as_f64().unwrap_or(0.0);
+    let millis = details["overallSavingsMs"].as_f64().unwrap_or(0.0);
+    if millis < 150.0 && bytes < 5120.0 {
+      continue;
+    }
+    let text = format!("{id}: {millis:.0} ms, {:.0} KiB", bytes / 1024.0);
+    found.push((millis, text));
+  }
+  found.sort_by(|left, right| right.0.total_cmp(&left.0));
+  found.truncate(5);
+  found.into_iter().map(|(_, text)| text).collect()
 }
 
 fn row(cells: &[String]) -> String {
@@ -668,7 +698,15 @@ fn findings(data: &serde_json::Value) -> Vec<String> {
         continue;
       }
       let title = audit["title"].as_str().unwrap_or(id);
-      notes.push(format!("{id}: {title}"));
+      let mut note = format!("{id}: {title}");
+      if let Some(items) = audit["details"]["items"].as_array() {
+        for item in items.iter().take(2) {
+          if let Some(at) = item["node"]["selector"].as_str() {
+            note.push_str(&format!(" [{at}]"));
+          }
+        }
+      }
+      notes.push(note);
     }
   }
   notes
