@@ -686,8 +686,12 @@ fn lcp_element(data: &serde_json::Value) -> String {
     return "not reported".to_owned();
   };
   for item in items {
-    if let Some(at) = item["node"]["selector"].as_str() {
-      return at.to_owned();
+    let node = &item["node"];
+    if let Some(at) = node["selector"].as_str() {
+      // The snippet carries the chosen srcset candidate, which is how we tell
+      // slide 0 from a slide the carousel armed ten seconds later.
+      let snippet = node["snippet"].as_str().unwrap_or("");
+      return format!("{at} {snippet}");
     }
   }
   "not reported".to_owned()
