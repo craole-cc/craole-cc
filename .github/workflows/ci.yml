@@ -182,3 +182,19 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/ >/dev/null
           curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/dev >/dev/null
+
+      - name: Verify the deployed revision is this commit
+        run: |
+          set -euo pipefail
+          expected="${GITHUB_SHA:0:7}"
+          served="$(
+            curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/ \
+              | grep -o 'name="build:revision" content="[^"]*"' \
+              | head -1 \
+              | sed -E 's/.*content="([^"]*)"/\1/'
+          )"
+          if [[ "$served" != "$expected" ]]; then
+            echo "::error::craole.cc is serving '${served:-nothing}', expected $expected"
+            exit 1
+          fi
+          echo "craole.cc is serving $served"
