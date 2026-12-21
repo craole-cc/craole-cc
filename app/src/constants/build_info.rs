@@ -18,4 +18,5 @@ pub const DIRTY : &str = env!("BUILD_DIRTY");
 pub const COMMIT_URL_PREFIX : &str = "https://github.com/craole-cc/craole-cc/commit/";
 
 /// `v0.2.24 main 5067313` — one line, for logs and reports.
+#[must_use]
 pub fn stamp() -> String { format!("v{VERSION} {BRANCH} {REVISION}{DIRTY}") }
