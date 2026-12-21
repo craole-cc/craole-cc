@@ -1,6 +1,25 @@
 #![allow(clippy::must_use_candidate)]
 use crate::prelude::*;
 
+/// The hash links to the commit, so a deployment can be traced from the page
+/// itself. Builds from a tarball have no commit to point at.
+fn revision_link() -> AnyView {
+  if REVISION == "unknown" {
+    return view! { <span>{REVISION}{DIRTY}</span> }.into_any();
+  }
+  view! {
+    <a
+      class="footer__build-revision"
+      href=format!("{COMMIT_URL_PREFIX}{REVISION}")
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {REVISION}{DIRTY}
+    </a>
+  }
+  .into_any()
+}
+
 #[component]
 pub fn Copyright() -> impl IntoView {
   view! {
@@ -31,6 +50,10 @@ pub fn Copyright() -> impl IntoView {
           </a>
         </p>
         <p>"© "{COPYRIGHT_YEAR}" — All rights reserved"</p>
+        <p class="footer__build">
+          <span>"v"{VERSION}" · "{BRANCH}" · "</span>
+          {revision_link()}
+        </p>
       </small>
     </div>
   }

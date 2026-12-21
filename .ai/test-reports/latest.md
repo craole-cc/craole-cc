@@ -1,29 +1,29 @@
 # Test report
 
-- **Run:** 20261220T193712Z
+- **Run:** 20261221T154804Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** 29f203d
+- **Commit:** 7a32775
 - **Working tree:** clean
-- **Command:** `cargo xtask test --pagespeed`
+- **Command:** `cargo xtask test --pagespeed --url https://craole.cc`
 - **Result:** **PASS**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| pagespeed | `lighthouse http://127.0.0.1:3215/` | pass | 256s | — |
+| pagespeed | `lighthouse https://craole.cc` | pass | 24s | — |
 
 ## PageSpeed
 
-Measured against `http://127.0.0.1:3215/`.
+Measured against `https://craole.cc`.
 
 | Viewport | Perf | A11y | SEO |
 | --- | --- | --- | --- |
 | mobile | 46 | 96 | 100 |
-| desktop | 82 | 96 | 100 |
+| desktop | 84 | 96 | 100 |
 
 | Viewport | LCP | CLS | TBT | Weight | Req |
 | --- | --- | --- | --- | --- | --- |
-| mobile | 12.4 s | 0 | 2,460 ms | Total size was 2,239 KiB | 19 |
-| desktop | 3.1 s | 0 | 0 ms | Total size was 4,217 KiB | 23 |
+| mobile | 10.2 s | 0 | 2,230 ms | Total size was 1,785 KiB | 19 |
+| desktop | 2.8 s | 0 | 30 ms | Total size was 4,394 KiB | 23 |
 
 Audits still failing:
 - color-contrast: Background and foreground colors do not have a sufficient contrast ratio. [div.footer__copyright > small.footer__meta > p > a.footer__tech] [div.footer__copyright > small.footer__meta > p > a.footer__tech]

@@ -72,6 +72,9 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="build:version" content=VERSION />
+        <meta name="build:branch" content=BRANCH />
+        <meta name="build:revision" content=REVISION />
         <link rel="icon" type="image/svg+xml" href="/icons/brand/favicon.svg" />
         <link rel="icon" href="/icons/brand/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/icons/brand/apple-touch-icon.png" />
