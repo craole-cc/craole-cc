@@ -82,6 +82,8 @@ export const SEL = {
   footerSocialLink: ".footer__social-link",
   footerPageLink: ".footer__page",
   footerAlias: ".footer__alias",
+  footerBuild: ".footer__build",
+  footerBuildRevision: ".footer__build-revision",
   footerTechRust: ".footer__tech--rust",
   footerTechLeptos: ".footer__tech--leptos",
 } as const;

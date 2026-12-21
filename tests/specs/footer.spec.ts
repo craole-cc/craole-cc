@@ -37,6 +37,19 @@ test.describe("Footer", () => {
     expect(text?.trim().length).toBeGreaterThan(0);
   });
 
+  test("build stamp names the version and the revision", async ({ homePage: page }) => {
+    const stamp = page.locator(SEL.footerBuild);
+    await expect(stamp).toBeVisible();
+    const text = (await stamp.textContent()) ?? "";
+    // ? v0.2.24 · main · 5067313
+    expect(text).toMatch(/v\d+\.\d+\.\d+/);
+    expect(text).toMatch(/[0-9a-f]{7}/);
+    await expect(page.locator(SEL.footerBuildRevision)).toHaveAttribute(
+      "href",
+      /github\.com\/craole-cc\/craole-cc\/commit\/[0-9a-f]{7}/,
+    );
+  });
+
   test("Rust and Leptos tech credit links are present", async ({ homePage: page }) => {
     await expect(page.locator(SEL.footerTechRust)).toBeVisible();
     await expect(page.locator(SEL.footerTechLeptos)).toBeVisible();
