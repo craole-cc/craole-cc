@@ -43,16 +43,16 @@ fn main() {
     ""
   };
 
-  println!("cargo:rustc-env=BUILD_BRANCH={branch}",);
-  println!("cargo:rustc-env=BUILD_REVISION={revision}",);
-  println!("cargo:rustc-env=BUILD_DIRTY={dirty}",);
+  println!("cargo:rustc-env=BUILD_BRANCH={branch}");
+  println!("cargo:rustc-env=BUILD_REVISION={revision}");
+  println!("cargo:rustc-env=BUILD_DIRTY={dirty}");
 
   // A warm target directory must not keep an old stamp: rebuild when the commit
   // changes, which is what these two files record.
   for path in ["../.git/HEAD", "../.git/logs/HEAD"] {
     if Path::new(path,).exists() {
-      println!("cargo:rerun-if-changed={path}",);
+      println!("cargo:rerun-if-changed={path}");
     }
   }
-  println!("cargo:rerun-if-changed=build.rs",);
+  println!("cargo:rerun-if-changed=build.rs");
 }
