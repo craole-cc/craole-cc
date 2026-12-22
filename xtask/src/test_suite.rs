@@ -51,6 +51,7 @@ struct Options {
   reuse_server: bool,
   pagespeed: bool,
   pagespeed_url: Option<String>,
+  pagespeed_path: Option<String>,
   kill_port: bool,
   keep_going: bool,
   passthrough: Vec<String>,
@@ -95,6 +96,16 @@ fn parse(args: &[String]) -> Result<Options, String> {
       }
       other if other.starts_with("--url=") => {
         options.pagespeed_url = Some(other.trim_start_matches("--url=").to_owned());
+      }
+      "--path" => {
+        index += 1;
+        let value = args
+          .get(index)
+          .ok_or_else(|| "--path needs a route, e.g. --path /log/hello-craole-cc".to_owned())?;
+        options.pagespeed_path = Some(value.clone());
+      }
+      other if other.starts_with("--path=") => {
+        options.pagespeed_path = Some(other.trim_start_matches("--path=").to_owned());
       }
       "--kill-port" => options.kill_port = true,
       "--keep-going" => options.keep_going = true,
@@ -160,7 +171,7 @@ fn usage() -> String {
     "  --xtask              Rust workspace tests (nextest when installed, else cargo test)",
     "  --e2e                Playwright suite against a freshly built server",
     "  --content            Content validation + seed/export checks (scripts/ci.sh --export-only)",
-    "  --pagespeed          Lighthouse mobile + desktop against the build already serving the site",
+    "  --pagespeed          Build and serve this tree, then Lighthouse it on mobile + desktop",
     "  --ci                 The whole CI gate (scripts/ci.sh)",
     "",
     "Options:",
@@ -170,7 +181,8 @@ fn usage() -> String {
     "  --no-push            Write and commit the report, but do not push it",
     "  --no-publish         Write the report only; leave git alone",
     "  --reuse-server       Test against a server already listening on the suite port",
-    "  --url <address>      What --pagespeed measures (default: the first of 3005, 3105, 3205 answering)",
+    "  --url <address>      What --pagespeed measures instead of this tree (e.g. https://craole.cc)",
+    "  --path <route>       Which route to measure (default: /), e.g. --path /log/hello-craole-cc",
     "  --kill-port          Free the suite port before the run instead of asking",
     "  --keep-going         Keep running stages after a failure (default: stop at the first)",
     "  -- <args>            Passed to Playwright, e.g. -- specs/hero.spec.ts",
@@ -488,17 +500,24 @@ fn measure_pagespeed(
   // build this working tree and serve it privately.
   let port = PAGESPEED_PORT;
   let mut spawned = None;
+  let route = options.pagespeed_path.clone().unwrap_or_else(|| "/".to_owned());
+  let route = if route.starts_with('/') { route } else { format!("/{route}") };
   let url = if let Some(url) = &options.pagespeed_url {
-    url.clone()
+    format!("{}{route}", url.trim_end_matches('/'))
   } else {
     spawned = Some(start_release(root, port)?);
-    format!("http://127.0.0.1:{port}/")
+    format!("http://127.0.0.1:{port}{route}")
   };
   let chrome = chrome_path()?;
   let dir = log_dir.join("pagespeed");
   fs::create_dir_all(&dir).map_err(|err| err.to_string())?;
 
   println!("\n==> pagespeed\n    {url}");
+  // ? The page total says what the browser fetched; this says what was built.
+  // ? Without it, a change to the bundle can only be inferred from the page.
+  if let Some(report) = bundle_report(root,) {
+    println!("    bundle: {report}");
+  }
 
   let mut scores = Vec::new();
   let mut timings = Vec::new();
@@ -562,6 +581,35 @@ fn measure_pagespeed(
 
 /// One viewport: run Lighthouse, print the headline, and return the two markdown
 /// rows plus any accessibility or SEO audit that is still short of 1.
+/// The sizes of the built bundle: what the release build actually produced,
+/// read from the site the server is serving. The page total in the report says
+/// what the browser fetched; this says what was built, which is the only way to
+/// see the effect of a change to the WASM or the JS glue.
+fn bundle_report(root : &Path,) -> Option<String> {
+  let pkg = root.join("target/site/pkg",);
+  let entries = fs::read_dir(&pkg,).ok()?.filter_map(Result::ok,).collect::<Vec<_>>();
+  let mut parts = Vec::new();
+  for extension in ["wasm", "js", "css"] {
+    let largest = entries
+      .iter()
+      .map(|entry| entry.path(),)
+      .filter(|path| path.extension().and_then(|ext| ext.to_str(),) == Some(extension,))
+      .filter_map(|path| fs::metadata(&path,).ok().map(|meta| (path, meta.len(),)))
+      .max_by_key(|(_, size,)| *size);
+    let Some((path, size,)) = largest else {
+      continue;
+    };
+    let gz = gzipped(&path,).map_or_else(|| "?".to_owned(), |bytes| format!("{}", bytes / 1024),);
+    parts.push(format!("{extension} {} KiB (gz {gz} KiB)", size / 1024));
+  }
+  if parts.is_empty() { None } else { Some(parts.join(" | ")) }
+}
+
+fn gzipped(path : &Path,) -> Option<u64> {
+  let output = Command::new("gzip",).args(["-9", "-c",]).arg(path,).output().ok()?;
+  output.status.success().then(|| output.stdout.len() as u64,)
+}
+
 fn lighthouse(
   root: &Path,
   url: &str,

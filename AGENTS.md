@@ -77,6 +77,7 @@ mc test --e2e            # browser suite only
 mc test --build          # compile and check the artifacts
 mc test --xtask          # Rust workspace tests only
 mc test --pagespeed      # build + serve the release app, then Lighthouse both viewports
+mc test --pagespeed --path /log/hello-craole-cc  # measure one route, not the root
 cargo xtask test --help  # the same stages, plus --content, --ci, --pagespeed, --browser, --keep-going
 ```
 
