@@ -162,7 +162,6 @@ pub fn Hero() -> impl IntoView {
             // poster carries its image in the markup so it paints with the page,
             // and a background never becomes an LCP candidate - the <img> that
             // used to sit here was itself the element being timed.
-            let src : &'static str = *src;
             let style = if index == 0 {
               format!("background-image:url('{}')", at_width(src, SLIDE_WIDTHS[0],))
             } else {
