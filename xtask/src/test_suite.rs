@@ -607,7 +607,7 @@ fn bundle_report(root : &Path,) -> Option<String> {
 
 fn gzipped(path : &Path,) -> Option<u64> {
   let output = Command::new("gzip",).args(["-9", "-c",]).arg(path,).output().ok()?;
-  output.status.success().then(|| output.stdout.len() as u64,)
+  output.status.success().then_some(output.stdout.len() as u64,)
 }
 
 fn lighthouse(
