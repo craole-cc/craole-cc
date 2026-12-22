@@ -111,6 +111,10 @@ site-root = "target/site"
 style-file = "style/main.scss"
 tailwind-input-file = "style/tailwind.css"
 
+# Minify the hydration JS glue with SWC. Off by default, and unlike the WASM it
+# gets no optimisation at all otherwise.
+js-minify = true
+
 assets-dir = "assets"
 site-addr = "127.0.0.1:3005"
 reload-port = 3006
