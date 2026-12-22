@@ -39,10 +39,11 @@ fn AudioPlayer(slug : String,) -> impl IntoView {
   }
 }
 
-/// A post whose body is already sanitised HTML. Rendering needs a Markdown
-/// parser and an HTML sanitiser - with `ammonia` that drags in html5ever - and
-/// running it in the browser shipped both, which is more code than the article
-/// it renders.
+/// A post whose body is already sanitised HTML.
+///
+/// Rendering needs a Markdown parser and an HTML sanitiser - with `ammonia` that
+/// drags in html5ever - and running it in the browser shipped both, which is
+/// more code than the article it renders.
 #[derive(Debug, Clone, Serialize, Deserialize,)]
 pub struct RenderedPost {
   pub post :         Post,
