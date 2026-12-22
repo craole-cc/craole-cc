@@ -65,6 +65,27 @@ fn arm_slide(index : usize) {
   let _ = element.set_attribute("style", &format!("{style}background-image:url('{url}');"),);
 }
 
+/// Show one slide and hide the rest. A transition, not an animation: an
+/// animation that never ends keeps the compositor painting for the life of the
+/// page.
+#[cfg(feature = "hydrate")]
+fn set_active(index : usize) {
+  let Some(document,) = window().and_then(|w| w.document(),) else {
+    return;
+  };
+  for slide in 0 .. SLIDES.len() {
+    let Some(element,) = document.get_element_by_id(&format!("hero-slide-{slide}"),) else {
+      continue;
+    };
+    let classes = element.class_list();
+    if slide == index {
+      let _ = classes.add_1("hero__slide--active",);
+    } else {
+      let _ = classes.remove_1("hero__slide--active",);
+    }
+  }
+}
+
 /// The narrowest source that still covers this viewport. A background cannot
 /// carry a `srcset`, so the width is chosen here instead.
 #[cfg(feature = "hydrate")]
@@ -79,14 +100,6 @@ fn viewport_width() -> u16 {
     }
   }
   SLIDE_WIDTHS.last().copied().unwrap_or(1920,)
-}
-
-fn slide_srcset(src : &str) -> String {
-  SLIDE_WIDTHS
-    .iter()
-    .map(|width| format!("{} {width}w", at_width(src, *width)))
-    .collect::<Vec<_>>()
-    .join(", ")
 }
 
 #[component]
@@ -117,6 +130,10 @@ pub fn Hero() -> impl IntoView {
     if SLIDES.len() > 1 {
       arm_slide(1,);
     }
+    // The poster ships at a phone-sized width; give a wide screen its own.
+    if viewport_width() > SLIDE_WIDTHS[0] {
+      arm_slide(0,);
+    }
 
     let slide_index = Rc::new(Cell::new(1_usize,),);
     set_interval(
@@ -125,6 +142,7 @@ pub fn Hero() -> impl IntoView {
         slide_index.set(i + 1,);
         // Arm the slide that follows the one now on screen.
         arm_slide((i + 1) % SLIDES.len(),);
+        set_active(i,);
 
         let sample = at_width(SLIDES[i], HUE_SAMPLE_WIDTH,);
         extract_hue_from_url(&sample, move |hue| set_hue.set(hue,),);
@@ -138,37 +156,25 @@ pub fn Hero() -> impl IntoView {
       <figure class="hero__backdrop" aria-hidden="true">
         {SLIDES
           .iter()
-          .zip((0u32..).map(|i| f64::from(i,) * SLIDE_SECS))
           .enumerate()
-          .map(|(index, (src, delay))| {
-            // Only the first slide is an <img>. Every later slide is a painted
-            // background: a decorative crossfade must not hand the browser a
-            // fresh LCP candidate every five seconds.
-            if index == 0 {
-              let src : &'static str = src;
-              view! {
-                <img
-                  id="hero-slide-0"
-                  class="hero__slide"
-                  alt=""
-                  decoding="async"
-                  fetchpriority="high"
-                  sizes="100vw"
-                  style=format!("animation-delay:{delay}s")
-                  src=src
-                  srcset=slide_srcset(src,)
-                />
-              }
-              .into_any()
+          .map(|(index, src)| {
+            // Every slide is a painted background, the poster included. The
+            // poster carries its image in the markup so it paints with the page,
+            // and a background never becomes an LCP candidate - the <img> that
+            // used to sit here was itself the element being timed.
+            let src : &'static str = *src;
+            let style = if index == 0 {
+              format!("background-image:url('{}')", at_width(src, SLIDE_WIDTHS[0],))
             } else {
-              view! {
-                <div
-                  id=format!("hero-slide-{index}")
-                  class="hero__slide hero__slide--bg"
-                  style=format!("animation-delay:{delay}s")
-                ></div>
-              }
-              .into_any()
+              String::new()
+            };
+            let class = if index == 0 {
+              "hero__slide hero__slide--bg hero__slide--active"
+            } else {
+              "hero__slide hero__slide--bg"
+            };
+            view! {
+              <div id=format!("hero-slide-{index}") class=class style=style></div>
             }
           })
           .collect_view()}

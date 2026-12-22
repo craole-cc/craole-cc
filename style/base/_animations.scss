@@ -74,24 +74,6 @@
 
 // -- Hero-specific ─────────────────────────────────────────────────────────────
 
-@keyframes hero-fade {
-  0% {
-    opacity: 0;
-  }
-  2% {
-    opacity: 1;
-  }
-  6% {
-    opacity: 1;
-  }
-  8.667% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 @keyframes hero-bottom-fade {
   from {
     opacity: 0;

@@ -1,8 +1,13 @@
 @use "../../../index" as *;
 
 /*
-  Hero component. Crossfade is driven by inline opacity.
-  Keyframes hero-fade and ken-burns live in base/_animations.scss.
+  Hero component. The crossfade is a transition on the active slide, switched by
+  the carousel timer.
+
+  It used to be `animation: hero-fade 75s linear infinite` over fifteen
+  full-viewport layers. A perpetual animation never stops painting, which keeps
+  the compositor busy for the entire life of the page. Keyframes ken-burns live
+  in base/_animations.scss.
 */
 
 .hero {
@@ -22,8 +27,13 @@
     object-fit: cover;
     object-position: center;
     opacity: 0;
-    animation: hero-fade 75s linear infinite;
-    // will-change: opacity;
+    transition: opacity 1.5s linear;
+  }
+
+  // The slide the timer is showing. One element at a time, so the compositor
+  // animates for 1.5s per change and then idles.
+  &__slide--active {
+    opacity: 1;
   }
 
   // Slides after the first are painted backgrounds, not <img> elements.
