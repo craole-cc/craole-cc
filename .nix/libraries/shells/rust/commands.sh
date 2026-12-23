@@ -16,7 +16,7 @@ Commands:
   info         Show codebase stats and repository summary
   lint         Run treefmt, cargo fmt check, and clippy
   run          Run cargo run
-  serve        Start the site with cargo leptos watch (ports from Cargo.toml)
+  serve        Check the port, then start the dev server (cargo xtask serve)
   web          Alias for serve
   test         Delegate to `cargo xtask test` when the workspace has an xtask crate
                (--build/--xtask/--e2e/--content/--ci/--pagespeed, report written to
@@ -76,18 +76,11 @@ run)
   exec cargo run "$@"
   ;;
 serve|web)
-  # Finding out the port is taken used to cost a full debug build, then a
-  # backtrace. Check first and name what holds it. Nothing is killed here:
-  # deciding that is the operator's call.
-  port="${PORT:-$(sed -n 's/.*site-addr *= *"[^"]*:\([0-9]\{1,\}\)".*/\1/p' Cargo.toml | head -n 1)}"
-  port="${port:-3005}"
-  if command -v ss >/dev/null 2>&1 && [ -n "$(ss -H -ltn "sport = :${port}" 2>/dev/null)" ]; then
-    printf 'mc serve: port %s is already in use\n' "$port" >&2
-    ss -H -ltnp "sport = :${port}" 2>/dev/null >&2 || true
-    printf 'mc serve: stop that process, or set site-addr in Cargo.toml to a free port\n' >&2
-    exit 1
-  fi
-  exec cargo leptos watch "$@"
+  # Delegated on purpose: this file is baked into a Nix store path when the
+  # devshell is built, so logic here stays stale until the shell is rebuilt.
+  # `cargo xtask serve` is compiled from the checkout on every run - it checks
+  # the port before building for it, and starts `cargo leptos watch`.
+  exec cargo xtask serve "$@"
   ;;
 test)
   # A workspace with an xtask crate owns its own test matrix and report file.

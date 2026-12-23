@@ -4,6 +4,7 @@
 //! Commands:
 //! - `test` — run the project's test stages (build, Rust tests, Playwright) and
 //!   write a shareable report to `.ai/test-reports/latest.md`.
+//! - `serve` — start `cargo leptos watch`, after checking the port is free.
 //! - `roadmap-issues` — create the roadmap parent issues and sub-issues from
 //!   `documentation/roadmap/*.md`, attach each sub-issue to its parent, and
 //!   refresh the index table in `documentation/ROADMAP.md`.
@@ -22,6 +23,7 @@ use std::{
   process::{Command, ExitCode},
 };
 
+mod serve;
 mod test_suite;
 
 const MANIFEST_DIR: &str = "documentation/roadmap";
@@ -52,6 +54,7 @@ fn run() -> Result<ExitCode, String> {
 
   match command.as_str() {
     "test" => test_suite::run(&rest),
+    "serve" => serve::run(&rest,),
     "roadmap-issues" => roadmap_issues(&rest),
     "-h" | "--help" | "help" => {
       println!("{}", usage());
