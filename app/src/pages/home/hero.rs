@@ -1,17 +1,11 @@
 use {
   crate::prelude::*,
   std::{
-    cell::{
-      Cell,
-      RefCell,
-    },
+    cell::Cell,
     rc::Rc,
     time::Duration,
   },
 };
-
-#[cfg(feature = "hydrate")]
-use web_sys::HtmlImageElement;
 
 const SLIDES : &[&str] = &[
   // Bridges
@@ -45,45 +39,16 @@ const SLIDE_WIDTHS : &[u16] = &[640, 828, 1080, 1440, 1920];
 /// instead of re-downloading the full-size photo (which cost 1.6 MB a slide).
 const HUE_SAMPLE_WIDTH : u16 = 128;
 
-/// How many slides past the visible one are fetched ahead. Arming one slide five
-/// seconds before it is needed is a black hero on a slow connection; three is
-/// fifteen seconds of slack.
-#[cfg(feature = "hydrate")]
-const SLIDE_LOOKAHEAD : usize = 3;
-
-/// Per-slide load state. `SLIDE_READY` means the bytes are here and the
-/// background is applied — the only state the carousel will fade to.
-#[cfg(feature = "hydrate")]
-const SLIDE_IDLE : u8 = 0;
-#[cfg(feature = "hydrate")]
-const SLIDE_REQUESTED : u8 = 1;
-#[cfg(feature = "hydrate")]
-const SLIDE_READY : u8 = 2;
-#[cfg(feature = "hydrate")]
-const SLIDE_FAILED : u8 = 3;
-
 /// The same Unsplash photo at another width.
 fn at_width(src : &str, width : u16) -> String {
   src.replace("w=1920", &format!("w={width}"),)
 }
 
-/// Fetch a slide and paint it once its bytes have arrived.
-///
-/// The background is written with `set_attribute` and never by appending to the
-/// existing style: the poster's markup carries `background-image` without a
-/// trailing `;`, so appending produced
-/// `background-image:url('a')background-image:url('b')` — one invalid
-/// declaration, which the CSS parser discards whole. The slide stayed
-/// `opacity: 1` with nothing behind it, and the hero's own `#0d1117` showed
-/// through as a black section.
-///
-/// The swap also waits for the load, so replacing the phone-sized poster on a
-/// wide screen never blanks the hero while the larger rendition arrives.
+/// Give a slide its URL. Called from the carousel timer once the page is
+/// running — deliberately *not* through a reactive attribute: a per-image
+/// closure subscribing to a signal stopped the rest of the page hydrating.
 #[cfg(feature = "hydrate")]
-fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
-  if slide_state(states, index,) != SLIDE_IDLE {
-    return;
-  }
+fn arm_slide(index : usize) {
   let Some(document,) = window().and_then(|w| w.document(),) else {
     return;
   };
@@ -94,43 +59,10 @@ fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
   let Some(src,) = SLIDES.get(index,) else {
     return;
   };
-  let Ok(image,) = HtmlImageElement::new() else {
-    return;
-  };
-
-  if let Some(state,) = states.borrow_mut().get_mut(index,) {
-    *state = SLIDE_REQUESTED;
-  }
 
   let url = at_width(src, viewport_width(),);
-  let painted = url.clone();
-  let ready_states = Rc::clone(states,);
-  let ready = Closure::once(move || {
-    let _ = element.set_attribute("style", &format!("background-image:url('{painted}');"),);
-    if let Some(state,) = ready_states.borrow_mut().get_mut(index,) {
-      *state = SLIDE_READY;
-    }
-  },);
-
-  let failed_states = Rc::clone(states,);
-  let failed = Closure::once(move || {
-    if let Some(state,) = failed_states.borrow_mut().get_mut(index,) {
-      *state = SLIDE_FAILED;
-    }
-  },);
-
-  image.set_onload(Some(ready.as_ref().unchecked_ref::<js_sys::Function>(),),);
-  image.set_onerror(Some(failed.as_ref().unchecked_ref::<js_sys::Function>(),),);
-  // The callbacks live as long as the image load, which is the page's lifetime.
-  ready.forget();
-  failed.forget();
-  image.set_src(&url,);
-}
-
-/// Copied out of the `RefCell` so a caller never holds a borrow while arming.
-#[cfg(feature = "hydrate")]
-fn slide_state(states : &Rc<RefCell<Vec<u8>>>, index : usize,) -> u8 {
-  states.borrow().get(index,).copied().unwrap_or(SLIDE_FAILED,)
+  let style = element.get_attribute("style",).unwrap_or_default();
+  let _ = element.set_attribute("style", &format!("{style}background-image:url('{url}');"),);
 }
 
 /// Show one slide and hide the rest. A transition, not an animation: an
@@ -170,70 +102,6 @@ fn viewport_width() -> u16 {
   SLIDE_WIDTHS.last().copied().unwrap_or(1920,)
 }
 
-/// Paint the first slides, then start the crossfade timer.
-///
-/// Split out of `Hero` to keep the component readable; the ordering here is the
-/// part that matters — arm before you fade, and fade only to what has arrived.
-#[cfg(feature = "hydrate")]
-fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
-  let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
-  extract_hue_from_url(&first, set_hue,);
-
-  // The poster is painted from the markup, so it starts ready.
-  let states = Rc::new(RefCell::new(vec![SLIDE_IDLE; SLIDES.len()]),);
-  if let Some(first,) = states.borrow_mut().first_mut() {
-    *first = SLIDE_READY;
-  }
-  let current = Rc::new(Cell::new(0_usize,),);
-
-  for step in 1 ..= SLIDE_LOOKAHEAD {
-    arm_slide(step % SLIDES.len(), &states,);
-  }
-  // The poster ships at a phone-sized width; a wide screen gets its own, and
-  // the swap lands only once the larger rendition is decoded.
-  if viewport_width() > SLIDE_WIDTHS[0] {
-    if let Some(first,) = states.borrow_mut().first_mut() {
-      *first = SLIDE_IDLE;
-    }
-    arm_slide(0, &states,);
-  }
-
-  set_interval(
-    move || {
-      // Fade only to a slide whose bytes have arrived. A slide still in flight
-      // is the black hero this carousel used to show; a slide that failed is
-      // skipped rather than waited for.
-      let mut next = (current.get() + 1) % SLIDES.len();
-      let mut checked = 0_usize;
-      loop {
-        match slide_state(&states, next,) {
-          SLIDE_READY => break,
-          SLIDE_FAILED => {
-            next = (next + 1) % SLIDES.len();
-            checked += 1;
-            if checked >= SLIDES.len() {
-              return;
-            }
-          }
-          // Idle or still loading: stay on the current slide and try again.
-          _ => return,
-        }
-      }
-
-      current.set(next,);
-      set_active(next,);
-      // Arm the slides that follow, so the next fade has seconds to spare.
-      for step in 1 ..= SLIDE_LOOKAHEAD {
-        arm_slide((next + step) % SLIDES.len(), &states,);
-      }
-
-      let sample = at_width(SLIDES[next], HUE_SAMPLE_WIDTH,);
-      extract_hue_from_url(&sample, set_hue,);
-    },
-    Duration::from_secs_f64(SLIDE_SECS,),
-  );
-}
-
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -254,7 +122,33 @@ pub fn Hero() -> impl IntoView {
       handler.forget();
     },);
 
-    start_carousel(set_hue,);
+    let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
+    extract_hue_from_url(&first, move |hue| set_hue.set(hue,),);
+
+    // Slide 0 paints the hero; slide 1 is the first crossfade, five seconds
+    // away, so fetch it as soon as the page is running.
+    if SLIDES.len() > 1 {
+      arm_slide(1,);
+    }
+    // The poster ships at a phone-sized width; give a wide screen its own.
+    if viewport_width() > SLIDE_WIDTHS[0] {
+      arm_slide(0,);
+    }
+
+    let slide_index = Rc::new(Cell::new(1_usize,),);
+    set_interval(
+      move || {
+        let i = slide_index.get() % SLIDES.len();
+        slide_index.set(i + 1,);
+        // Arm the slide that follows the one now on screen.
+        arm_slide((i + 1) % SLIDES.len(),);
+        set_active(i,);
+
+        let sample = at_width(SLIDES[i], HUE_SAMPLE_WIDTH,);
+        extract_hue_from_url(&sample, move |hue| set_hue.set(hue,),);
+      },
+      Duration::from_secs_f64(SLIDE_SECS,),
+    );
   }
 
   view! {
