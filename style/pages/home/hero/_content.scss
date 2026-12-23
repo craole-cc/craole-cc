@@ -20,6 +20,15 @@
       animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    // The headline is the largest paint on this page, and `rise` starts at
+    // `opacity: 0`. Anything that re-renders the node - hydration does - starts
+    // the animation again and hides the headline until it finishes, which is
+    // why LCP equalled TTI here and nowhere else on the site. The subhead and
+    // the scroll hint keep their entrance.
+    > .hero__headline {
+      animation: none;
+    }
+
     @for $i from 1 through 5 {
       > *:nth-child(#{$i}) {
         animation-delay: #{0.05 + $i * 0.1}s;

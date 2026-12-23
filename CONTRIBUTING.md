@@ -335,6 +335,7 @@ mc test                  # build + Rust tests + Playwright (chromium)
 mc test --e2e            # browser suite only
 mc test --build          # compile and check the build artifacts
 mc test --pagespeed      # build + serve the release app, then Lighthouse both viewports
+mc test --pagespeed --path /log/hello-craole-cc  # measure one route, not the root
 cargo xtask test --help  # every stage and option
 ```
 

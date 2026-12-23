@@ -2,11 +2,13 @@ use super::_prelude::*;
 
 const WORDS_PER_MINUTE : usize = 200;
 
+#[cfg_attr(not(feature = "ssr"), allow(dead_code,))]
 fn estimated_read_time(body : &str,) -> usize {
   let words = body.split_whitespace().count();
   words.div_ceil(WORDS_PER_MINUTE,).max(1,)
 }
 
+#[cfg_attr(not(feature = "ssr"), allow(dead_code,))]
 fn article_body(body : &str,) -> String {
   let lines = body.lines().collect::<Vec<_,>>();
   let Some(first_index,) = lines.iter().position(|line| !line.trim().is_empty(),) else {
@@ -37,6 +39,31 @@ fn AudioPlayer(slug : String,) -> impl IntoView {
   }
 }
 
+/// A post whose body is already sanitised HTML.
+///
+/// Rendering needs a Markdown parser and an HTML sanitiser - with `ammonia` that
+/// drags in html5ever - and running it in the browser shipped both, which is
+/// more code than the article it renders.
+#[derive(Debug, Clone, Serialize, Deserialize,)]
+pub struct RenderedPost {
+  pub post :         Post,
+  pub body_html :    String,
+  pub read_minutes : usize,
+}
+
+#[server(GetRenderedPost)]
+pub async fn get_rendered_post(slug : String,) -> Result<Option<RenderedPost,>, ServerFnError,> {
+  let Some(post,) = get_post_by_slug(slug,).await? else {
+    return Ok(None,);
+  };
+  let body = article_body(&post.body,);
+  Ok(Some(RenderedPost {
+    read_minutes : estimated_read_time(&body,),
+    body_html : render_markdown(&body,),
+    post,
+  },),)
+}
+
 #[component]
 pub fn Post() -> impl IntoView {
   let params = use_params_map();
@@ -44,9 +71,9 @@ pub fn Post() -> impl IntoView {
 
   let post = Resource::new(slug, |slug| async move {
     if slug.is_empty() {
-      return Ok::<Option<Post,>, ServerFnError,>(None,);
+      return Ok::<Option<RenderedPost,>, ServerFnError,>(None,);
     }
-    get_post_by_slug(slug,).await
+    get_rendered_post(slug,).await
   },);
 
   view! {
@@ -60,7 +87,7 @@ pub fn Post() -> impl IntoView {
         {move || {
           post.get().map(|res| match res {
             Ok(Some(p)) => {
-              let body = article_body(&p.body,);
+              let RenderedPost { post : p, body_html, read_minutes, } = p;
               view! {
                 <article class="post">
                   {p.cover_url.map(|url| view! {
@@ -71,12 +98,12 @@ pub fn Post() -> impl IntoView {
                   <header class="post__header">
                     <p class="post__meta">
                       {p.kind.clone()} " • " {p.published_at.unwrap_or_else(|| p.created_at.clone())}
-                      " • " {estimated_read_time(&body)} " min read"
+                      " • " {read_minutes} " min read"
                     </p>
                     <h1 class="post__title">{p.title}</h1>
                     <AudioPlayer slug=p.slug.clone() />
                   </header>
-                  <div class="post__body markdown" inner_html=render_markdown(&body) />
+                  <div class="post__body markdown" inner_html=body_html />
                   <footer class="post__footer">
                     <BackLink href="/log" label="Back to Log" />
                   </footer>

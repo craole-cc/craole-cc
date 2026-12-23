@@ -1,29 +1,29 @@
 # Test report
 
-- **Run:** 20261221T154804Z
+- **Run:** 20261223T014834Z
 - **Branch:** arena/d9a2f2a5-craole-cc
-- **Commit:** 7a32775
+- **Commit:** f2b71cd
 - **Working tree:** clean
-- **Command:** `cargo xtask test --pagespeed --url https://craole.cc`
+- **Command:** `cargo xtask test --pagespeed`
 - **Result:** **PASS**
 
 | Stage | Command | Result | Time | Log |
 | --- | --- | --- | --- | --- |
-| pagespeed | `lighthouse https://craole.cc` | pass | 24s | — |
+| pagespeed | `lighthouse http://127.0.0.1:3215/` | pass | 249s | — |
 
 ## PageSpeed
 
-Measured against `https://craole.cc`.
+Measured against `http://127.0.0.1:3215/`.
 
 | Viewport | Perf | A11y | SEO |
 | --- | --- | --- | --- |
-| mobile | 46 | 96 | 100 |
-| desktop | 84 | 96 | 100 |
+| mobile | 71 | 96 | 100 |
+| desktop | 100 | 96 | 100 |
 
 | Viewport | LCP | CLS | TBT | Weight | Req |
 | --- | --- | --- | --- | --- | --- |
-| mobile | 10.2 s | 0 | 2,230 ms | Total size was 1,785 KiB | 19 |
-| desktop | 2.8 s | 0 | 30 ms | Total size was 4,394 KiB | 23 |
+| mobile | 0.9 s | 0 | 2,980 ms | Total size was 1,318 KiB | 20 |
+| desktop | 0.2 s | 0 | 30 ms | Total size was 4,330 KiB | 25 |
 
 Audits still failing:
 - color-contrast: Background and foreground colors do not have a sufficient contrast ratio. [div.footer__copyright > small.footer__meta > p > a.footer__tech] [div.footer__copyright > small.footer__meta > p > a.footer__tech]
