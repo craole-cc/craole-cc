@@ -177,7 +177,7 @@ fn viewport_width() -> u16 {
 #[cfg(feature = "hydrate")]
 fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
   let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
-  extract_hue_from_url(&first, move |hue| set_hue(hue,),);
+  extract_hue_from_url(&first, set_hue,);
 
   // The poster is painted from the markup, so it starts ready.
   let states = Rc::new(RefCell::new(vec![SLIDE_IDLE; SLIDES.len()]),);
@@ -228,7 +228,7 @@ fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
       }
 
       let sample = at_width(SLIDES[next], HUE_SAMPLE_WIDTH,);
-      extract_hue_from_url(&sample, move |hue| set_hue(hue,),);
+      extract_hue_from_url(&sample, set_hue,);
     },
     Duration::from_secs_f64(SLIDE_SECS,),
   );
