@@ -1,5 +1,11 @@
 import { expect, SEL, test } from "../fixtures/base";
 
+/** 1×1 transparent PNG: enough for a load event, small enough to inline. */
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 test.describe("Hero section", () => {
   test("hero section is present", async ({ homePage: page }) => {
     await expect(page.locator(SEL.hero)).toBeVisible();
@@ -22,15 +28,34 @@ test.describe("Hero section", () => {
     expect(await hint.getAttribute("href")).toBe("#disciplines");
   });
 
-  test("the poster keeps a background after hydration re-arms it", async ({
-    desktopPage: page,
+  test("the poster keeps a single background after hydration re-arms it", async ({
+    page,
   }) => {
+    // Stubbed, so neither the assertion nor the wait depends on Unsplash: the
+    // wide-screen rendition swaps in on `onload`, and a 200 from a route is a
+    // load that always happens.
+    await page.route("https://images.unsplash.com/**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "image/png",
+        headers: { "access-control-allow-origin": "*" },
+        body: PIXEL,
+      }),
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
     const poster = page.locator(".hero__slide").first();
     await expect(poster).toHaveCSS("opacity", "1");
+    // 1280 CSS px picks the 1440 rendition. Waiting on the attribute, not the
+    // network, is what makes the race explicit: the arming has happened.
+    await expect(poster).toHaveAttribute("style", /w=1440/, { timeout: 8000 });
+
     const background = await poster.evaluate((el) => getComputedStyle(el).backgroundImage);
-    // One url, not none: appending a second declaration without a leading `;`
-    // made the whole `background-image` invalid, and the CSS parser dropped it.
-    // That is the black hero, so the count is the assertion, not just presence.
+    // Exactly one url. Appending a second declaration without a leading `;`
+    // made the value unparseable, and the CSS parser dropped it whole — the
+    // black hero. `none` here is that bug.
     expect(background).toContain("url(");
     expect(background.match(/url\(/g)?.length ?? 0).toBe(1);
   });
