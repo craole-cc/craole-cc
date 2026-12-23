@@ -74,36 +74,47 @@ pub fn run(rest : &[String],) -> Result<ExitCode, String> {
   let port = resolve_port();
   let args = passthrough(rest,);
 
-  if !test_suite::port_in_use(port,) {
-    return watch(&args,);
-  }
+  // `cargo leptos watch` binds the site and its reload websocket, so a free
+  // site port with a taken reload port still fails - after the build.
+  let ports = [port, port.saturating_add(1,)];
+  let busy : Vec<u16> = ports.iter().copied().filter(|each| test_suite::port_in_use(*each,),).collect();
 
-  match test_suite::ask_busy_port(kill_asked(rest,), port,)? {
+  let Some(site_busy) = busy.first().copied() else {
+    return watch(&args,);
+  };
+
+  match test_suite::ask_busy_port(kill_asked(rest,), site_busy,)? {
     PortChoice::Kill => {
-      test_suite::kill_listener(port,)?;
+      for each in &busy {
+        test_suite::kill_listener(*each,)?;
+      }
       // kill_listener waits, but a socket in TIME_WAIT or a supervisor that
-      // restarts its child can still hold it.
+      // restarts its child can still hold one.
       let deadline = Instant::now() + Duration::from_secs(5,);
-      while test_suite::port_in_use(port,) && Instant::now() < deadline {
+      while ports.iter().any(|each| test_suite::port_in_use(*each,),) && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(100,),);
       }
-      if test_suite::port_in_use(port,) {
+      if let Some(still) = ports.iter().find(|each| test_suite::port_in_use(**each,),) {
         return Err(format!(
-          "serve: port {port} is still held after killing its listener\n{}",
-          test_suite::describe_listeners(port,),
+          "serve: port {still} is still held after killing its listener\n{}",
+          test_suite::describe_listeners(*still,),
         ),);
       }
       watch(&args,)
     }
-    PortChoice::Reuse => {
-      println!("serve: reusing the server already on port {port} — a fresh build needs [k]ill or --kill-port",);
+    PortChoice::Reuse if busy.contains(&port,) => {
+      println!(
+        "serve: reusing the server already on port {port} — a fresh build needs [k]ill or --kill-port",
+      );
       Ok(ExitCode::SUCCESS,)
     }
-    PortChoice::Stop => {
-      let held = test_suite::describe_listeners(port,);
-      let mut message = format!("serve: port {port} is already in use",);
-      if !held.is_empty() {
-        message.push_str(&format!("\n{held}",),);
+    _ => {
+      let mut message = format!("serve: port {} is already in use", join_ports(&busy,),);
+      for each in &busy {
+        let held = test_suite::describe_listeners(*each,);
+        if !held.is_empty() {
+          message.push_str(&format!("\n{held}",),);
+        }
       }
       message.push_str(
         "\nserve: re-run with --kill-port to free it, or set `site-addr` in Cargo.toml to a free port",
@@ -111,4 +122,8 @@ pub fn run(rest : &[String],) -> Result<ExitCode, String> {
       Err(message,)
     }
   }
+}
+
+fn join_ports(ports : &[u16],) -> String {
+  ports.iter().map(u16::to_string).collect::<Vec<_>>().join(" and ",)
 }
