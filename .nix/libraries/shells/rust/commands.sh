@@ -16,7 +16,7 @@ Commands:
   info         Show codebase stats and repository summary
   lint         Run treefmt, cargo fmt check, and clippy
   run          Run cargo run
-  serve        Start the site with cargo leptos watch (ports from Cargo.toml)
+  serve        Start the dev server; a taken port prompts (--kill-port frees it)
   web          Alias for serve
   test         Delegate to `cargo xtask test` when the workspace has an xtask crate
                (--build/--xtask/--e2e/--content/--ci/--pagespeed, report written to
@@ -76,7 +76,11 @@ run)
   exec cargo run "$@"
   ;;
 serve|web)
-  exec cargo leptos watch "$@"
+  # Delegated on purpose: this file is baked into a Nix store path when the
+  # devshell is built, so logic here stays stale until the shell is rebuilt.
+  # `cargo xtask serve` is compiled from the checkout on every run - it checks
+  # the port before building for it, and starts `cargo leptos watch`.
+  exec cargo xtask serve "$@"
   ;;
 test)
   # A workspace with an xtask crate owns its own test matrix and report file.

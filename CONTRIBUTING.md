@@ -358,6 +358,13 @@ port the suite owns, and `E2E_SERVER_CMD` (default `cargo leptos watch`) is how 
 CI sets `3105` and `cargo leptos serve` so it never contends with a developer's watcher — the runner
 account cannot kill a dev server owned by the desktop user, and should not have to.
 
+`mc serve` answers the same question the same way, and for the same reason: a debug build takes
+minutes, so a port already taken should cost a prompt, not a build. It is `cargo xtask serve` — the
+port is checked before `cargo leptos watch` starts, and `--kill-port` (or `--restart`) frees it. The
+logic lives in Rust rather than `commands.sh` because that script is baked into a Nix store path when
+the devshell is built; a fixed shell script would stay stale until the shell was rebuilt and
+re-entered, while `xtask` compiles from the checkout on every run.
+
 Playwright runs chromium only;
 firefox and webkit need native libraries that this flake does not ship, so `--browser firefox,webkit`
 opts in and `playwright install --with-deps` is never used here (it calls `apt`).
