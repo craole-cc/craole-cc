@@ -163,8 +163,10 @@ async fn main() -> anyhow::Result<(),> {
   .layer(tower_http::compression::CompressionLayer::new(),)
   .with_state::<()>(app_state,);
 
-  log!("Listening on http://{}", addr);
+  // ? Bind first, then say so: logging before the bind made this line a lie in
+  // ? the one case that matters - a port already in use.
   let listener = TcpListener::bind(&addr,).await?;
+  log!("Listening on http://{}", addr);
   serve(listener, app,).await?;
 
   Ok((),)
