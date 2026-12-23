@@ -37,9 +37,9 @@
   }
 
   // ? Inherits the meta colour rather than taking its own, so the stamp cannot
-  // ? drift below the contrast of the line it sits in.
+  // ? drift below the contrast of the line it sits in. It reads as the tail of
+  // ? "Built with …" rather than a row of its own.
   &__build {
-    margin-top: spacing(1);
     font-family: var(--font-mono);
     font-size: fontsize(xs);
     letter-spacing: 0.04em;

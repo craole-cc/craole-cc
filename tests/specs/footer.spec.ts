@@ -44,6 +44,8 @@ test.describe("Footer", () => {
     // ? v0.2.24 · main · 5067313
     expect(text).toMatch(/v\d+\.\d+\.\d+/);
     expect(text).toMatch(/[0-9a-f]{7}/);
+    // ? It belongs to the credit line, not a row of its own.
+    await expect(stamp.locator("xpath=ancestor::p[1]")).toContainText(/Built with/);
     await expect(page.locator(SEL.footerBuildRevision)).toHaveAttribute(
       "href",
       /github\.com\/craole-cc\/craole-cc\/commit\/[0-9a-f]{7}/,

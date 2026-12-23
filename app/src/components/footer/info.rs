@@ -48,12 +48,12 @@ pub fn Copyright() -> impl IntoView {
           >
             "Leptos"
           </a>
+          <span class="footer__build">
+            " · v"{VERSION}" · "{BRANCH}" · "
+            {revision_link()}
+          </span>
         </p>
         <p>"© "{COPYRIGHT_YEAR}" — All rights reserved"</p>
-        <p class="footer__build">
-          <span>"v"{VERSION}" · "{BRANCH}" · "</span>
-          {revision_link()}
-        </p>
       </small>
     </div>
   }
