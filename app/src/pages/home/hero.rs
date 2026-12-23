@@ -217,13 +217,13 @@ pub fn Hero() -> impl IntoView {
         // Fade only to a slide whose bytes have arrived. A slide still in flight
         // is the black hero this carousel used to show; a slide that failed is
         // skipped rather than waited for.
-        let mut next = (current.get() + 1,) % SLIDES.len();
+        let mut next = (current.get() + 1) % SLIDES.len();
         let mut checked = 0_usize;
         loop {
           match slide_state(&states, next,) {
             SLIDE_READY => break,
             SLIDE_FAILED => {
-              next = (next + 1,) % SLIDES.len();
+              next = (next + 1) % SLIDES.len();
               checked += 1;
               if checked >= SLIDES.len() {
                 return;
@@ -238,7 +238,7 @@ pub fn Hero() -> impl IntoView {
         set_active(next,);
         // Arm the slides that follow, so the next fade has seconds to spare.
         for step in 1 ..= SLIDE_LOOKAHEAD {
-          arm_slide((next + step,) % SLIDES.len(), &states,);
+          arm_slide((next + step) % SLIDES.len(), &states,);
         }
 
         let sample = at_width(SLIDES[next], HUE_SAMPLE_WIDTH,);
