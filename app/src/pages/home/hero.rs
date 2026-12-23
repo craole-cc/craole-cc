@@ -170,6 +170,70 @@ fn viewport_width() -> u16 {
   SLIDE_WIDTHS.last().copied().unwrap_or(1920,)
 }
 
+/// Paint the first slides, then start the crossfade timer.
+///
+/// Split out of `Hero` to keep the component readable; the ordering here is the
+/// part that matters — arm before you fade, and fade only to what has arrived.
+#[cfg(feature = "hydrate")]
+fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
+  let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
+  extract_hue_from_url(&first, move |hue| set_hue(hue,),);
+
+  // The poster is painted from the markup, so it starts ready.
+  let states = Rc::new(RefCell::new(vec![SLIDE_IDLE; SLIDES.len()]),);
+  if let Some(first,) = states.borrow_mut().first_mut() {
+    *first = SLIDE_READY;
+  }
+  let current = Rc::new(Cell::new(0_usize,),);
+
+  for step in 1 ..= SLIDE_LOOKAHEAD {
+    arm_slide(step % SLIDES.len(), &states,);
+  }
+  // The poster ships at a phone-sized width; a wide screen gets its own, and
+  // the swap lands only once the larger rendition is decoded.
+  if viewport_width() > SLIDE_WIDTHS[0] {
+    if let Some(first,) = states.borrow_mut().first_mut() {
+      *first = SLIDE_IDLE;
+    }
+    arm_slide(0, &states,);
+  }
+
+  set_interval(
+    move || {
+      // Fade only to a slide whose bytes have arrived. A slide still in flight
+      // is the black hero this carousel used to show; a slide that failed is
+      // skipped rather than waited for.
+      let mut next = (current.get() + 1) % SLIDES.len();
+      let mut checked = 0_usize;
+      loop {
+        match slide_state(&states, next,) {
+          SLIDE_READY => break,
+          SLIDE_FAILED => {
+            next = (next + 1) % SLIDES.len();
+            checked += 1;
+            if checked >= SLIDES.len() {
+              return;
+            }
+          }
+          // Idle or still loading: stay on the current slide and try again.
+          _ => return,
+        }
+      }
+
+      current.set(next,);
+      set_active(next,);
+      // Arm the slides that follow, so the next fade has seconds to spare.
+      for step in 1 ..= SLIDE_LOOKAHEAD {
+        arm_slide((next + step) % SLIDES.len(), &states,);
+      }
+
+      let sample = at_width(SLIDES[next], HUE_SAMPLE_WIDTH,);
+      extract_hue_from_url(&sample, move |hue| set_hue(hue,),);
+    },
+    Duration::from_secs_f64(SLIDE_SECS,),
+  );
+}
+
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -190,62 +254,7 @@ pub fn Hero() -> impl IntoView {
       handler.forget();
     },);
 
-    let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
-    extract_hue_from_url(&first, move |hue| set_hue.set(hue,),);
-
-    // The poster is painted from the markup, so it starts ready.
-    let states = Rc::new(RefCell::new(vec![SLIDE_IDLE; SLIDES.len()]),);
-    if let Some(first,) = states.borrow_mut().first_mut() {
-      *first = SLIDE_READY;
-    }
-    let current = Rc::new(Cell::new(0_usize,),);
-
-    for step in 1 ..= SLIDE_LOOKAHEAD {
-      arm_slide(step % SLIDES.len(), &states,);
-    }
-    // The poster ships at a phone-sized width; a wide screen gets its own, and
-    // the swap lands only once the larger rendition is decoded.
-    if viewport_width() > SLIDE_WIDTHS[0] {
-      if let Some(first,) = states.borrow_mut().first_mut() {
-        *first = SLIDE_IDLE;
-      }
-      arm_slide(0, &states,);
-    }
-
-    set_interval(
-      move || {
-        // Fade only to a slide whose bytes have arrived. A slide still in flight
-        // is the black hero this carousel used to show; a slide that failed is
-        // skipped rather than waited for.
-        let mut next = (current.get() + 1) % SLIDES.len();
-        let mut checked = 0_usize;
-        loop {
-          match slide_state(&states, next,) {
-            SLIDE_READY => break,
-            SLIDE_FAILED => {
-              next = (next + 1) % SLIDES.len();
-              checked += 1;
-              if checked >= SLIDES.len() {
-                return;
-              }
-            }
-            // Idle or still loading: stay on the current slide and try again.
-            _ => return,
-          }
-        }
-
-        current.set(next,);
-        set_active(next,);
-        // Arm the slides that follow, so the next fade has seconds to spare.
-        for step in 1 ..= SLIDE_LOOKAHEAD {
-          arm_slide((next + step) % SLIDES.len(), &states,);
-        }
-
-        let sample = at_width(SLIDES[next], HUE_SAMPLE_WIDTH,);
-        extract_hue_from_url(&sample, move |hue| set_hue.set(hue,),);
-      },
-      Duration::from_secs_f64(SLIDE_SECS,),
-    );
+    start_carousel(set_hue,);
   }
 
   view! {
