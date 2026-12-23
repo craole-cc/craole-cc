@@ -16,7 +16,7 @@ Commands:
   info         Show codebase stats and repository summary
   lint         Run treefmt, cargo fmt check, and clippy
   run          Run cargo run
-  serve        Check the port, then start the dev server (cargo xtask serve)
+  serve        Start the dev server; a taken port prompts (--kill-port frees it)
   web          Alias for serve
   test         Delegate to `cargo xtask test` when the workspace has an xtask crate
                (--build/--xtask/--e2e/--content/--ci/--pagespeed, report written to

@@ -90,6 +90,10 @@ deploys production; `--no-push`, `--no-publish`, and `--no-export` narrow that b
 The e2e stage owns its server. If port 3005 is taken it asks — `gum choose` when gum is on PATH,
 otherwise a plain prompt — with `[k]` kill, `[r]` reuse, `[n]` stop; `--kill-port` / `--reuse-server`
 answer in advance. A non-interactive run never kills anything.
+`mc serve` is `cargo xtask serve` and asks the same question before building: an occupied port costs
+a prompt (`--kill-port` or `--restart` answers in advance), not a full build followed by a backtrace.
+Keep dev-server logic in `xtask`, not `commands.sh`: that script is baked into a Nix store path at
+shell entry, so edits to it are invisible until the devshell is rebuilt and re-entered.
 Playwright is chromium-only here: firefox and webkit need system libraries this flake does not ship,
 and `playwright install --with-deps` is banned on NixOS.
 

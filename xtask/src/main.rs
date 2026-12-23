@@ -4,7 +4,8 @@
 //! Commands:
 //! - `test` — run the project's test stages (build, Rust tests, Playwright) and
 //!   write a shareable report to `.ai/test-reports/latest.md`.
-//! - `serve` — start `cargo leptos watch`, after checking the port is free.
+//! - `serve` — start `cargo leptos watch`, after settling who owns the port
+//!   (`--kill-port` / `--restart`, a prompt, or a refusal).
 //! - `roadmap-issues` — create the roadmap parent issues and sub-issues from
 //!   `documentation/roadmap/*.md`, attach each sub-issue to its parent, and
 //!   refresh the index table in `documentation/ROADMAP.md`.

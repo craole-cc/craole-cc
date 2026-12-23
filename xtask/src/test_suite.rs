@@ -1251,7 +1251,7 @@ fn tool_available(program: &str, args: &[&str]) -> bool {
     .is_ok_and(|status| status.success())
 }
 
-enum PortChoice {
+pub(crate) enum PortChoice {
   Kill,
   Reuse,
   Stop,
@@ -1264,7 +1264,13 @@ const BUSY_STOP: &str = "stop and leave it running (default)";
 /// Ask what to do about an occupied port. A non-interactive run never kills
 /// anything: it stops and explains the flags instead.
 fn resolve_busy_port(options: &Options) -> Result<PortChoice, String> {
-  if options.kill_port {
+  ask_busy_port(options.kill_port, site_port())
+}
+
+/// Ask what to do about an occupied port, for a caller that knows which port and
+/// whether killing was already asked for.
+pub(crate) fn ask_busy_port(kill_asked: bool, port: u16) -> Result<PortChoice, String> {
+  if kill_asked {
     return Ok(PortChoice::Kill);
   }
   // /dev/tty, not stdin: cargo, `mc`, and pipes all forward stdin differently,
@@ -1273,12 +1279,12 @@ fn resolve_busy_port(options: &Options) -> Result<PortChoice, String> {
     return Ok(PortChoice::Stop);
   };
   if tool_available("gum", &["--version"]) {
-    let picked = choose_with_gum(&tty)?;
+    let picked = choose_with_gum(&tty, port)?;
     if let Some(choice) = picked {
       return Ok(choice);
     }
   }
-  choose_with_prompt(tty)
+  choose_with_prompt(tty, port)
 }
 
 fn open_tty() -> Option<fs::File> {
@@ -1294,8 +1300,8 @@ fn open_tty() -> Option<fs::File> {
 /// gum draws the menu on stderr and prints the choice on stdout, so stderr is
 /// left attached to the terminal and only stdout is captured. Capturing both
 /// hides the menu while its stdin waits for a keypress — an invisible hang.
-fn choose_with_gum(tty: &fs::File) -> Result<Option<PortChoice>, String> {
-  let header = format!("port {} is already in use", site_port());
+fn choose_with_gum(tty: &fs::File, port: u16) -> Result<Option<PortChoice>, String> {
+  let header = format!("port {port} is already in use");
   let stdin = tty
     .try_clone()
     .map_err(|err| format!("cannot duplicate the terminal handle: {err}"))?;
@@ -1353,13 +1359,12 @@ fn choose_with_gum(tty: &fs::File) -> Result<Option<PortChoice>, String> {
   })
 }
 
-fn choose_with_prompt(mut tty: fs::File) -> Result<PortChoice, String> {
+fn choose_with_prompt(mut tty: fs::File, port: u16) -> Result<PortChoice, String> {
   let question = format!(
-    "port {} is already in use (usually `cargo leptos watch`).\n  \
+    "port {port} is already in use (usually `cargo leptos watch`).\n  \
      [k] kill it and start a fresh server\n  \
      [r] reuse the running server (it may serve a stale build)\n  \
-     [n] stop (default)\n> ",
-    site_port()
+     [n] stop (default)\n> "
   );
   tty
     .write_all(question.as_bytes())
@@ -1382,7 +1387,7 @@ fn choose_with_prompt(mut tty: fs::File) -> Result<PortChoice, String> {
 
 /// SIGTERM the listener and any Leptos watcher above it, escalate to SIGKILL,
 /// then wait for the port to drop.
-fn kill_listener(port: u16) -> Result<(), String> {
+pub(crate) fn kill_listener(port: u16) -> Result<(), String> {
   let pids = listener_pids(port)?;
   if pids.is_empty() {
     // Never report success on a port that is still serving: lsof cannot name a
@@ -1485,7 +1490,7 @@ fn with_watchers(pids: &[String]) -> Vec<String> {
   targets
 }
 
-fn describe_listeners(port: u16) -> String {
+pub(crate) fn describe_listeners(port: u16) -> String {
   let pattern = format!("-iTCP:{port}");
   let Ok(output) = Command::new("lsof")
     .args(["-nP", pattern.as_str(), "-sTCP:LISTEN"])
@@ -1520,7 +1525,7 @@ fn wait_for_free(port: u16, ticks: u32) -> bool {
   !port_in_use(port)
 }
 
-fn port_in_use(port: u16) -> bool {
+pub(crate) fn port_in_use(port: u16) -> bool {
   let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
   TcpStream::connect_timeout(&address, Duration::from_millis(300)).is_ok()
 }
