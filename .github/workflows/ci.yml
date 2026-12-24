@@ -191,14 +191,20 @@ jobs:
           # stale token serves an old stylesheet under new markup - which is a
           # black hero, not an error anyone sees.
           href="$(curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/ \
-            | grep -o '/pkg/craole-cc.css[^"<> ]*' | head -1)"
+            | grep -o '/pkg/craole-cc.css[^"<> ]*' | sed -n 1p)"
           [[ -n "$href" ]] || { echo '::error::no stylesheet link in the served HTML'; exit 1; }
-          if ! curl --fail --silent --show-error --retry 10 --retry-delay 3 "https://craole.cc$href" \
-            | grep -q 'hero__slide--active'; then
-            echo "::error::the CSS served for $href has no .hero__slide--active rule; it is stale"
-            exit 1
-          fi
-          echo "served CSS matches this build: $href"
+          # Read the body whole, then test it. `curl ... | grep -q` looks right and
+          # is not: grep exits on the first match, curl dies of SIGPIPE, and
+          # `pipefail` fails the step on a stylesheet that matched perfectly.
+          body="$(curl --fail --silent --show-error --retry 10 --retry-delay 3 "https://craole.cc$href")"
+          case "$body" in
+            *hero__slide--active*) ;;
+            *)
+              echo "::error::the CSS served for $href has no .hero__slide--active rule; it is stale"
+              exit 1
+              ;;
+          esac
+          echo "served CSS matches this build: $href (${#body} bytes)"
 
       - name: Verify the deployed revision is this commit
         run: |
