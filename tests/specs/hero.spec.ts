@@ -79,7 +79,9 @@ test.describe("Hero section", () => {
       // Deliberately never settled.
     });
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/");
+    // Not the default `load`: the requests this test holds open are images, and
+    // Chromium waits for them before firing it. Hydration does not.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
 
     // Three carousel ticks: the old code faded to slide 1 at the first one.
