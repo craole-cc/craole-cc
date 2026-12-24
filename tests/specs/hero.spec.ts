@@ -7,6 +7,16 @@ const PIXEL = Buffer.from(
 );
 
 test.describe("Hero section", () => {
+  test("the page asks for a stylesheet that can render the hero", async ({ homePage: page }) => {
+    const href = await page.locator('link[rel="stylesheet"]').first().getAttribute("href");
+    // `/pkg/` is immutable when versioned, so the token has to move with the CSS.
+    expect(href).toMatch(/craole-cc\.css\?v=.+/);
+    const response = await page.request.get(href!);
+    expect(response.status()).toBe(200);
+    // The rule the hero markup depends on. A stale stylesheet is a black hero.
+    expect(await response.text()).toContain("hero__slide--active");
+  });
+
   test("hero section is present", async ({ homePage: page }) => {
     await expect(page.locator(SEL.hero)).toBeVisible();
   });
