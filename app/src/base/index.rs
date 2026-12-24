@@ -1,6 +1,21 @@
 #![allow(clippy::must_use_candidate)]
 use crate::prelude::*;
 
+/// The stylesheet URL carries a token, and `/pkg/` URLs with `?v=` are served
+/// `immutable` (see `cache_policy` in the backend). A hand-written token froze
+/// every returning browser at whatever deploy last edited it: the HTML grew new
+/// hero markup while the CSS stayed old, and the hero rendered as a black block
+/// because no rule gave `.hero__slide` a position or a background size.
+///
+/// Release builds therefore version the stylesheet by revision, so every deploy
+/// is a new URL. Debug builds keep a fixed token: `cargo leptos watch` rebuilds
+/// the CSS constantly, and an immutable URL would serve the first copy of the
+/// session for the rest of it.
+#[cfg(not(debug_assertions))]
+const STYLESHEET_HREF : &str = concat!("/pkg/craole-cc.css?v=", env!("BUILD_REVISION"));
+#[cfg(debug_assertions)]
+const STYLESHEET_HREF : &str = "/pkg/craole-cc.css?v=dev";
+
 #[component]
 pub fn App() -> impl IntoView {
   provide_meta_context();
@@ -19,7 +34,7 @@ pub fn App() -> impl IntoView {
   });
 
   view! {
-    <Stylesheet id="leptos" href="/pkg/craole-cc.css?v=brand-0193bc" />
+    <Stylesheet id="leptos" href=STYLESHEET_HREF />
     <Title text="Craole-CC" />
     <ThemeProvider>
       <Router>
