@@ -60,21 +60,33 @@ test.describe("Hero section", () => {
     expect(background.match(/url\(/g)?.length ?? 0).toBe(1);
   });
 
-  test("the carousel never leaves the hero without a painted slide", async ({
-    mobilePage: page,
+  test("the carousel holds the current slide when the next image never arrives", async ({
+    page,
   }) => {
+    // The poster loads; every other slide stays in flight forever. This is the
+    // reported failure — a hero that goes black a few seconds in — reproduced
+    // without a slow network.
+    const poster = /photo-1433086966358/;
+    await page.route("https://images.unsplash.com/**", (route) => {
+      if (poster.test(route.request().url())) {
+        return route.fulfill({
+          status: 200,
+          contentType: "image/png",
+          headers: { "access-control-allow-origin": "*" },
+          body: PIXEL,
+        });
+      }
+      // Deliberately never settled.
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    // Three carousel ticks: the old code faded to slide 1 at the first one.
     await page.waitForTimeout(7000);
     const active = page.locator(".hero__slide--active");
     await expect(active).toHaveCount(1);
-    const background = await active.first().evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(background).toContain("url(");
-    // Arming the same slide twice used to concatenate two declarations.
-    const styles = await page
-      .locator(".hero__slide")
-      .evaluateAll((elements) => elements.map((element) => element.getAttribute("style") ?? ""));
-    for (const style of styles) {
-      expect(style.match(/background-image/g)?.length ?? 0).toBeLessThanOrEqual(1);
-    }
+    await expect(active).toHaveAttribute("id", "hero-slide-0");
   });
 
   test("hero scroll hint fades out after scrolling", async ({ homePage: page }) => {

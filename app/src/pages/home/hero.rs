@@ -67,18 +67,18 @@ fn at_width(src : &str, width : u16) -> String {
   src.replace("w=1920", &format!("w={width}"),)
 }
 
-/// Fetch a slide and paint it once its bytes have arrived.
+/// Fetch a slide, and paint it only once its bytes have arrived.
 ///
-/// The background is written with `set_attribute` and never by appending to the
-/// existing style: the poster's markup carries `background-image` without a
-/// trailing `;`, so appending produced
-/// `background-image:url('a')background-image:url('b')` — one invalid
-/// declaration, which the CSS parser discards whole. The slide stayed
-/// `opacity: 1` with nothing behind it, and the hero's own `#0d1117` showed
-/// through as a black section.
+/// Painting from `onload` is what keeps the hero from going black, together with
+/// the readiness gate in the carousel tick: a slide still in flight is not
+/// painted, and the carousel will not fade to it. A slide that never loads is
+/// stepped over instead of being shown as an empty rectangle over `.hero`'s own
+/// `#0d1117`.
 ///
-/// The swap also waits for the load, so replacing the phone-sized poster on a
-/// wide screen never blanks the hero while the larger rendition arrives.
+/// The background is *set*, never appended to. Measured, not assumed: Chromium
+/// serialises the style attribute back with a trailing `;`, so appending also
+/// happened to work there — but two declarations for one property is a
+/// last-one-wins coincidence, not an invariant.
 #[cfg(feature = "hydrate")]
 fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
   if slide_state(states, index,) != SLIDE_IDLE {
