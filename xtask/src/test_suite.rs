@@ -29,11 +29,35 @@ const BROWSERS: [&str; 3] = ["chromium", "firefox", "webkit"];
 /// Where `--pagespeed` serves its own build. Not 3005 (a dev server) or 3205
 /// (whatever the owner started by hand): the measurement must be this tree.
 const PAGESPEED_PORT: u16 = 3215;
+/// `<hash>` stands for the content hash `cargo-leptos` inserts when `hash-files`
+/// is on: the asset is `craole-cc.<hash>.js`, and the hash changes per build.
 const ARTIFACTS: [&str; 3] = [
-  "site/pkg/craole-cc.js",
-  "site/pkg/craole-cc.wasm",
+  "site/pkg/craole-cc.<hash>.js",
+  "site/pkg/craole-cc.<hash>.wasm",
   "debug/backend",
 ];
+
+/// Resolve an artifact pattern to a real file, honouring `<hash>`.
+fn resolve_artifact(path: &Path) -> Option<PathBuf> {
+  if path.exists() {
+    return Some(path.to_path_buf());
+  }
+  let pattern = path.to_str()?;
+  let (prefix, extension) = pattern.split_once("<hash>.")?;
+  // `prefix` already ends with the dot before `<hash>`: `.../craole-cc.`
+  let (directory, file_stem) = prefix.rsplit_once('/')?;
+  let suffix = format!(".{extension}");
+  fs::read_dir(directory)
+    .ok()?
+    .filter_map(Result::ok)
+    .map(|entry| entry.path())
+    .find(|candidate| {
+      candidate
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with(file_stem) && name.ends_with(&suffix))
+    })
+}
 
 // ── Options ───────────────────────────────────────────────────────────────────
 
@@ -461,7 +485,7 @@ fn execute(stage: &Stage, log: Option<&Path>, root: &Path) -> Result<Outcome, St
   let mut ok = status.success();
   if ok && !stage.artifacts.is_empty() {
     for artifact in &stage.artifacts {
-      if !artifact.exists() {
+      if resolve_artifact(artifact).is_none() {
         eprintln!("  ! missing build artifact: {}", artifact.display());
         ok = false;
       }
@@ -1553,4 +1577,26 @@ fn display_from_root(root: &Path, path: &Path) -> String {
 
 fn shell_quote(value: &str) -> String {
   format!("'{}'", value.replace('\'', r"'\''"))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::resolve_artifact;
+  use std::fs;
+
+  #[test]
+  fn resolves_a_hashed_artifact_by_pattern() {
+    let directory = std::env::temp_dir().join("craole-cc-resolve-artifact",);
+    let _ = fs::remove_dir_all(&directory,);
+    fs::create_dir_all(&directory,).unwrap();
+    let hashed = directory.join("craole-cc.3Jk8sP0q2wXl5Tn1bY7vZQ.js",);
+    fs::write(&hashed, b"x",).unwrap();
+
+    assert_eq!(resolve_artifact(&directory.join("craole-cc.<hash>.js",),), Some(hashed),);
+    // Absent extension, exact name present, and a name that is not the pattern.
+    assert_eq!(resolve_artifact(&directory.join("craole-cc.<hash>.wasm",),), None,);
+    assert_eq!(resolve_artifact(&directory.join("craole-cc.css",),), None,);
+
+    let _ = fs::remove_dir_all(&directory,);
+  }
 }

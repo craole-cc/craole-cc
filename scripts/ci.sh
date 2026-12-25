@@ -100,8 +100,10 @@ fi
 
 printf '\n==> Leptos full-stack build smoke test\n'
 cargo leptos build
-test -f target/site/pkg/craole-cc.js
-test -f target/site/pkg/craole-cc.wasm
+# `hash-files` renames these to craole-cc.<hash>.{js,wasm}; the name is not the
+# check, the presence is.
+test -n "$(find target/site/pkg -maxdepth 1 -name 'craole-cc.*.js' -print -quit)"
+test -n "$(find target/site/pkg -maxdepth 1 -name 'craole-cc.*.wasm' -print -quit)"
 test -x "$CARGO_TARGET_DIR/debug/backend"
 printf 'Leptos build generated server binary and WASM package.\n'
 
