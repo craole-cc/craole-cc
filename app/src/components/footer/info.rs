@@ -11,7 +11,7 @@ fn revision_link() -> AnyView {
   // Built as one string, not four adjacent views: `"["{REVISION}{DIRTY}"]"` renders
   // as `[4f5eefc ]`, because the empty `DIRTY` still occupies a text node and the
   // view macro keeps the whitespace between them.
-  let label = format!("[{REVISION}{DIRTY}]",);
+  let label = format!("[{REVISION}{DIRTY}]");
   if REVISION == "unknown" {
     return view! { <span>{label}</span> }.into_any();
   }
