@@ -3,9 +3,13 @@ use crate::prelude::*;
 
 /// The hash links to the commit, so a deployment can be traced from the page
 /// itself. Builds from a tarball have no commit to point at.
+///
+/// Bracketed because the number and the identifier are different kinds of thing:
+/// `v0.2.24 [fb585d6]` is a release and the exact tree it was built from, where
+/// `v0.2.24 fb585d6` reads as one run-together value.
 fn revision_link() -> AnyView {
   if REVISION == "unknown" {
-    return view! { <span>{REVISION}{DIRTY}</span> }.into_any();
+    return view! { <span>"["{REVISION}{DIRTY}"]"</span> }.into_any();
   }
   view! {
     <a
@@ -14,7 +18,7 @@ fn revision_link() -> AnyView {
       target="_blank"
       rel="noopener noreferrer"
     >
-      {REVISION}{DIRTY}
+      "["{REVISION}{DIRTY}"]"
     </a>
   }
   .into_any()

@@ -41,8 +41,8 @@ test.describe("Footer", () => {
     const stamp = page.locator(SEL.footerBuild);
     await expect(stamp).toBeVisible();
     const text = (await stamp.textContent()) ?? "";
-    // ? · v0.2.24 fb585d6 — version, then the commit it names.
-    expect(text).toMatch(/·\s*v\d+\.\d+\.\d+\s+[0-9a-f]{7}/);
+    // ? · v0.2.24 [fb585d6] — the release, then the tree it came from.
+    expect(text).toMatch(/·\s*v\d+\.\d+\.\d+\s+\[[0-9a-f]{7}\]/);
     // ? It belongs to the credit line, not a row of its own.
     await expect(stamp.locator("xpath=ancestor::p[1]")).toContainText(/Built with/);
     const revision = page.locator(SEL.footerBuildRevision);
