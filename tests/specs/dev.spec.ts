@@ -10,9 +10,9 @@ import { expect, test } from "../fixtures/base";
  * `live_url`, or a `live_url` pointing at a retired demo path, fails here.
  */
 const LIVE_SITES = [
-  { slug: "source-of-truth", title: "Source of Truth", url: "https://sot.craole.cc" },
-  { slug: "lignum-iq", title: "Lignum IQ", url: "https://liq.craole.cc" },
-  { slug: "that-word", title: "That Word", url: "https://tword.craole.cc" },
+  { slug: "source-of-truth", title: "Source of Truth", url: "https://sot.craole.cc", private: false },
+  { slug: "lignum-iq", title: "Lignum IQ", url: "https://liq.craole.cc", private: true },
+  { slug: "that-word", title: "That Word", url: "https://tword.craole.cc", private: true },
 ];
 
 test.describe("Dev index", () => {
@@ -38,6 +38,14 @@ test.describe("Dev detail", () => {
       await expect(live).toHaveAttribute("href", site.url);
       await expect(live).toContainText("Live");
       await expect(live).toHaveAttribute("rel", /noopener/);
+
+      if (site.private) {
+        // The code is private: a Source link would send readers to a 404, so the
+        // live site is the only link the entry offers.
+        await expect(page.locator(".dev-detail__links a")).toHaveCount(1);
+      } else {
+        await expect(page.locator(".dev-detail__links a")).toHaveCount(2);
+      }
     });
   }
 

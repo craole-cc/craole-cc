@@ -2,7 +2,7 @@ title = "That Word"
 slug = "that-word"
 status = "active"
 description = "A dictionary for looking up meanings, exploring related words, and seeing language in context. Browse A-Z, meet a word of the day, keep the useful ones in lists, and return to them for review."
-repo_url = "https://github.com/Craole/that_word"
+# The repository is private: the live site is the only public surface.
 live_url = "https://tword.craole.cc"
 featured = false
 published = true
