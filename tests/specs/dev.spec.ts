@@ -1,0 +1,56 @@
+import { expect, test } from "../fixtures/base";
+
+/**
+ * The live sites a reader follows out of Dev.
+ *
+ * Each project is a TOML file under `content/assets/projects/` that is synced
+ * into SQLite on every deploy, so nothing here can be checked by reading the
+ * repository alone: the page proves the entry reached the database and the
+ * detail component rendered its link. A project with a live deployment but no
+ * `live_url`, or a `live_url` pointing at a retired demo path, fails here.
+ */
+const LIVE_SITES = [
+  { slug: "source-of-truth", title: "Source of Truth", url: "https://sot.craole.cc" },
+  { slug: "lignum-iq", title: "Lignum IQ", url: "https://liq.craole.cc" },
+  { slug: "that-word", title: "That Word", url: "https://tword.craole.cc" },
+];
+
+test.describe("Dev index", () => {
+  test("every project with a live site has a card", async ({ page }) => {
+    await page.goto("/dev");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    for (const site of LIVE_SITES) {
+      await expect(page.locator(`a.dev-card[href="/dev/${site.slug}"]`)).toContainText(site.title);
+    }
+  });
+});
+
+test.describe("Dev detail", () => {
+  for (const site of LIVE_SITES) {
+    test(`${site.title} links to its live site`, async ({ page }) => {
+      await page.goto(`/dev/${site.slug}`);
+      await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+      // Exactly one live link, and it leaves the site.
+      const live = page.locator(".dev-detail__link--live");
+      await expect(live).toHaveCount(1);
+      await expect(live).toHaveAttribute("href", site.url);
+      await expect(live).toContainText("Live");
+      await expect(live).toHaveAttribute("rel", /noopener/);
+    });
+  }
+
+  test("Lignum IQ no longer claims it has no public deployment", async ({ page }) => {
+    // The showcase copy and the live link disagreed: the page said nothing was
+    // deployed while the entry linked a demo path. Whichever way it changes, the
+    // two have to keep agreeing.
+    await page.goto("/dev/lignum-iq");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    await expect(page.locator(".dev-detail__readme-body")).not.toContainText(
+      "no public live Lignum deployment",
+    );
+    await expect(page.locator(".dev-detail__readme-body")).toContainText("liq.craole.cc");
+  });
+});

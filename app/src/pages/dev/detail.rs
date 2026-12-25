@@ -211,7 +211,7 @@ fn LignumShowcase() -> impl IntoView {
         <h2 class="dev-detail__section-title">"Engineering and privacy boundary"</h2>
         <div class="dev-detail__readme-body markdown">
           <p>"The current foundation includes typed domain models, scoped repository reads, server-side sessions, normalized authorization identifiers, independent attendance sessions, weighted assessment calculations, and deterministic fixtures. A real deployment would still require hardened identity, secure cookie and secret handling, tenant isolation, audit logging, retention and deletion controls, account lifecycle management, monitoring, backup procedures, and a formal privacy review."</p>
-          <p><strong>"Demo boundary: "</strong>"the seeded demo is available during authorized development; there is no public live Lignum deployment yet."</p>
+          <p><strong>"Demo boundary: "</strong>"the public demo at liq.craole.cc runs on synthetic records only; no school, teacher, or learner dataset is reachable from it."</p>
         </div>
       </section>
     </>
