@@ -48,9 +48,9 @@ test.describe("Dev detail", () => {
     await page.goto("/dev/lignum-iq");
     await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
 
-    await expect(page.locator(".dev-detail__readme-body")).not.toContainText(
-      "no public live Lignum deployment",
-    );
-    await expect(page.locator(".dev-detail__readme-body")).toContainText("liq.craole.cc");
+    // The article, not one readme body: the showcase has four of them.
+    const article = page.locator(".dev-detail");
+    await expect(article).not.toContainText("no public live Lignum deployment");
+    await expect(article).toContainText("liq.craole.cc");
   });
 });
