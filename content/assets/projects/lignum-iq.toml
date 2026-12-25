@@ -5,5 +5,5 @@ description = "A private, privacy-focused classroom intelligence application for
 live_url = "https://liq.craole.cc"
 featured = true
 published = true
-sort_order = 30
+sort_order = 6
 tags = ["Rust", "Axum", "SQLite", "Nix", "Education", "Privacy", "Jamaica"]

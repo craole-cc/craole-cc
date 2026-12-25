@@ -26,6 +26,59 @@ test.describe("Dev index", () => {
   });
 });
 
+test.describe("Dev ordering", () => {
+  const cardSlugs = async (page: import("@playwright/test").Page): Promise<string[]> => {
+    return page
+      .locator("a.dev-card")
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
+  };
+
+  test("That Word and Lignum IQ sort above wallter", async ({ page }) => {
+    await page.goto("/dev");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    const order = await cardSlugs(page);
+    const at = (slug: string): number => order.indexOf(`/dev/${slug}`);
+
+    expect(at("lignum-iq")).toBeGreaterThanOrEqual(0);
+    expect(at("that-word")).toBeGreaterThanOrEqual(0);
+    expect(at("wallter")).toBeGreaterThanOrEqual(0);
+    expect(at("lignum-iq")).toBeLessThan(at("wallter"));
+    expect(at("that-word")).toBeLessThan(at("wallter"));
+  });
+
+  test("the retired project is marked Archived and sorts last", async ({ page }) => {
+    await page.goto("/dev");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    const order = await cardSlugs(page);
+    expect(order[order.length - 1]).toBe("/dev/lms-analysis");
+
+    // Its own pill, not Planning's: a retired project should not wear the colour
+    // of unfinished work.
+    const card = page.locator('a.dev-card[href="/dev/lms-analysis"]');
+    await expect(card.locator(".dev-card__status")).toHaveText("Archived");
+    await expect(card.locator(".dev-card__status")).toHaveClass(/--archived/);
+  });
+});
+
+test.describe("Home featured projects", () => {
+  test("features current work, not the retired project", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    const cards = page.locator(".home-highlights__project");
+    await expect(cards).toHaveCount(3);
+    const hrefs = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href") ?? ""),
+    );
+
+    expect(hrefs).toContain("/dev/that-word");
+    expect(hrefs).toContain("/dev/lignum-iq");
+    expect(hrefs).not.toContain("/dev/lms-analysis");
+  });
+});
+
 test.describe("Dev detail", () => {
   for (const site of LIVE_SITES) {
     test(`${site.title} links to its live site`, async ({ page }) => {

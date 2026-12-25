@@ -5,6 +5,7 @@ fn status_class(status : &str,) -> &'static str {
   match status {
     | "active" => "dev-card__status--active",
     | "building" => "dev-card__status--building",
+    | "archived" => "dev-card__status--archived",
     | _ => "dev-card__status--planning",
   }
 }

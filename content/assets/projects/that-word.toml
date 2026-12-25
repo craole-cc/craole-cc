@@ -6,5 +6,5 @@ description = "A vocabulary platform for learning words through real-life contex
 live_url = "https://tword.craole.cc"
 featured = true
 published = true
-sort_order = 45
+sort_order = 7
 tags = ["Rust", "Docker", "SQLite", "Dictionary", "Language", "Learning"]
