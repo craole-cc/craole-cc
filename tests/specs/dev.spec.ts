@@ -47,18 +47,42 @@ test.describe("Dev ordering", () => {
     expect(at("that-word")).toBeLessThan(at("wallter"));
   });
 
-  test("the retired project is marked Archived and sorts last", async ({ page }) => {
+  test("retired work is marked Archived and sorts below everything else", async ({
+    page,
+  }) => {
     await page.goto("/dev");
     await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
 
-    const order = await cardSlugs(page);
-    expect(order[order.length - 1]).toBe("/dev/lms-analysis");
+    const rows = (await page.locator("a.dev-card").evaluateAll((nodes) =>
+      nodes.map((node) => [
+        node.getAttribute("href") ?? "",
+        node.querySelector(".dev-card__status")?.textContent?.trim() ?? "",
+      ]),
+    )) as Array<[string, string]>;
 
-    // Its own pill, not Planning's: a retired project should not wear the colour
-    // of unfinished work.
-    const card = page.locator('a.dev-card[href="/dev/lms-analysis"]');
-    await expect(card.locator(".dev-card__status")).toHaveText("Archived");
-    await expect(card.locator(".dev-card__status")).toHaveClass(/--archived/);
+    for (const href of ["/dev/lms-analysis", "/dev/gitsy", "/dev/say-data"]) {
+      expect(rows.find(([card]) => card === href)?.[1]).toBe("Archived");
+      // Its own pill, not Planning's: retired work must not wear the colour of
+      // unfinished work.
+      await expect(page.locator(`a.dev-card[href="${href}"] .dev-card__status`)).toHaveClass(
+        /--archived/,
+      );
+    }
+
+    // The invariant, not a fixed position: everything from the first archived
+    // card onward is archived, so retired work can never sit among current work.
+    const firstRetired = rows.findIndex(([, status]) => status === "Archived");
+    expect(firstRetired).toBeGreaterThan(0);
+    expect(rows.slice(firstRetired).every(([, status]) => status === "Archived")).toBe(true);
+  });
+
+  test("advent of code is planned, not built", async ({ page }) => {
+    await page.goto("/dev");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    await expect(
+      page.locator('a.dev-card[href="/dev/advent-of-code"] .dev-card__status'),
+    ).toHaveText("Planning");
   });
 });
 
