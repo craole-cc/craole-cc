@@ -8,8 +8,12 @@ use crate::prelude::*;
 /// `v0.2.24 [fb585d6]` is a release and the exact tree it was built from, where
 /// `v0.2.24 fb585d6` reads as one run-together value.
 fn revision_link() -> AnyView {
+  // Built as one string, not four adjacent views: `"["{REVISION}{DIRTY}"]"` renders
+  // as `[4f5eefc ]`, because the empty `DIRTY` still occupies a text node and the
+  // view macro keeps the whitespace between them.
+  let label = format!("[{REVISION}{DIRTY}]",);
   if REVISION == "unknown" {
-    return view! { <span>"["{REVISION}{DIRTY}"]"</span> }.into_any();
+    return view! { <span>{label}</span> }.into_any();
   }
   view! {
     <a
@@ -18,19 +22,10 @@ fn revision_link() -> AnyView {
       target="_blank"
       rel="noopener noreferrer"
     >
-      "["{REVISION}{DIRTY}"]"
+      {label}
     </a>
   }
   .into_any()
-}
-
-/// The branch, but only when this build is not from `main`: a branch build is not
-/// the live site, and that is the one thing worth explaining in the credit line.
-fn branch_suffix() -> Option<AnyView> {
-  let branch = current_branch_label()?;
-  Some(
-    view! { <span class="footer__build-branch">" · "{branch}</span> }.into_any(),
-  )
 }
 
 #[component]
