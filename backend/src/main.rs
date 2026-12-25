@@ -119,7 +119,21 @@ async fn main() -> anyhow::Result<(),> {
   log!("Database ready — migrations applied");
 
   let conf = get_configuration(None,).unwrap();
-  let leptos_options = conf.leptos_options;
+  let mut leptos_options = conf.leptos_options;
+  // `hash_files` is not compiled in: `LeptosOptions` reads it from
+  // `LEPTOS_HASH_FILES` at runtime, defaulting to false. cargo-leptos exports that
+  // when it starts the server, but production runs this binary straight from
+  // systemd, so the variable is absent and the shell emitted unhashed `/pkg/`
+  // URLs for files that `hash-files` had renamed - a 404 on every asset.
+  //
+  // Decide from the evidence instead: if `hash.txt` sits beside this executable,
+  // the assets were renamed and the URLs must carry the hash. That also keeps a
+  // build without hashing self-consistent.
+  let hash_file_beside_binary = std::env::current_exe()
+    .ok()
+    .and_then(|exe| exe.parent().map(|directory| directory.join(&*leptos_options.hash_file),),)
+    .is_some_and(|path| path.exists(),);
+  leptos_options.hash_files = hash_file_beside_binary;
   // `PORT` wins over the `site-addr` in Cargo.toml so a test run can take a port
   // of its own instead of contending for 3005 with a dev server.
   let addr = var("PORT",)
