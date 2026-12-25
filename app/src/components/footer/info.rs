@@ -20,6 +20,15 @@ fn revision_link() -> AnyView {
   .into_any()
 }
 
+/// The branch, but only when this build is not from `main`: a branch build is not
+/// the live site, and that is the one thing worth explaining in the credit line.
+fn branch_suffix() -> Option<AnyView> {
+  let branch = current_branch_label()?;
+  Some(
+    view! { <span class="footer__build-branch">" · "{branch}</span> }.into_any(),
+  )
+}
+
 #[component]
 pub fn Copyright() -> impl IntoView {
   view! {
@@ -49,8 +58,7 @@ pub fn Copyright() -> impl IntoView {
             "Leptos"
           </a>
           <span class="footer__build">
-            " · v"{VERSION}" · "{BRANCH}" · "
-            {revision_link()}
+            " · v"{VERSION}" "{revision_link()}{branch_suffix()}
           </span>
         </p>
         <p>"© "{COPYRIGHT_YEAR}" — All rights reserved"</p>

@@ -41,15 +41,31 @@ test.describe("Footer", () => {
     const stamp = page.locator(SEL.footerBuild);
     await expect(stamp).toBeVisible();
     const text = (await stamp.textContent()) ?? "";
-    // ? v0.2.24 · main · 5067313
-    expect(text).toMatch(/v\d+\.\d+\.\d+/);
-    expect(text).toMatch(/[0-9a-f]{7}/);
+    // ? · v0.2.24 fb585d6 — version, then the commit it names.
+    expect(text).toMatch(/·\s*v\d+\.\d+\.\d+\s+[0-9a-f]{7}/);
     // ? It belongs to the credit line, not a row of its own.
     await expect(stamp.locator("xpath=ancestor::p[1]")).toContainText(/Built with/);
-    await expect(page.locator(SEL.footerBuildRevision)).toHaveAttribute(
+    const revision = page.locator(SEL.footerBuildRevision);
+    await expect(revision).toHaveAttribute(
       "href",
       /github\.com\/craole-cc\/craole-cc\/commit\/[0-9a-f]{7}/,
     );
+    // The hash is the part worth reading, so it carries the weight.
+    const weight = await revision.evaluate((node) => Number(getComputedStyle(node).fontWeight));
+    expect(weight).toBeGreaterThanOrEqual(600);
+  });
+
+  test("the branch is named only when this build is not the live line", async ({
+    homePage: page,
+  }) => {
+    // `main` is implied and `unknown` is a tarball build; either way the label is
+    // noise. A branch build is not the live site, which is worth saying.
+    const branch = page.locator(SEL.footerBuildBranch);
+    if ((await branch.count()) > 0) {
+      const label = ((await branch.first().textContent()) ?? "").trim();
+      expect(label).not.toBe("");
+      expect(label).not.toMatch(/^(·\s*)?(main|master|unknown)$/);
+    }
   });
 
   test("Rust and Leptos tech credit links are present", async ({ homePage: page }) => {
