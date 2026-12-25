@@ -46,6 +46,9 @@
   }
 
   &__build-revision {
+    // ? The hash is the part worth reading: it names the exact commit. Weight,
+    // ? not colour, so it cannot drop below the contrast of the line it is in.
+    font-weight: 600;
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.2em;
@@ -54,6 +57,10 @@
     &:hover {
       color: var(--color-text);
     }
+  }
+
+  &__build-branch {
+    color: inherit;
   }
 
   &__tech {
