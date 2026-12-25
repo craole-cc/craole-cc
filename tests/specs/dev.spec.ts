@@ -49,6 +49,19 @@ test.describe("Dev detail", () => {
     });
   }
 
+  test("That Word shows the stack it is built with", async ({ page }) => {
+    // The tech badges come from the entry's tags, so a tag with no icon renders
+    // nothing: this is what proves the new entry's stack is visible and not just
+    // declared in the TOML.
+    await page.goto("/dev/that-word");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    const badges = page.locator(".dev-detail__tech-list .tech-badge");
+    await expect(badges.filter({ hasText: "Rust" })).toHaveCount(1);
+    await expect(badges.filter({ hasText: "Docker" })).toHaveCount(1);
+    await expect(badges.filter({ hasText: "SQLite" })).toHaveCount(1);
+  });
+
   test("Lignum IQ no longer claims it has no public deployment", async ({ page }) => {
     // The showcase copy and the live link disagreed: the page said nothing was
     // deployed while the entry linked a demo path. Whichever way it changes, the
