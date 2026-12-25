@@ -169,6 +169,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify the installed deploy script is this repo's
+        run: |
+          set -euo pipefail
+          # /usr/local/sbin/craole-cc-deploy is a root-owned copy, not a symlink
+          # into a runner-writable tree: CI must not be able to install itself as
+          # root. The cost is that it does not update itself, so a stale copy
+          # deploys with old rules - which is how a release would have gone out
+          # without installing hash.txt, leaving every asset a 404. Fail here, in
+          # seconds, instead of after the release build.
+          if ! diff -q /usr/local/sbin/craole-cc-deploy scripts/deploy-production.sh >/dev/null; then
+            echo '::error::/usr/local/sbin/craole-cc-deploy differs from scripts/deploy-production.sh'
+            diff -u /usr/local/sbin/craole-cc-deploy scripts/deploy-production.sh | sed -n '1,40p' || true
+            echo '::error::install it as root: sudo install -m 0755 -o root -g root scripts/deploy-production.sh /usr/local/sbin/craole-cc-deploy'
+            exit 1
+          fi
+          echo 'installed deploy script matches the repo'
+
       - name: Build production release
         run: /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config --command bash -lc 'cargo leptos build --release'
 
@@ -183,28 +200,50 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/ >/dev/null
           curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/dev >/dev/null
 
-      - name: Verify the served stylesheet matches this build
+      - name: Verify the served assets are this build's
         run: |
           set -euo pipefail
           # The revision meta tag proves the HTML is current; it says nothing
-          # about the CSS beside it. Versioned /pkg/ URLs are immutable, so a
-          # stale token serves an old stylesheet under new markup - which is a
-          # black hero, not an error anyone sees.
-          href="$(curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/ \
-            | grep -o '/pkg/craole-cc.css[^"<> ]*' | sed -n 1p)"
-          [[ -n "$href" ]] || { echo '::error::no stylesheet link in the served HTML'; exit 1; }
-          # Read the body whole, then test it. `curl ... | grep -q` looks right and
-          # is not: grep exits on the first match, curl dies of SIGPIPE, and
-          # `pipefail` fails the step on a stylesheet that matched perfectly.
-          body="$(curl --fail --silent --show-error --retry 10 --retry-delay 3 "https://craole.cc$href")"
+          # about the files it points at. Content-addressed names prove both at
+          # once: if `hash.txt` did not reach the release directory, the shell
+          # emits unhashed URLs for files that were renamed, and these patterns
+          # stop matching.
+          html="$(curl --fail --silent --show-error --retry 10 --retry-delay 3 https://craole.cc/)"
+
+          if [[ ! $html =~ craole-cc\.[A-Za-z0-9_-]{22}\.css ]]; then
+            echo "::error::the served HTML has no content-addressed .css URL"
+            exit 1
+          fi
+          # Captured here, not after a loop: BASH_REMATCH holds the *last* match.
+          css="/pkg/${BASH_REMATCH[0]}"
+
+          for extension in js wasm; do
+            if [[ ! $html =~ craole-cc\.[A-Za-z0-9_-]{22}\.$extension ]]; then
+              echo "::error::the served HTML has no content-addressed .$extension URL"
+              exit 1
+            fi
+          done
+
+          # Read the body whole and match a shell pattern: `curl | grep -q` dies
+          # of SIGPIPE on a match, and `pipefail` then reports a false failure.
+          body="$(curl --fail --silent --show-error --retry 10 --retry-delay 3 "https://craole.cc$css")"
           case "$body" in
             *hero__slide--active*) ;;
             *)
-              echo "::error::the CSS served for $href has no .hero__slide--active rule; it is stale"
+              echo "::error::the CSS served for $css has no .hero__slide--active rule; it is stale"
               exit 1
               ;;
           esac
-          echo "served CSS matches this build: $href (${#body} bytes)"
+
+          headers="$(curl --fail --silent --show-error --head --retry 10 --retry-delay 3 "https://craole.cc$css" | tr -d '\r')"
+          case "$headers" in
+            *immutable*) ;;
+            *)
+              echo "::error::$css is not served immutable, so its hash is not being trusted"
+              exit 1
+              ;;
+          esac
+          echo "served assets are this build's: $css (${#body} bytes, immutable)"
 
       - name: Verify the deployed revision is this commit
         run: |

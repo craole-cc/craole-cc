@@ -4,27 +4,24 @@ mod db;
 // Served by the app rather than the proxy, so it holds for `cargo leptos serve`,
 // the browser suite, and production alike.
 
-/// Cache-Control for a request: immutable for a versioned `/pkg/` URL (the
-/// stylesheet carries `?v=`), a day for the unversioned JS/WASM next to it, a
-/// week for fonts and media, and revalidation for anything that renders HTML.
+/// Cache-Control for a request: immutable for a content-addressed file, a week for
+/// fonts and media, and revalidation for anything else — including anything that
+/// renders HTML.
+///
+/// `cargo-leptos` renames `/pkg/` files to `stem.<hash>.<ext>` (`hash-files` in
+/// Cargo.toml), so their names change whenever their bytes do and a year of
+/// `immutable` is safe. The exception is the wasm-bindgen `snippets/inline*.js`
+/// files, which are deliberately left unhashed because the WASM looks them up by
+/// name; those revalidate instead of being pinned for a year.
 async fn cache_policy(
   request : axum::extract::Request,
   next : axum::middleware::Next,
 ) -> axum::response::Response {
   let path = request.uri().path().to_owned();
-  let versioned = request.uri().query().is_some_and(|query| {
-    query
-      .split('&')
-      .any(|pair| pair.split('=').next() == Some("v",),)
-  },);
 
   let mut response = next.run(request,).await;
-  let policy = if path.starts_with("/pkg/",) {
-    if versioned {
-      "public, max-age=31536000, immutable"
-    } else {
-      "public, max-age=86400"
-    }
+  let policy = if is_content_addressed(&path,) {
+    "public, max-age=31536000, immutable"
   } else if is_static_asset(&path,) {
     "public, max-age=604800"
   } else {
@@ -36,6 +33,21 @@ async fn cache_policy(
     axum::http::HeaderValue::from_static(policy,),
   );
   response
+}
+
+/// Whether a URL names a file by its content: `stem.<hash>.<ext>`, where the hash
+/// is `cargo-leptos`' md5 rendered as unpadded base64url (22 characters).
+fn is_content_addressed(path : &str,) -> bool {
+  let Some(name,) = path.rsplit('/').next() else {
+    return false;
+  };
+  let mut parts = name.rsplit('.',);
+  let (Some(_extension,), Some(hash,)) = (parts.next(), parts.next()) else {
+    return false;
+  };
+  let hash_chars_ok =
+    hash.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
+  hash.len() == 22 && hash_chars_ok
 }
 
 fn is_static_asset(path : &str,) -> bool {
@@ -170,4 +182,23 @@ async fn main() -> anyhow::Result<(),> {
   serve(listener, app,).await?;
 
   Ok((),)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::is_content_addressed;
+
+  #[test]
+  fn recognises_cargo_leptos_hashed_names() {
+    assert!(is_content_addressed("/pkg/craole-cc.3Jk8sP0q2wXl5Tn1bY7vZQ.css",),);
+    assert!(is_content_addressed("/pkg/craole-cc.3Jk8sP0q2wXl5Tn1bY7vZQ.wasm",),);
+  }
+
+  #[test]
+  fn leaves_unhashed_names_revalidating() {
+    // The wasm-bindgen snippets are looked up by name and must not be pinned.
+    assert!(!is_content_addressed("/pkg/snippets/craole-cc-abc123/inline0.js",),);
+    assert!(!is_content_addressed("/pkg/craole-cc.css",),);
+    assert!(!is_content_addressed("/",),);
+  }
 }

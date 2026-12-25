@@ -22,9 +22,26 @@ fail() {
 [ -x "$WORKSPACE/target/release/backend" ] || fail 'release backend missing'
 [ -x "$WORKSPACE/target/debug/content" ] || fail 'content sync binary missing'
 [ -f "$DATABASE" ] || fail "production database missing: $DATABASE"
-[ -f "$WORKSPACE/target/site/pkg/craole-cc.js" ] || fail 'release JavaScript missing'
-[ -f "$WORKSPACE/target/site/pkg/craole-cc.wasm" ] || fail 'release WASM missing'
+# `hash-files` renames these to craole-cc.<hash>.{js,wasm}.
+[ -n "$(find "$WORKSPACE/target/site/pkg" -maxdepth 1 -name 'craole-cc.*.js' -print -quit)" ] \
+  || fail 'release JavaScript missing'
+[ -n "$(find "$WORKSPACE/target/site/pkg" -maxdepth 1 -name 'craole-cc.*.wasm' -print -quit)" ] \
+  || fail 'release WASM missing'
+# `hash-files` writes the asset hashes beside the server binary; the shell reads
+# them at request time to build /pkg/ URLs. Without this file the app emits
+# unhashed URLs for files that were renamed, which is a 404 on every asset.
+[ -f "$WORKSPACE/target/release/hash.txt" ] || fail 'asset hash file missing: is hash-files enabled?'
 [ -f "$WORKSPACE/.deploy-static/index.html" ] || fail 'static export missing'
+
+# The hashes in hash.txt must describe files that are actually in the release,
+# and this is checked *before* the symlink moves: a mismatch would otherwise go
+# live as 404s on every asset, and the verification step runs after the switch.
+while IFS=: read -r extension expected; do
+  expected="${expected# }"
+  [ -n "$expected" ] || continue
+  [ -n "$(find "$WORKSPACE/target/site/pkg" -maxdepth 1 -name "craole-cc.$expected.$extension" -print -quit)" ] \
+    || fail "hash.txt names craole-cc.$expected.$extension, which the build did not produce"
+done < "$WORKSPACE/target/release/hash.txt"
 
 sha="$(git -C "$WORKSPACE" rev-parse --short=12 HEAD)"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -35,6 +52,9 @@ mkdir -p "$release/site" "$release/static"
 cp -a "$WORKSPACE/target/site/." "$release/site/"
 cp -a "$WORKSPACE/.deploy-static/." "$release/static/"
 install -m 0755 "$WORKSPACE/target/release/backend" "$release/backend"
+# Beside it, because `HydrationScripts` and `HashedStylesheet` read
+# `current_exe().parent()/hash.txt` while rendering the shell.
+install -m 0644 "$WORKSPACE/target/release/hash.txt" "$release/hash.txt"
 chown -R caddy:caddy "$release"
 
 database_backup="$DATABASE.backup-$timestamp-$sha"

@@ -7,14 +7,26 @@ const PIXEL = Buffer.from(
 );
 
 test.describe("Hero section", () => {
-  test("the page asks for a stylesheet that can render the hero", async ({ homePage: page }) => {
+  test("the page asks for content-addressed assets this build can render", async ({
+    homePage: page,
+  }) => {
+    // `hash-files` renames everything in /pkg/ to stem.<hash>.ext and records the
+    // hashes in hash.txt beside the server binary. A hand-kept `?v=` token is what
+    // served month-old CSS under new markup, and a hero with no rules renders as
+    // an empty #0d1117 block.
     const href = await page.locator('link[rel="stylesheet"]').first().getAttribute("href");
-    // `/pkg/` is immutable when versioned, so the token has to move with the CSS.
-    expect(href).toMatch(/craole-cc\.css\?v=.+/);
-    const response = await page.request.get(href!);
-    expect(response.status()).toBe(200);
-    // The rule the hero markup depends on. A stale stylesheet is a black hero.
-    expect(await response.text()).toContain("hero__slide--active");
+    expect(href).toMatch(/^\/pkg\/craole-cc\.[A-Za-z0-9_-]{22}\.css$/);
+
+    const css = await page.request.get(href!);
+    expect(css.status()).toBe(200);
+    expect(await css.text()).toContain("hero__slide--active");
+    // The hash is only worth trusting because the URL changes with the bytes.
+    expect(css.headers()["cache-control"]).toContain("immutable");
+
+    // If hash.txt did not reach the server's directory, the JS would be named
+    // without a hash while the file on disk has one: a 404, not a slow load.
+    const js = await page.locator('link[rel="modulepreload"]').first().getAttribute("href");
+    expect(js).toMatch(/^\/pkg\/craole-cc\.[A-Za-z0-9_-]{22}\.js$/);
   });
 
   test("hero section is present", async ({ homePage: page }) => {

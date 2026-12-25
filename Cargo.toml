@@ -115,6 +115,13 @@ tailwind-input-file = "style/tailwind.css"
 # gets no optimisation at all otherwise.
 js-minify = true
 
+# Rename the CSS, JS, and WASM to `stem.<hash>.<ext>` and write `hash.txt` beside
+# the server binary, which `HydrationScripts` and `HashedStylesheet` read at
+# request time. Their URLs then change whenever their bytes do, so `/pkg/` can be
+# cached `immutable` for a year without a token anyone has to remember to bump.
+# A hand-kept token is what served month-old CSS under new markup.
+hash-files = true
+
 assets-dir = "assets"
 site-addr = "127.0.0.1:3005"
 reload-port = 3006
