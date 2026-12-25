@@ -1,10 +1,10 @@
 title = "That Word"
 slug = "that-word"
 status = "active"
-description = "A dictionary for looking up meanings, exploring related words, and seeing language in context. Browse A-Z, meet a word of the day, keep the useful ones in lists, and return to them for review."
+description = "A vocabulary platform for learning words through real-life context: dictionary search and browse over an Open English WordNet index, etymology, word of the day, and video of a word actually spoken. A Rust workspace that ships as a self-hostable image and provisions its own indexes on first boot."
 # The repository is private: the live site is the only public surface.
 live_url = "https://tword.craole.cc"
-featured = false
+featured = true
 published = true
 sort_order = 45
-tags = ["Dictionary", "Language", "Words", "Learning"]
+tags = ["Rust", "Docker", "SQLite", "Dictionary", "Language", "Learning"]
