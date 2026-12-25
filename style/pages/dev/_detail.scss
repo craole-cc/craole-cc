@@ -80,6 +80,10 @@
       background: oklch(0.92 0.03 260);
       color: oklch(0.4 0.05 260);
     }
+    &--archived {
+      background: oklch(0.9 0.005 260);
+      color: oklch(0.45 0.01 260);
+    }
   }
 
   &__desc {

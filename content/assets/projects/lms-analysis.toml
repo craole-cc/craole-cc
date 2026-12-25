@@ -1,13 +1,16 @@
+# Retired: the work stands and its synthetic demo still serves, but the project
+# is no longer active. Archived entries sort last so they cannot drift back into
+# the middle of current work.
 title = "LMS Lesson Data Analysis"
 slug = "lms-analysis"
-status = "active"
+status = "archived"
 description = "Privacy-conscious analysis of authenticated lesson data from a real LMS workflow. The project turns an irregular operational data source into validated aggregates, period comparisons, a Ratatui terminal dashboard, a synthetic public web demo, and a roadmap toward a cross-platform app."
 live_url = "https://craole.cc/demos/lms-analysis"
 screenshots = [
   "/media/projects/lms-analysis/images/web-dashboard.png",
   "/media/projects/lms-analysis/images/tui-dashboard.png",
 ]
-featured = true
+featured = false
 published = true
-sort_order = 20
+sort_order = 95
 tags = ["LMS", "Data Analysis", "Analytics", "Data Engineering", "Rust", "Leptos", "Axum", "Ratatui", "Privacy"]
