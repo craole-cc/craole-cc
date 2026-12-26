@@ -49,7 +49,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nix develop --accept-flake-config --command cargo xtask photos:fetch
+          /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config \
+            --command cargo xtask photos:fetch
           git add assets/media
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' \
