@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/base";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Contrast — WCAG AA for the two places a Lighthouse audit flagged
@@ -93,7 +93,8 @@ const measureText = (selectors: string[]) => {
 
 test.describe("Contrast", () => {
   for (const theme of ["light", "dark"] as const) {
-    test(`the footer's brand links reach AA in ${theme}`, async ({ homePage: page }) => {
+    // `mobilePage`: the viewport the audit reported the failure from.
+    test(`the footer's brand links reach AA in ${theme}`, async ({ mobilePage: page }) => {
       await page.evaluate((value) => {
         document.documentElement.setAttribute("data-theme", value);
       }, theme);
@@ -117,10 +118,9 @@ test.describe("Contrast", () => {
     });
   }
 
-  test("white nav links stay readable over a white hero", async ({ homePage: page }) => {
-    // A desktop viewport is where the header is transparent and the links are
-    // white: the state the audit flagged.
-    await page.setViewportSize({ width: 1280, height: 800 });
+  // `desktopPage`: the viewport where the header is transparent and the links
+  // are white — the state the audit flagged.
+  test("white nav links stay readable over a white hero", async ({ desktopPage: page }) => {
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-theme", "light");
       window.scrollTo(0, 0);
