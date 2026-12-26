@@ -1,5 +1,17 @@
 pub use crate::prelude::*;
 
+use std::{
+  sync::atomic::{
+    AtomicU64,
+    Ordering,
+  },
+  time::{
+    SystemTime,
+    UNIX_EPOCH,
+  },
+};
+
+
 #[derive(Debug, Clone, Serialize, Deserialize,)]
 pub struct Media {
   pub id :         i64,
@@ -70,51 +82,56 @@ pub async fn list_media() -> Result<Vec<Media,>, ServerFnError,> {
   )
 }
 
-/// Four photographs drawn at random, for the home page. The limit is a parameter
-/// rather than a constant in the SQL so the query file stays one query.
+/// Four photographs drawn at random, for the home page.
+///
+/// The draw happens here rather than in the browser: the resource's value is
+/// serialised into the HTML and reused during hydration, so both sides show the
+/// same four. A client-side shuffle would paint one set and then swap it for
+/// another a moment later.
+///
+/// It reuses `list_media` rather than adding a query, so the checked-in sqlx
+/// offline cache keeps describing every statement the crate can emit.
 #[server(ListFeaturedArt)]
 pub async fn list_featured_art(limit : i64,) -> Result<Vec<Media,>, ServerFnError,> {
-  #[derive(FromRow,)]
-  struct Row {
-    id :         i64,
-    title :      String,
-    slug :       String,
-    caption :    Option<String,>,
-    media_type : String,
-    file_path :  String,
-    alt_text :   String,
-    width :      Option<i64,>,
-    height :     Option<i64,>,
-    sort_order : i64,
-    taken_at :   Option<String,>,
-    created_at : String,
-    tags :       String,
+  let mut items = list_media().await?;
+  if items.len() <= 1 {
+    return Ok(items);
   }
-  let pool = expect_context::<SqlitePool,>();
-  let rows = query_file_as!(Row, "sql/media/list_random.sql", limit)
-    .fetch_all(&pool,)
-    .await
-    .map_err(|e| ServerFnError::new(e.to_string(),),)?;
-  Ok(
-    rows
-      .into_iter()
-      .map(|r| Media {
-        id :         r.id,
-        title :      r.title,
-        slug :       r.slug,
-        caption :    r.caption,
-        media_type : r.media_type,
-        file_path :  r.file_path,
-        alt_text :   r.alt_text,
-        width :      r.width,
-        height :     r.height,
-        sort_order : r.sort_order,
-        taken_at :   r.taken_at,
-        created_at : r.created_at,
-        tags :       split_tags(&r.tags,),
-      },)
-      .collect(),
-  )
+  items = shuffled(items, next_seed(),);
+  items.truncate(usize::try_from(limit.max(0,),).unwrap_or(usize::MAX,),);
+  Ok(items)
+}
+
+/// Fisher–Yates over a seed the caller supplies, so the draw can be tested.
+///
+/// A xorshift rather than a random-number dependency: picking four of fifteen
+/// photographs needs a draw that is not the same every time, not one that resists
+/// an adversary.
+fn shuffled(mut items : Vec<Media,>, seed : u64,) -> Vec<Media,> {
+  // xorshift64 is stuck at zero, so the state can never be.
+  let mut state = seed | 1;
+  for index in (1 .. items.len()).rev() {
+    state ^= state << 13;
+    state ^= state >> 7;
+    state ^= state << 17;
+    let modulo = u64::try_from(index,).unwrap_or(u64::MAX,) + 1;
+    let swap = usize::try_from(state % modulo,).unwrap_or(0,);
+    items.swap(index, swap,);
+  }
+  items
+}
+
+/// A seed that differs between requests in the same instant: the clock alone can
+/// repeat, and two visitors rendering the same second should not see the same
+/// four photographs because of it.
+fn next_seed() -> u64 {
+  static COUNTER : AtomicU64 = AtomicU64::new(0,);
+  let clock = SystemTime::now()
+    .duration_since(UNIX_EPOCH,)
+    .map_or(0x9E37_79B9_7F4A_7C15, |elapsed| {
+      u64::try_from(elapsed.as_nanos(),).unwrap_or(u64::MAX,)
+    },);
+  clock ^ COUNTER.fetch_add(0x9E37_79B9_7F4A_7C15, Ordering::Relaxed,)
 }
 
 #[server(GetMediaBySlug)]
@@ -362,4 +379,61 @@ pub async fn list_related_media(slug : String,) -> Result<Vec<Media,>, ServerFnE
       },)
       .collect(),
   )
+}
+
+#[cfg(test)]
+mod tests {
+  use super::{
+    Media,
+    shuffled,
+  };
+
+  fn sample(count : usize,) -> Vec<Media,> {
+    (0 .. count)
+      .map(|index| Media {
+        id :         i64::try_from(index,).unwrap_or(0,),
+        title :      format!("photo {index}"),
+        slug :       format!("photo-{index}"),
+        caption :    None,
+        media_type : "photo".to_owned(),
+        file_path :  format!("/media/photo-{index}.jpg"),
+        alt_text :   String::new(),
+        width :      None,
+        height :     None,
+        sort_order : i64::try_from(index,).unwrap_or(0,),
+        taken_at :   None,
+        created_at : String::new(),
+        tags :       vec![],
+      },)
+      .collect()
+  }
+
+  #[test]
+  fn keeps_every_photograph_exactly_once() {
+    let drawn = shuffled(sample(15,), 0xDEAD_BEEF,);
+    let mut slugs : Vec<_> = drawn.iter().map(|item| item.slug.clone(),).collect();
+    slugs.sort();
+    let mut expected : Vec<_> = sample(15,).iter().map(|item| item.slug.clone(),).collect();
+    expected.sort();
+    assert_eq!(slugs, expected,);
+  }
+
+  #[test]
+  fn the_seed_decides_the_order() {
+    // Same seed, same draw: a shuffle that ignored its seed would make the
+    // "random" four as fixed as the curated order they replaced.
+    let first : Vec<_> = shuffled(sample(15,), 7,).iter().map(|i| i.slug.clone(),).collect();
+    let again : Vec<_> = shuffled(sample(15,), 7,).iter().map(|i| i.slug.clone(),).collect();
+    assert_eq!(first, again,);
+
+    let other : Vec<_> = shuffled(sample(15,), 8,).iter().map(|i| i.slug.clone(),).collect();
+    assert_ne!(first, other,);
+  }
+
+  #[test]
+  fn a_single_photograph_is_left_alone() {
+    let drawn = shuffled(sample(1,), 42,);
+    assert_eq!(drawn.len(), 1,);
+    assert_eq!(drawn[0].slug, "photo-0",);
+  }
 }
