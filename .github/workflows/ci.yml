@@ -19,8 +19,6 @@ jobs:
     name: Rust workspace
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions:
-      contents: write
     env:
       # Keep debug/test artifacts small on GitHub's finite-disk hosted runner.
       CARGO_INCREMENTAL: 0
@@ -54,25 +52,6 @@ jobs:
         run: |
           set -euo pipefail
           nix develop --accept-flake-config --command bash scripts/ci.sh 2>&1 | tee ci-output.log
-
-      # TEMPORARY: `workflow_dispatch` cannot reach a workflow that only exists on
-      # a branch, so the photograph fetch runs here once and commits to the branch
-      # being dispatched. `fetch-photos.yml` replaces this after merge.
-      - name: Fetch photographs
-        if: github.event_name == 'workflow_dispatch' && github.ref_name != 'main'
-        shell: bash
-        run: |
-          set -euo pipefail
-          nix develop --accept-flake-config --command cargo xtask photos:fetch
-          git add -A assets/media/hero assets/media/disciplines
-          if git diff --cached --quiet; then
-            echo "photographs are already present"
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'assets: fetch the photographs'
-          git push
 
       # Job logs live behind blob storage that some sessions cannot reach, while
       # annotations are readable from the API. Surface the first errors as
