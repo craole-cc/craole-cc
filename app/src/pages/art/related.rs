@@ -32,7 +32,7 @@ pub fn Related(slug : String,) -> impl IntoView {
                                 <a href=format!("/art/{}", item.slug) class="art-related__link">
                                   <figure class="art-related__figure">
                                     <img
-                                      src=item.file_path
+                                      src=item.src()
                                       alt=item.alt_text
                                       width=item.width.map(|w| w.to_string())
                                       height=item.height.map(|h| h.to_string())

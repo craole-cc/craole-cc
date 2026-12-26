@@ -2,7 +2,7 @@ title = "Cascade"
 slug = "cascade"
 caption = "Dunns River. Every tourist has a photo of this place. Somehow it still earns one."
 media_type = "photo"
-file_path = "https://images.unsplash.com/photo-1546587348-d12660c30c50?auto=format&fit=crop&w=1920&q=80"
+file_path = "/media/art/cascade-1600.jpg"
 alt_text = "Waterfall cascading over moss-covered rocks"
 published = true
 sort_order = 30
