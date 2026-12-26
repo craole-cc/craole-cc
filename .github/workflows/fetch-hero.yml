@@ -1,0 +1,56 @@
+name: Fetch hero photographs
+
+# The hero carousel serves its photographs from this origin (assets/media/hero/),
+# not from Unsplash, because a hotlinked slide that stops answering parks the
+# carousel on the poster with no visible error. This workflow is how the local
+# copies are (re)produced: it runs the same `cargo xtask hero:fetch` the owner
+# runs locally, then commits what changed.
+#
+# `workflow_dispatch` only: it downloads, so it must never fire on a push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to fetch into and commit to
+        required: true
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-hero-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: Download hero photographs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v17
+
+      - name: Fetch
+        run: |
+          set -euo pipefail
+          nix develop --accept-flake-config --command cargo xtask hero:fetch
+
+      - name: Commit what changed
+        run: |
+          set -euo pipefail
+          git add assets/media/hero
+          if git diff --cached --quiet; then
+            echo "hero photographs are already up to date"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'assets: fetch the hero photographs'
+          git push

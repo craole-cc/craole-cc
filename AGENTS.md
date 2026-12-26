@@ -46,7 +46,7 @@ instruction in a second file, link instead.
 | `assets/` | Publicly served images, audio, fonts, and icons |
 | `style/` | SCSS design system and Tailwind input |
 | `tests/` | Playwright end-to-end specs and fixtures |
-| `xtask/` | `cargo xtask` maintenance commands (roadmap issues, repo chores) — never Python |
+| `xtask/` | `cargo xtask` maintenance commands (roadmap issues, hero photographs, repo chores) — never Python |
 | `scripts/` | Dev/CI helpers, including the quality gate |
 | `documentation/` | Runbooks, the roadmap index, and `roadmap/` issue definitions |
 | `.ai/` | Live session handoff state |
