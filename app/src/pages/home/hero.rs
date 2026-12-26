@@ -234,6 +234,12 @@ fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
   );
 }
 
+/// The width the markup asks for before hydration. The poster ships at the
+/// narrowest rendition, which is the same URL the browser would pick on a phone;
+/// `data-slide-src` records it rather than the 1920 original so the attribute
+/// names the bytes that were actually painted.
+fn viewport_width_for_markup() -> u16 { SLIDE_WIDTHS[0] }
+
 #[component]
 pub fn Hero() -> impl IntoView {
   #[cfg_attr(not(feature = "hydrate"), allow(unused_variables))]
@@ -279,7 +285,15 @@ pub fn Hero() -> impl IntoView {
               "hero__slide hero__slide--bg"
             };
             view! {
-              <div id=format!("hero-slide-{index}") class=class style=style></div>
+              // `data-slide-src` is the URL this slide *intends* to paint, kept in
+              // the markup so a stalled carousel can be read out of DevTools (and
+              // out of a test) instead of inferred from what happens to be drawn.
+              <div
+                id=format!("hero-slide-{index}")
+                class=class
+                style=style
+                data-slide-src=at_width(src, viewport_width_for_markup())
+              ></div>
             }
           })
           .collect_view()}
