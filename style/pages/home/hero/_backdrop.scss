@@ -54,11 +54,18 @@
       oklch(0.05 0.01 var(--hue) / 0.85) 100%
     );
 
+    // ? The light-theme scrim is thinner than the dark one, and the navigation
+    // ? links sit at its top-right - the furthest point from the dark start of a
+    // ? 160deg gradient, where it is weakest. At 0.45 a white pixel behind them
+    // ? left white text at 3.6:1; at 0.55 the worst case across 1280, 1440 and
+    // ? 1920 wide is 4.8:1, which is AA for small text. tests/specs/contrast.spec.ts
+    // ? holds the header to that with a white hero, so a future photograph (or a
+    // ? thinner scrim) cannot quietly undo it.
     [data-theme="light"] & {
       background: linear-gradient(
         160deg,
         oklch(0.12 0.02 var(--hue) / 0.65) 0%,
-        oklch(0.1 0.02 var(--hue) / 0.45) 50%,
+        oklch(0.1 0.02 var(--hue) / 0.55) 50%,
         oklch(0.08 0.01 var(--hue) / 0.7) 100%
       );
     }

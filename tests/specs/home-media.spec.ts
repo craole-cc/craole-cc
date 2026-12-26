@@ -51,7 +51,7 @@ test.describe("Home media", () => {
     }
   });
 
-  test("the home page shows four art tiles, and they decode", async ({ page }) => {
+  test("the home page shows four art tiles, and they decode", async ({ page, request }) => {
     await page.goto("/");
     await page.waitForSelector(".home-highlights__art-grid a", { state: "attached" });
 
@@ -61,14 +61,19 @@ test.describe("Home media", () => {
     const tiles = page.locator(".home-highlights__art-grid a img");
     await expect(tiles).toHaveCount(4);
 
-    // What is asserted is that whichever four are drawn render from this site: a
-    // random draw is the first thing that could show a broken entry, and the grid
-    // asks for the small rendition of each photograph.
+    // What is asserted is that whichever four are drawn are served from this
+    // site: a random draw is the first thing that could show a broken entry.
+    // Not the path's shape — the gallery is not one file format. The bass
+    // studies are 1024px PNGs from before the renditions existed, and the grid
+    // asks for them as they are rather than inventing a variant that is not on
+    // disk.
     for (let index = 0; index < 4; index += 1) {
       const src = await tiles.nth(index).getAttribute("src");
-      expect(src, `art tile ${index} is not a local rendition`).toMatch(
-        /^\/media\/art\/[a-z0-9-]+-800\.jpg$/,
-      );
+      expect(src, `art tile ${index} is not local`).toMatch(/^\/media\//);
+
+      const response = await request.get(absolute(page, src ?? ""));
+      expect(response.status(), `${src} is missing`).toBe(200);
+      expect(response.headers()["content-type"] ?? "").toContain("image/");
     }
 
     for (let index = 0; index < 4; index += 1) {
