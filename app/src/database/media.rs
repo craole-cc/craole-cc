@@ -42,7 +42,8 @@ impl Media {
     if path.starts_with("http://",) || path.starts_with("https://",) || path.starts_with("//",) {
       return path.to_owned();
     }
-    format!("/{}", path.trim_start_matches('/',),)
+    let trimmed = path.trim_start_matches('/');
+    format!("/{trimmed}")
   }
 
   /// The same photograph at the grid rendition (`…-1600.jpg` → `…-800.jpg`).
