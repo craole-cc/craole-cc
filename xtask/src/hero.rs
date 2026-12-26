@@ -105,7 +105,7 @@ pub fn run(args : &[String],) -> Result<ExitCode, String> {
       }
       let source = format!(
         "https://images.unsplash.com/{photo}?auto=format&fit=crop&w={width}&q={}",
-        quality(*width,),
+        quality(width,),
       );
       download(&source, &destination,)?;
       fetched += 1;
@@ -195,8 +195,10 @@ fn write_sources(directory : &Path,) -> Result<(), String> {
 /// describes the manifest. A superseded rendition left behind is weight the
 /// repository carries forever, and nothing would ever notice it.
 fn prune(directory : &Path,) -> Result<usize, String> {
-  let expected : Vec<String> =
-    SOURCES.iter().flat_map(|(slug, )| WIDTHS.iter().map(move |width| format!("{slug}-{width}.jpg"))).collect();
+  let expected : Vec<String> = SOURCES
+    .iter()
+    .flat_map(|(slug, _photo,)| WIDTHS.iter().map(move |width| format!("{slug}-{width}.jpg")))
+    .collect();
 
   let entries = fs::read_dir(directory,)
     .map_err(|error| format!("{}: {error}", directory.display()),)?;
