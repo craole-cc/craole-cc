@@ -50,7 +50,7 @@ pub fn Highlights() -> impl IntoView {
                 <div class="home-highlights__art-grid">
                   {art.get().and_then(Result::ok).unwrap_or_default().into_iter().map(|item| view! {
                     <a href=format!("/art/{}", item.slug) aria-label=item.title>
-                      <img src=format!("/{}", item.file_path.trim_start_matches('/')) alt=item.alt_text loading="lazy" />
+                      <img src=item.thumbnail() alt=item.alt_text loading="lazy" decoding="async" />
                     </a>
                   }).collect_view()}
                 </div>

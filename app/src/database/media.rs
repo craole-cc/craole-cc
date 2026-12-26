@@ -29,6 +29,37 @@ pub struct Media {
   pub tags :       Vec<String,>,
 }
 
+impl Media {
+  /// The path to render in an `<img>`.
+  ///
+  /// Content may name a file this site serves or, for entries that predate
+  /// self-hosting, a remote URL. Prefixing `/` onto an absolute URL turns it into
+  /// `//host`, which a browser reads as a different origin — that is how a random
+  /// draw of the gallery produced 404s.
+  #[must_use]
+  pub fn src(&self,) -> String {
+    let path = self.file_path.trim();
+    if path.starts_with("http://",) || path.starts_with("https://",) || path.starts_with("//",) {
+      return path.to_owned();
+    }
+    format!("/{}", path.trim_start_matches('/',),)
+  }
+
+  /// The same photograph at the grid rendition (`…-1600.jpg` → `…-800.jpg`).
+  ///
+  /// Anything that does not follow the naming convention is returned unchanged,
+  /// so an entry that predates it still renders — one remote URL rather than a
+  /// broken tile.
+  #[must_use]
+  pub fn thumbnail(&self,) -> String {
+    let src = self.src();
+    match src.strip_suffix("-1600.jpg",) {
+      | Some(stem,) => format!("{stem}-800.jpg"),
+      | None => src,
+    }
+  }
+}
+
 fn split_tags(raw : &str,) -> Vec<String,> {
   if raw.is_empty() {
     vec![]
@@ -406,6 +437,26 @@ mod tests {
         tags :       vec![],
       },)
       .collect()
+  }
+
+  #[test]
+  fn a_remote_path_is_left_alone() {
+    let mut item = sample(1,).remove(0,);
+    item.file_path = "https://images.unsplash.com/photo-123?w=800".to_owned();
+    // Prefixing `/` here is what produced `/https://…` and a 404 per tile.
+    assert_eq!(item.src(), "https://images.unsplash.com/photo-123?w=800",);
+    assert_eq!(item.thumbnail(), item.src(),);
+  }
+
+  #[test]
+  fn a_local_path_gains_exactly_one_slash() {
+    let mut item = sample(1,).remove(0,);
+    item.file_path = "media/art/reef-study-1600.jpg".to_owned();
+    assert_eq!(item.src(), "/media/art/reef-study-1600.jpg",);
+    item.file_path = "/media/art/reef-study-1600.jpg".to_owned();
+    assert_eq!(item.src(), "/media/art/reef-study-1600.jpg",);
+    // The grid asks for the small rendition of the same photograph.
+    assert_eq!(item.thumbnail(), "/media/art/reef-study-800.jpg",);
   }
 
   #[test]

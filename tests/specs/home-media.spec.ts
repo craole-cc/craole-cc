@@ -55,11 +55,21 @@ test.describe("Home media", () => {
     await page.goto("/");
     await page.waitForSelector(".home-highlights__art-grid a", { state: "attached" });
 
-    // Four, chosen at random in SQL per render. The count is the contract; the
-    // choice is not asserted, because four of fifteen can repeat by chance and a
-    // test that fails on coincidence is worse than no test.
+    // Four, drawn at random per render. The count is the contract; the choice is
+    // not asserted, because four of fifteen can repeat by chance and a test that
+    // fails on coincidence is worse than no test.
     const tiles = page.locator(".home-highlights__art-grid a img");
     await expect(tiles).toHaveCount(4);
+
+    // What is asserted is that whichever four are drawn render from this site: a
+    // random draw is the first thing that could show a broken entry, and the grid
+    // asks for the small rendition of each photograph.
+    for (let index = 0; index < 4; index += 1) {
+      const src = await tiles.nth(index).getAttribute("src");
+      expect(src, `art tile ${index} is not a local rendition`).toMatch(
+        /^\/media\/art\/[a-z0-9-]+-800\.jpg$/,
+      );
+    }
 
     for (let index = 0; index < 4; index += 1) {
       const image = tiles.nth(index);

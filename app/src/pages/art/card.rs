@@ -20,7 +20,7 @@ pub fn Card(item : Media,) -> impl IntoView {
       >
         <img
           class="art-card__img"
-          src=item.file_path.clone()
+          src=item.src()
           alt=item.alt_text.clone()
           width=item.width.map(|w| w.to_string())
           height=item.height.map(|h| h.to_string())

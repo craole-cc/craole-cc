@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -41,6 +41,21 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+
+      # TEMPORARY: one dispatch fetches the art photographs and commits them, so
+      # the browser suite on the following commit can see the files.
+      - name: Fetch photographs
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix develop --accept-flake-config --command cargo xtask photos:fetch
+          git add assets/media
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'assets: fetch the photographs'
+          git push
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v17
