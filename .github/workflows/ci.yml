@@ -63,8 +63,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          nix develop --accept-flake-config --command cargo xtask hero:fetch
-          git add assets/media/hero
+          nix develop --accept-flake-config --command cargo xtask hero:fetch --force
+          git add -A assets/media/hero
           if git diff --cached --quiet; then
             echo "hero photographs are already present"
             exit 0

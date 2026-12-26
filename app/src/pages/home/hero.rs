@@ -45,9 +45,11 @@ const SLIDES : &[&str] = &[
 
 const SLIDE_SECS : f64 = 5.0;
 
-/// Widths fetched for each slide. A phone takes `828`; the `1920` rendition is
-/// only downloaded by a screen that can actually use it.
-const SLIDE_WIDTHS : &[u16] = &[828, 1920];
+/// Widths fetched for each slide. A phone takes `828`; the `1600` rendition is
+/// only downloaded by a screen that can use it. 1600 rather than 1920 because the
+/// hero is a full-bleed background under a scrim: at this scale the extra pixels
+/// were a megabyte a slide on the busiest photograph.
+const SLIDE_WIDTHS : &[u16] = &[828, 1600];
 
 /// How many slides past the visible one are fetched ahead. Arming one slide five
 /// seconds before it is needed is a black hero on a slow connection; three is

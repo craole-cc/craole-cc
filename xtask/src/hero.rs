@@ -20,11 +20,14 @@ use std::{
 const OUTPUT_DIR: &str = "assets/media/hero";
 
 /// Widths to fetch, matching `SLIDE_WIDTHS` in `app/src/pages/home/hero.rs`.
-const WIDTHS: [u16; 2] = [828, 1920];
+const WIDTHS: [u16; 2] = [828, 1600];
 
-/// JPEG quality asked of Unsplash. 72 is the point where a 1920px photograph is
-/// still indistinguishable at hero scale and roughly a third the bytes.
-const QUALITY: u16 = 72;
+/// JPEG quality per width. The desktop rendition is asked for less: it is a
+/// full-bleed background under a scrim and a noise layer, where 60 is
+/// indistinguishable and 72 cost a megabyte a slide on the busiest photograph.
+const fn quality(width : u16,) -> u16 {
+  if width <= 828 { 78 } else { 60 }
+}
 
 /// Anything smaller than this is an error page saved under a `.jpg` name.
 const MIN_BYTES: u64 = 8_000;
@@ -101,7 +104,8 @@ pub fn run(args : &[String],) -> Result<ExitCode, String> {
         continue;
       }
       let source = format!(
-        "https://images.unsplash.com/{photo}?auto=format&fit=crop&w={width}&q={QUALITY}"
+        "https://images.unsplash.com/{photo}?auto=format&fit=crop&w={width}&q={}",
+        quality(*width,),
       );
       download(&source, &destination,)?;
       fetched += 1;
@@ -109,10 +113,12 @@ pub fn run(args : &[String],) -> Result<ExitCode, String> {
     }
   }
 
+  let pruned = prune(&directory,)?;
   write_sources(&directory,)?;
 
   println!(
-    "hero photographs: fetched {fetched}, already present {skipped}, {} slides x {} widths",
+    "hero photographs: fetched {fetched}, already present {skipped}, pruned {pruned}, \
+     {} slides x {} widths",
     SOURCES.len(),
     WIDTHS.len(),
   );
@@ -183,4 +189,29 @@ fn write_sources(directory : &Path,) -> Result<(), String> {
   }
   let path = directory.join("SOURCES.md",);
   fs::write(&path, page,).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+/// Remove JPEGs that no longer correspond to a slide, so the directory always
+/// describes the manifest. A superseded rendition left behind is weight the
+/// repository carries forever, and nothing would ever notice it.
+fn prune(directory : &Path,) -> Result<usize, String> {
+  let expected : Vec<String> =
+    SOURCES.iter().flat_map(|(slug, )| WIDTHS.iter().map(move |width| format!("{slug}-{width}.jpg"))).collect();
+
+  let entries = fs::read_dir(directory,)
+    .map_err(|error| format!("{}: {error}", directory.display()),)?;
+  let mut removed = 0;
+  for entry in entries {
+    let entry = entry.map_err(|error| format!("{}: {error}", directory.display()),)?;
+    let name = entry.file_name();
+    let Some(name) = name.to_str() else { continue };
+    if !name.ends_with(".jpg") || expected.iter().any(|keep| keep == name) {
+      continue;
+    }
+    fs::remove_file(entry.path(),)
+      .map_err(|error| format!("{}: {error}", entry.path().display()),)?;
+    println!("  pruned {}", entry.path().display());
+    removed += 1;
+  }
+  Ok(removed,)
 }

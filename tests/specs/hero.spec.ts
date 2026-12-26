@@ -53,26 +53,17 @@ test.describe("Hero section", () => {
   test("the poster keeps a single background after hydration re-arms it", async ({
     page,
   }) => {
-    // Stubbed, so neither the assertion nor the wait depends on Unsplash: the
-    // wide-screen rendition swaps in on `onload`, and a 200 from a route is a
-    // load that always happens.
-    await page.route("https://images.unsplash.com/**", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "image/png",
-        headers: { "access-control-allow-origin": "*" },
-        body: PIXEL,
-      }),
-    );
+    // The poster ships with the 828 rendition in its markup; on a wide screen the
+    // carousel re-arms it at 1920, and that swap lands on `onload`. Local files
+    // arrive, so this test no longer needs to stub a third party to be fast.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
     await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
 
     const poster = page.locator(".hero__slide").first();
     await expect(poster).toHaveCSS("opacity", "1");
-    // 1280 CSS px picks the 1440 rendition. Waiting on the attribute, not the
-    // network, is what makes the race explicit: the arming has happened.
-    await expect(poster).toHaveAttribute("style", /w=1440/, { timeout: 8000 });
+    // 1280 CSS px picks the 1600 rendition.
+    await expect(poster).toHaveAttribute("style", /bridge-01-1600\.jpg/, { timeout: 8000 });
 
     const background = await poster.evaluate((el) => getComputedStyle(el).backgroundImage);
     // Exactly one url. Appending a second declaration without a leading `;`
@@ -88,17 +79,17 @@ test.describe("Hero section", () => {
     // The poster loads; every other slide stays in flight forever. This is the
     // reported failure — a hero that goes black a few seconds in — reproduced
     // without a slow network.
-    const poster = /photo-1433086966358/;
-    await page.route("https://images.unsplash.com/**", (route) => {
+    const poster = /bridge-01/;
+    await page.route("**/media/hero/**", (route) => {
       if (poster.test(route.request().url())) {
         return route.fulfill({
           status: 200,
           contentType: "image/png",
-          headers: { "access-control-allow-origin": "*" },
           body: PIXEL,
         });
       }
-      // Deliberately never settled.
+      // Deliberately never settled: a slide that never arrives must not be faded
+      // to, however long the carousel waits.
     });
     await page.setViewportSize({ width: 375, height: 812 });
     // Not the default `load`: the requests this test holds open are images, and
