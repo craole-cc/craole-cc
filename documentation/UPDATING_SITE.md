@@ -208,34 +208,38 @@ tags = ["art", "illustration"]
 The schema currently uses `media_type = "photo"` for still images, including illustrations. Describe
 illustrations as illustrations in the title, caption, alt text, or tags; do not call them photographs.
 
-### Unsplash/external image
+### Adding a photograph to a fetched group
 
-Keep the image external and use the direct HTTPS CDN URL:
+The hero carousel, the discipline cards and the art gallery are served from this origin. Their
+renditions are downloaded by `cargo xtask photos:fetch` from `xtask/src/photos.rs`, which holds one
+`Group` per directory — `HERO`, `DISCIPLINES`, `ART` — each listing `(slug, unsplash photo id)` and the
+widths to render.
+
+1. Add `("my-art-slug", "photo-1234567890-abcdef")` to the group's `photos` list.
+2. Run `cargo xtask photos:fetch`. It writes `assets/media/<group>/<slug>-<width>.jpg` at the quality
+   that width deserves, writes `SOURCES.md` beside them (the attribution), and prunes any file that is
+   no longer in the list.
+3. Point the template's `file_path` at the widest rendition, which is the one the art pages and the
+   detail view use:
 
 ```toml
-title = "Blue Mountain Study"
-slug = "blue-mountain-study"
-caption = "Photo by Photographer Name on Unsplash."
-media_type = "photo"
-file_path = "https://images.unsplash.com/photo-example?auto=format&fit=crop&w=1920&q=80"
-alt_text = "Blue mountains beneath a pale sky."
-published = true
-sort_order = 140
-width = 1920
-height = 1280
-tags = ["art", "photography", "unsplash"]
+file_path = "/media/art/my-art-slug-1600.jpg"
 ```
 
-Use `https://images.unsplash.com/...`, not an `https://unsplash.com/photos/...` webpage. Preserve
-photographer/source attribution. External media is hotlinked and is not included in server backups,
-so use local files for irreplaceable work.
+The home grid asks for the 800 px rendition of each tile through `Media::thumbnail`, which derives it
+from the same `-<width>.jpg` convention. A file that does not follow the convention — the older 1024 px
+PNG bass studies, for example — is used exactly as written.
 
-Before publishing an external image, check it:
+Fetching happens once, in the commit that adds the photograph; the files are then normal assets and
+the site has no third party on its image path. `cargo xtask photos:fetch --force` re-downloads.
 
-```sh
-curl -L --fail --output /dev/null \
-  "https://images.unsplash.com/photo-example?auto=format&fit=crop&w=1920&q=80"
-```
+### A remote image, if it really must be remote
+
+`Media::src` leaves an absolute URL absolute, so a template may still point at
+`https://images.unsplash.com/...` and the page will render. Understand what that gives up: the
+photograph is not in the repository or the server backups, `tests/specs/home-media.spec.ts` fails the
+home page because an image request leaves the origin, and when the CDN stops answering nothing reports
+an error — the picture is simply absent. Prefer a fetched group.
 
 ## Add project-specific media
 
@@ -296,6 +300,29 @@ The production workflow:
 A successful Git push is not enough by itself: wait for the GitHub Actions deployment to finish and
 check the public route.
 
+## Monitoring
+
+`.github/workflows/uptime.yml` checks the public endpoints every 15 minutes from a **hosted** runner,
+not the self-hosted one: a check that runs on TheOracle is down at exactly the moment TheOracle is, and
+from outside the reverse proxy and public TLS are exercised the way a visitor exercises them.
+
+| site | must answer |
+| --- | --- |
+| `https://craole.cc/` | 200 and `Creative engineering` |
+| `https://liq.craole.cc/` | 200 and `Lignum` |
+| `https://tword.craole.cc/` | 200 and `That Word` |
+
+A 200 by itself is not health — a parked domain, a default Caddy page and a half-provisioned service
+all answer 200 — so each site must also contain a marker string. Markers are brand strings rather than
+sentences, so an ordinary copy edit does not read as an outage. Every run writes a latency table to the
+workflow summary; a failure arrives through the normal GitHub Actions notifications.
+
+`https://sot.craole.cc/` is probed and reported in the same table but does not fail the run: it
+resolves, and nobody has confirmed it is meant to render yet. Once that is settled, move it into the
+gated list.
+
+Run it by hand with `gh workflow run uptime.yml`, or `gh run list --workflow uptime.yml` to see history.
+
 ## Common mistakes
 
 - Editing SQLite or seed migrations instead of `content/assets/`.
@@ -303,8 +330,9 @@ check the public route.
 - Forgetting to run `sync-db` before local preview.
 - Putting authored/private TOML or Markdown under top-level `assets/`.
 - Referencing a local file that is ignored by Git or was never committed.
-- Using an Unsplash webpage URL instead of the direct image URL.
-- Downloading external Unsplash images when they are intended to remain hotlinked.
+- Hotlinking a photograph when it belongs to a `photos:fetch` group — the home page's suite checks
+  that no image request leaves the origin.
+- Editing `assets/media/` by hand: `photos:fetch` prunes anything that is not in the group's list.
 - Exposing private/raw analytics data in a public asset or release.
 - Claiming deployment success before CI and public route checks finish.
 

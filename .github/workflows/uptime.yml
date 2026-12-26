@@ -1,0 +1,110 @@
+name: Uptime
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Uptime — are the public sites still answering?
+# ───────────────────────────────────────────────────────────────────────────────
+#
+# The deploy job verifies `https://craole.cc/` once, at release time. That answers
+# "did this release install?" and nothing about the 23 hours and 55 minutes after
+# it. Nothing covered `liq.craole.cc` or `tword.craole.cc` at all.
+#
+# A hosted runner is deliberate: a check that runs on the self-hosted runner is
+# down at exactly the moment TheOracle is, which is one of the failures worth
+# knowing about. From here the check sees the sites the way a visitor does —
+# through public DNS, public TLS and the reverse proxy.
+#
+# Each site must answer 200 *and* contain a marker string. A 200 alone is not
+# health: a parked domain, a default Caddy page and a half-provisioned service all
+# answer 200 and none of them are the site.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  endpoints:
+    name: Public endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check every site
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          # url|marker — text the page must contain. Markers are checked
+          # case-insensitively and should be brand strings rather than sentences,
+          # so ordinary copy edits do not turn into outages.
+          sites=(
+            'https://craole.cc/|Creative engineering'
+            'https://liq.craole.cc/|Lignum'
+            'https://tword.craole.cc/|That Word'
+          )
+
+          # Probed and reported, but not gated: `sot.craole.cc` resolves and
+          # nobody has confirmed it is meant to render yet. The summary line is
+          # the finding; failing the run over an open question would train
+          # everyone to ignore red.
+          probes=(
+            'https://sot.craole.cc/|'
+          )
+
+          failed=0
+          {
+            echo '| Site | Status | Time |'
+            echo '| --- | --- | --- |'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          check() {
+            local url=$1 marker=$2 gate=$3
+            local body metrics code seconds
+
+            body=$(mktemp)
+            metrics=$(curl --silent --show-error --location --max-time 20 \
+              --retry 3 --retry-delay 5 --output "$body" \
+              --write-out '%{http_code} %{time_total}' "$url") || metrics='000 0'
+            code=${metrics%% *}
+            seconds=${metrics##* }
+
+            if [ "$code" != "200" ]; then
+              echo "| $url | **$code** | ${seconds}s |" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$gate" = gate ]; then
+                echo "::error::$url answered $code"
+                failed=1
+              else
+                echo "::warning::$url (probe) answered $code"
+              fi
+            elif [ -n "$marker" ] && ! grep -qi -- "$marker" "$body"; then
+              echo "| $url | **200, no marker** | ${seconds}s |" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$gate" = gate ]; then
+                echo "::error::$url answered 200 but does not contain '$marker'"
+                failed=1
+              else
+                echo "::warning::$url (probe) answered 200 without its marker"
+              fi
+            else
+              echo "| $url | 200 | ${seconds}s |" >> "$GITHUB_STEP_SUMMARY"
+              echo "$url ok in ${seconds}s"
+            fi
+
+            rm -f "$body"
+          }
+
+          for entry in "${sites[@]}"; do
+            check "${entry%%|*}" "${entry#*|}" gate
+          done
+
+          for entry in "${probes[@]}"; do
+            check "${entry%%|*}" "${entry#*|}" probe
+          done
+
+          exit "$failed"

@@ -57,7 +57,9 @@ What the site does now that it did not when this file was first written:
 | `deploy` — "Deploy production" | same self-hosted runner, `needs: [rust, e2e]` | `push` to `main` only |
 
 A push to `main` that fails the browser suite does not reach production. `fetch-photos.yml` fetches
-photographs on dispatch; `release.yml` publishes on a `v*.*.*` tag.
+photographs on dispatch; `release.yml` publishes on a `v*.*.*` tag; `uptime.yml` checks the public
+endpoints every quarter hour from a **hosted** runner — a check on TheOracle would be down exactly when
+TheOracle is — and writes a latency table to the run summary.
 
 Two facts about the self-hosted path that cost real time to learn:
 
@@ -91,9 +93,9 @@ would bite:
   now fixed and guarded by `tests/specs/contrast.spec.ts`.
 - **Deploy-script rollback safety.** The script itself needs another `sudo install` as root to take a
   change; until then a rollback path can only be reasoned about, not exercised.
-- **No uptime check covers `liq.craole.cc` or `tword.craole.cc`.** `sot.craole.cc` resolves but has
-  never been confirmed rendering — the agent's network cannot reach these hosts, so this needs the
-  owner's eyes.
+- **`sot.craole.cc` is still unverified.** It resolves, and nobody has confirmed it is meant to
+  render. `uptime.yml` now probes it and reports the status in the run summary without gating; read
+  that table, and move the probe into the gated list once the answer is known.
 
 ## Verification actually run
 
