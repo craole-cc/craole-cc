@@ -51,6 +51,29 @@ test.describe("Home media", () => {
     }
   });
 
+  test("the home page shows four art tiles, and they decode", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector(".home-highlights__art-grid a", { state: "attached" });
+
+    // Four, chosen at random in SQL per render. The count is the contract; the
+    // choice is not asserted, because four of fifteen can repeat by chance and a
+    // test that fails on coincidence is worse than no test.
+    const tiles = page.locator(".home-highlights__art-grid a img");
+    await expect(tiles).toHaveCount(4);
+
+    for (let index = 0; index < 4; index += 1) {
+      const image = tiles.nth(index);
+      // Lazy: it only decodes once it is near the viewport.
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(
+          async () => image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+          { message: `art tile ${index} did not decode`, timeout: 10_000 },
+        )
+        .toBeGreaterThan(0);
+    }
+  });
+
   test("nothing on the home page is fetched from another origin", async ({ page }) => {
     // A regression here is easy to write and impossible to see: a hotlinked
     // photograph looks fine until the day it does not.

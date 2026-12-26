@@ -23,6 +23,7 @@ pub mod prelude {
     media::{
       Media,
       get_media_by_slug,
+      list_featured_art,
       list_media,
       list_media_by_tag,
       list_media_by_tags,

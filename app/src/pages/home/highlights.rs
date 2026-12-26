@@ -3,7 +3,8 @@ use crate::prelude::*;
 #[component]
 pub fn Highlights() -> impl IntoView {
   let projects = Resource::new(|| (), |()| async move { list_projects().await },);
-  let art = Resource::new(|| (), |()| async move { list_media().await },);
+  // Random four, chosen in SQL: see `list_featured_art`.
+  let art = Resource::new(|| (), |()| async move { list_featured_art(4,).await },);
   let posts = Resource::new(|| (), |()| async move { list_posts().await },);
 
   view! {
@@ -47,7 +48,7 @@ pub fn Highlights() -> impl IntoView {
                   <a href="/art">"View all →"</a>
                 </div>
                 <div class="home-highlights__art-grid">
-                  {art.get().and_then(Result::ok).unwrap_or_default().into_iter().take(4).map(|item| view! {
+                  {art.get().and_then(Result::ok).unwrap_or_default().into_iter().map(|item| view! {
                     <a href=format!("/art/{}", item.slug) aria-label=item.title>
                       <img src=format!("/{}", item.file_path.trim_start_matches('/')) alt=item.alt_text loading="lazy" />
                     </a>

@@ -70,6 +70,53 @@ pub async fn list_media() -> Result<Vec<Media,>, ServerFnError,> {
   )
 }
 
+/// Four photographs drawn at random, for the home page. The limit is a parameter
+/// rather than a constant in the SQL so the query file stays one query.
+#[server(ListFeaturedArt)]
+pub async fn list_featured_art(limit : i64,) -> Result<Vec<Media,>, ServerFnError,> {
+  #[derive(FromRow,)]
+  struct Row {
+    id :         i64,
+    title :      String,
+    slug :       String,
+    caption :    Option<String,>,
+    media_type : String,
+    file_path :  String,
+    alt_text :   String,
+    width :      Option<i64,>,
+    height :     Option<i64,>,
+    sort_order : i64,
+    taken_at :   Option<String,>,
+    created_at : String,
+    tags :       String,
+  }
+  let pool = expect_context::<SqlitePool,>();
+  let rows = query_file_as!(Row, "sql/media/list_random.sql", limit)
+    .fetch_all(&pool,)
+    .await
+    .map_err(|e| ServerFnError::new(e.to_string(),),)?;
+  Ok(
+    rows
+      .into_iter()
+      .map(|r| Media {
+        id :         r.id,
+        title :      r.title,
+        slug :       r.slug,
+        caption :    r.caption,
+        media_type : r.media_type,
+        file_path :  r.file_path,
+        alt_text :   r.alt_text,
+        width :      r.width,
+        height :     r.height,
+        sort_order : r.sort_order,
+        taken_at :   r.taken_at,
+        created_at : r.created_at,
+        tags :       split_tags(&r.tags,),
+      },)
+      .collect(),
+  )
+}
+
 #[server(GetMediaBySlug)]
 pub async fn get_media_by_slug(slug : String,) -> Result<Option<Media,>, ServerFnError,> {
   #[derive(FromRow,)]
