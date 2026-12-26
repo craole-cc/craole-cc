@@ -42,6 +42,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v17
+
       # TEMPORARY: one dispatch fetches the art photographs and commits them, so
       # the browser suite on the following commit can see the files.
       - name: Fetch photographs
@@ -49,8 +52,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          /nix/var/nix/profiles/default/bin/nix develop --accept-flake-config \
-            --command cargo xtask photos:fetch
+          nix develop --accept-flake-config --command cargo xtask photos:fetch
           git add assets/media
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' \
@@ -58,8 +60,6 @@ jobs:
               commit -m 'assets: fetch the photographs'
           git push
 
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v17
 
       - name: Show flake metadata
         run: nix flake metadata --accept-flake-config
