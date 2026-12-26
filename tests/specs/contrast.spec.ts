@@ -114,6 +114,7 @@ test.describe("Contrast", () => {
           detail = `${sample.selector}: ${sample.foreground} on ${sample.background}`;
         }
       }
+      console.log(`${theme} footer brand links: ${worst.toFixed(2)}:1 — ${detail}`);
       expect(worst, `${theme} — ${detail}`).toBeGreaterThanOrEqual(AA_TEXT);
     });
   }
@@ -204,6 +205,7 @@ test.describe("Contrast", () => {
       worst = Math.min(worst, ratio);
     }
 
+    console.log(`white nav text over a white hero: ${worst.toFixed(2)}:1 (${textColor})`);
     expect(
       worst,
       `white nav text over a white hero: ${worst.toFixed(2)}:1 (${textColor})`,
