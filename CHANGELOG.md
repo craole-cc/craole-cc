@@ -10,6 +10,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Build stamp: the credit line names the commit the running site was built from, so a deploy can be
+  identified from the page itself rather than from a runner's log.
+- `cargo xtask photos:fetch` (also `.github/workflows/fetch-photos.yml`) fetches the photograph
+  renditions into `assets/media/` — hero 828/1600 px, discipline cards 600/1000 px, art gallery
+  800/1600 px — prunes files that leave the manifest, and writes `SOURCES.md` beside each group.
+- Home page "Featured art" now draws four tiles at random per render, chosen on the server so the
+  serialised HTML and the hydrated view agree.
+- `tests/specs/home-media.spec.ts`: every photograph the home page shows must answer `200
+  image/jpeg`, no image request may leave the origin, and each random art tile must decode.
+- `tests/specs/hero-carousel.spec.ts`: the carousel must advance, and a failure names the slide state
+  that stopped it.
 - GitHub-native workflow documentation: `AGENTS.md` (branch, label, issue, and pull-request rules), a
   pull request template, issue forms, and `.ai/HANDOFF.md` for session state.
 - `cargo xtask test` (also `mc test`): one test gate with stage flags (`--build`, `--xtask`,
@@ -25,6 +36,23 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - `mc serve` (alias `mc web`) Mission Control commands that start the site with plain `cargo leptos watch`, bypassing the `leptoswatch` port pre-check prompt.
 
 ### Changed
+
+- Photographs are served from this origin instead of a hotlinked CDN: the hero carousel, the
+  discipline cards (small rendition declared through `image-set`), and the art gallery (800 px in the
+  home grid, 1600 px on the art pages).
+- Hero LCP went from 10.5 s to 0.9 s on mobile (Lighthouse mobile 46 → 71, desktop 100), and the page
+  is under a 2.5 s LCP budget on desktop.
+- Static assets are content-addressed through `hash.txt` and stylesheet URLs carry the revision, so a
+  deploy cannot pair a page with CSS from another build.
+- The footer names the branch only when it is not `main`.
+- The deploy job refuses to run when `/usr/local/sbin/craole-cc-deploy` differs from
+  `scripts/deploy-production.sh` — it fails in seconds with the install command instead of deploying
+  with old rules — and verifies `https://craole.cc/` after installing.
+- Project statuses are a claim about reality: retired work is `archived` and sorts last, genuine
+  future work is `planning`, and That Word and Lignum IQ rank above wallter. LMS, gitsy, and say-data
+  are archived; Advent of Code is planned.
+- That Word is on the site, described from its README, with its live link and no `repo_url` (the
+  repository is private).
 
 - A push to `main` must now pass the Playwright suite before it deploys: the workflow gained an
   `e2e` job on the self-hosted runner that seeds the database, starts a fresh server, and runs the
@@ -46,6 +74,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Clarified dev-server ports in README/CONTRIBUTING and aligned the Playwright default `BASE_URL` to 3005; the Nix `leptoswatch` wrapper now also defaults to the `Cargo.toml` site port (3005) instead of overriding it with 3000.
 
 ### Fixed
+
+- Home page media paths: a content path naming a remote file rendered as `//host/…` — a different
+  origin — and 404'd. `Media::src` now leaves an absolute URL absolute and gives a local path exactly
+  one slash; `Media::thumbnail` derives the grid rendition from the same convention.
+- The hero carousel no longer fades to a slide that never arrived: a failed slide is skipped instead
+  of becoming an empty frame.
 
 - Back link alignment: section index headers and article breadcrumbs now share one rail
   (`$back-link-rail` in `style/base/_tokens.scss`), so the button no longer jumps vertically between
