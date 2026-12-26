@@ -10,6 +10,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `.github/workflows/uptime.yml` checks the public endpoints every 15 minutes from a hosted runner —
+  `craole.cc`, `liq.craole.cc`, `tword.craole.cc` — requiring a 200 *and* a marker string, writing a
+  latency table to the run summary. `sot.craole.cc` is probed and reported without gating the run.
+
 - Build stamp: the credit line names the commit the running site was built from, so a deploy can be
   identified from the page itself rather than from a runner's log.
 - `cargo xtask photos:fetch` (also `.github/workflows/fetch-photos.yml`) fetches the photograph
@@ -36,6 +40,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - `mc serve` (alias `mc web`) Mission Control commands that start the site with plain `cargo leptos watch`, bypassing the `leptoswatch` port pre-check prompt.
 
 ### Changed
+
+- `documentation/UPDATING_SITE.md` documents adding a photograph to a `photos:fetch` group, and what
+  a remote image gives up, instead of instructing authors to hotlink Unsplash.
 
 - Photographs are served from this origin instead of a hotlinked CDN: the hero carousel, the
   discipline cards (small rendition declared through `image-set`), and the art gallery (800 px in the
