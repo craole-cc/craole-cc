@@ -198,6 +198,16 @@
   --brand-windows: var(--swatch-windows-blue);
   --brand-x: var(--swatch-x-black);
   --brand-zig: var(--swatch-zig-orange);
+
+  // -- Text-safe variants ────────────────────────────────────
+  // A brand colour as *text* needs 4.5:1 (WCAG AA, small text); as an icon it
+  // needs 3:1. Two brands miss the text threshold on this theme's page
+  // background: Rust's #d34516 measures 4.28:1 and Leptos' #e82d37 4.08:1.
+  // These are the same hue and chroma at the lightness that reaches 5:1, so a
+  // link still reads as the brand. Use the raw --brand-* for icons and large
+  // display text; use these wherever a brand colour is the colour of a sentence.
+  --brand-rust-text: #c63800; // 5.00:1 on --color-bg
+  --brand-leptos-text: #d60e27; // 5.02:1 on --color-bg
 }
 
 // ╔═══════════════════════════════════════════════════════════╗
@@ -220,6 +230,11 @@
   --brand-vscodeinsiders: var(--swatch-vscodeinsiders-green);
   --brand-vscodium: var(--swatch-vscodium-light-coral);
   --brand-x: var(--swatch-x-white);
+
+  // The same rule, the other way up: on a dark surface the text variant is
+  // lighter than the swatch rather than darker.
+  --brand-rust-text: #de5024; // 5.00:1 on --color-bg
+  --brand-leptos-text: #f0373e; // 5.04:1 on --color-bg
 }
 
 // ╔═══════════════════════════════════════════════════════════╗

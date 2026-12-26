@@ -75,6 +75,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Contrast: the footer's "Built with Rust & Leptos" links failed WCAG AA as text — Rust's orange
+  measured 4.28:1 and Leptos' red 4.08:1 on the light page background, against the 4.5:1 small text
+  needs. They now use a text-safe variant of each brand (the same hue and chroma at the lightness that
+  reaches 5:1), and the hover state trades its opacity fade (3.4:1) for an underline.
+- Contrast: white navigation text over the hero could fall to 3.6:1, because the links sit at the
+  weakest corner of the light theme's `160deg` scrim. The mid stop rises from 0.45 to 0.55, which
+  holds 4.8:1 across 1280, 1440 and 1920 wide viewports.
+- `tests/specs/contrast.spec.ts` measures both in the browser — the footer in each theme, and the
+  navigation over a deliberately white hero — so neither can regress quietly.
+
 - Home page media paths: a content path naming a remote file rendered as `//host/…` — a different
   origin — and 404'd. `Media::src` now leaves an absolute URL absolute and gives a local path exactly
   one slash; `Media::thumbnail` derives the grid rendition from the same convention.

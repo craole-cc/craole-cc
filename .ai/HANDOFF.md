@@ -43,7 +43,8 @@ What the site does now that it did not when this file was first written:
 - **Tests that catch invisible failures.** `tests/specs/home-media.spec.ts` asserts that every
   photograph the home page shows answers `200 image/jpeg`, that no image request leaves the origin,
   and that all four random art tiles decode; `hero-carousel.spec.ts` proves the carousel advances and
-  names the slide state that stopped it.
+  names the slide state that stopped it; `contrast.spec.ts` measures WCAG AA in the browser for the
+  footer's brand links (both themes) and for white navigation text over a deliberately white hero.
 
 ## CI
 
@@ -86,8 +87,8 @@ Nothing is queued or scheduled. These are the loose ends the last sessions left,
 would bite:
 
 - **Mobile TBT is 3.5–5 s.** The LCP work is done; total blocking time is what remains. Measure with
-  `mc test --pagespeed`.
-- **Two `color-contrast` audits:** `a.footer__tech` on mobile and `a.site-nav__link` on desktop.
+  `mc test --pagespeed`; it is the only open Lighthouse finding left, since both contrast audits are
+  now fixed and guarded by `tests/specs/contrast.spec.ts`.
 - **Deploy-script rollback safety.** The script itself needs another `sudo install` as root to take a
   change; until then a rollback path can only be reasoned about, not exercised.
 - **No uptime check covers `liq.craole.cc` or `tword.craole.cc`.** `sot.craole.cc` resolves but has

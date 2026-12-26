@@ -66,18 +66,21 @@
   &__tech {
     font-weight: 500;
     text-decoration: none;
-    transition: opacity duration(fast);
+    transition: color duration(fast);
 
+    // ? Underline, not opacity: fading to 75% put these at 3.4:1 and 3.8:1 on
+    // ? the light surface, which is the same failure the resting state had.
     &:hover {
-      opacity: 0.75;
       text-decoration: underline;
     }
 
+    // ? The text-safe variant of each brand: 5:1 on both themes' backgrounds.
+    // ? The raw swatch stays for icons, where 3:1 is the threshold.
     &--rust {
-      color: var(--brand-rust);
+      color: var(--brand-rust-text);
     }
     &--leptos {
-      color: var(--brand-leptos);
+      color: var(--brand-leptos-text);
     }
   }
 }
