@@ -1,7 +1,7 @@
 # Hero photograph sources
 
-The hero carousel serves these from this origin. They are fetched by
-`cargo xtask hero:fetch` from Unsplash, whose licence does not require
+These are served from this origin. They are fetched by
+`cargo xtask photos:fetch` from Unsplash, whose licence does not require
 attribution but does not object to it either — this file is the provenance,
 so provenance is never guessed from a filename later.
 
