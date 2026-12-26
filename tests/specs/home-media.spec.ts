@@ -1,0 +1,72 @@
+import { expect, test } from "../fixtures/base";
+
+/**
+ * Every photograph on the home page comes from this origin.
+ *
+ * The hero and the discipline cards used to hotlink Unsplash. When a third party
+ * stops answering there is no error and nothing turns black — the picture is
+ * simply absent, or a carousel waits for a slide that never arrives. These specs
+ * ask the server for each file the page claims to use, so a missing asset fails
+ * the suite instead of quietly subtracting an image from the page.
+ */
+
+type Page = import("@playwright/test").Page;
+
+/** Resolve a page-relative path against the origin the suite is testing. */
+function absolute(page: Page, path: string): string {
+  return new global.URL(path, new global.URL(page.url()).origin).toString();
+}
+
+test.describe("Home media", () => {
+  test("the discipline cards' photographs are served", async ({ page, request }) => {
+    await page.goto("/");
+    await page.waitForSelector(".discipline__bg[data-card-src]", { state: "attached" });
+
+    const cards = await page.locator(".discipline__bg[data-card-src]").evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        src: node.getAttribute("data-card-src") ?? "",
+        style: node.getAttribute("style") ?? "",
+      })),
+    );
+
+    expect(cards).toHaveLength(3);
+
+    for (const card of cards) {
+      // The fallback `url()` and both `image-set` candidates are in the style.
+      const urls = [...card.style.matchAll(/url\('([^']+)'\)/g)].map((match) => match[1]);
+      expect(urls.length).toBeGreaterThanOrEqual(2);
+
+      for (const path of new Set(urls)) {
+        const response = await request.get(absolute(page, path));
+        console.log(`card photograph: ${response.status()} ${path}`);
+        expect(response.status(), `${path} is missing`).toBe(200);
+        expect(response.headers()["content-type"] ?? "").toContain("image/jpeg");
+      }
+    }
+
+    // The attribute names the rendition a 2x screen gets, which is also the
+    // fallback: one file, both roles.
+    for (const card of cards) {
+      expect(card.style).toContain(`url('${card.src}')`);
+    }
+  });
+
+  test("nothing on the home page is fetched from another origin", async ({ page }) => {
+    // A regression here is easy to write and impossible to see: a hotlinked
+    // photograph looks fine until the day it does not.
+    const remote: string[] = [];
+    page.on("request", (candidate) => {
+      const url = new global.URL(candidate.url());
+      if (url.origin !== new global.URL(page.url()).origin && /\.(jpe?g|png|webp|avif)$/i.test(url.pathname)) {
+        remote.push(candidate.url());
+      }
+    });
+
+    await page.goto("/");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+    // Give the carousel a slot to arm the slides it fades to.
+    await page.waitForTimeout(6000);
+
+    expect(remote).toEqual([]);
+  });
+});

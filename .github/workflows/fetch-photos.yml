@@ -1,9 +1,9 @@
-name: Fetch hero photographs
+name: Fetch photographs
 
-# The hero carousel serves its photographs from this origin (assets/media/hero/),
-# not from Unsplash, because a hotlinked slide that stops answering parks the
+# The hero carousel and the discipline cards serve their photographs from this
+# origin (assets/media/), not from Unsplash, because a hotlinked slide that stops answering parks the
 # carousel on the poster with no visible error. This workflow is how the local
-# copies are (re)produced: it runs the same `cargo xtask hero:fetch` the owner
+# copies are (re)produced: it runs the same `cargo xtask photos:fetch` the owner
 # runs locally, then commits what changed.
 #
 # `workflow_dispatch` only: it downloads, so it must never fire on a push.
@@ -20,12 +20,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: fetch-hero-${{ inputs.branch }}
+  group: fetch-photos-${{ inputs.branch }}
   cancel-in-progress: false
 
 jobs:
   fetch:
-    name: Download hero photographs
+    name: Download photographs
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,17 +40,17 @@ jobs:
       - name: Fetch
         run: |
           set -euo pipefail
-          nix develop --accept-flake-config --command cargo xtask hero:fetch
+          nix develop --accept-flake-config --command cargo xtask photos:fetch
 
       - name: Commit what changed
         run: |
           set -euo pipefail
-          git add assets/media/hero
+          git add assets/media/hero assets/media/disciplines
           if git diff --cached --quiet; then
-            echo "hero photographs are already up to date"
+            echo "photographs are already up to date"
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'assets: fetch the hero photographs'
+              commit -m 'assets: fetch the photographs'
           git push

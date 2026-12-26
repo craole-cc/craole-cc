@@ -1,4 +1,4 @@
-//! Download the curated hero photographs into `assets/media/hero/`.
+//! Download the curated photographs that this site serves itself.
 //!
 //! The carousel used to hotlink Unsplash. That made its one failure mode
 //! invisible: a third party that stops answering leaves every slide unloaded and
@@ -16,17 +16,20 @@ use std::{
   process::{Command, ExitCode},
 };
 
-/// Where the photographs live, relative to the repository root.
-const OUTPUT_DIR: &str = "assets/media/hero";
+/// One set of photographs: where it lives, how wide each rendition is, and the
+/// curated photographs that belong to it. The widths match the constants in the
+/// component that renders them.
+struct Group {
+  directory : &'static str,
+  widths :    &'static [u16],
+  photos :    &'static [(&'static str, &'static str)],
+}
 
-/// Widths to fetch, matching `SLIDE_WIDTHS` in `app/src/pages/home/hero.rs`.
-const WIDTHS: [u16; 2] = [828, 1600];
-
-/// JPEG quality per width. The desktop rendition is asked for less: it is a
-/// full-bleed background under a scrim and a noise layer, where 60 is
-/// indistinguishable and 72 cost a megabyte a slide on the busiest photograph.
+/// JPEG quality per width: the larger a rendition, the more it can give away.
+/// A photograph under a scrim at 1600 is indistinguishable at 60, while a card
+/// photograph at 600 would show the loss.
 const fn quality(width : u16,) -> u16 {
-  if width <= 828 { 78 } else { 60 }
+  if width <= 700 { 78 } else if width <= 1200 { 65 } else { 60 }
 }
 
 /// Anything smaller than this is an error page saved under a `.jpg` name.
@@ -35,33 +38,52 @@ const MIN_BYTES: u64 = 8_000;
 /// The curated photographs, in carousel order; the slugs match `SLIDES` in
 /// `app/src/pages/home/hero.rs`. Only the Unsplash id is kept: the width and
 /// quality are this task's decision, not part of the photograph's identity.
-const SOURCES : &[(&str, &str)] = &[
-  // Bridges
-  ("bridge-01", "photo-1433086966358-54859d0ed716"),
-  ("bridge-02", "photo-1447752875215-b2761acb3c5d"),
-  // Beaches
-  ("beach-01", "photo-1507525428034-b723cf961d3e"),
-  ("beach-02", "photo-1519046904884-53103b34b206"),
-  ("beach-03", "photo-1559128010-7c1ad6e1b6a5"),
-  ("beach-04", "photo-1552465011-b4e21bf6e79a"),
-  // Rivers & Waterfalls
-  ("river-01", "photo-1546587348-d12660c30c50"),
-  ("waterfall-01", "photo-1586348943529-beaae6c28db9"),
-  // Mountains
-  ("mountain-01", "photo-1501854140801-50d01698950b"),
-  ("mountain-02", "photo-1469474968028-56623f02e42e"),
-  ("mountain-03", "photo-1506905925346-21bda4d32df4"),
-  ("mountain-04", "photo-1464822759023-fed622ff2c3b"),
-  // Ruins & Temples
-  ("ruins-01", "photo-1500534314209-a25ddb2bd429"),
-  ("ruins-02", "photo-1555400038-63f5ba517a47"),
-];
+const HERO : Group = Group {
+  directory : "assets/media/hero",
+  widths :    &[828, 1600],
+  photos :    &[
+    // Bridges
+    ("bridge-01", "photo-1433086966358-54859d0ed716"),
+    ("bridge-02", "photo-1447752875215-b2761acb3c5d"),
+    // Beaches
+    ("beach-01", "photo-1507525428034-b723cf961d3e"),
+    ("beach-02", "photo-1519046904884-53103b34b206"),
+    ("beach-03", "photo-1559128010-7c1ad6e1b6a5"),
+    ("beach-04", "photo-1552465011-b4e21bf6e79a"),
+    // Rivers & Waterfalls
+    ("river-01", "photo-1546587348-d12660c30c50"),
+    ("waterfall-01", "photo-1586348943529-beaae6c28db9"),
+    // Mountains
+    ("mountain-01", "photo-1501854140801-50d01698950b"),
+    ("mountain-02", "photo-1469474968028-56623f02e42e"),
+    ("mountain-03", "photo-1506905925346-21bda4d32df4"),
+    ("mountain-04", "photo-1464822759023-fed622ff2c3b"),
+    // Ruins & Temples
+    ("ruins-01", "photo-1500534314209-a25ddb2bd429"),
+    ("ruins-02", "photo-1555400038-63f5ba517a47"),
+  ],
+};
+
+/// The three discipline cards on the home page, in card order; the slugs match
+/// `DISCIPLINES` in `app/src/pages/home/disciplines.rs`.
+const DISCIPLINES : Group = Group {
+  directory : "assets/media/disciplines",
+  widths :    &[600, 1000],
+  photos :    &[
+    ("dev", "photo-1587620962725-abab7fe55159"),
+    ("art", "photo-1518998053901-5348d3961a04"),
+    ("log", "photo-1471107340929-a87cd0f5b5f3"),
+  ],
+};
+
+const GROUPS : &[&Group] = &[&HERO, &DISCIPLINES,];
 
 const USAGE : &str = "\
-usage: cargo xtask hero:fetch [--root <dir>] [--force]
+usage: cargo xtask photos:fetch [--root <dir>] [--force]
 
-Downloads every curated hero photograph into assets/media/hero/ at each width in
-WIDTHS, named <slug>-<width>.jpg, and writes SOURCES.md beside them.
+Downloads every curated photograph - the hero carousel and the discipline cards -
+into its group's directory at each of that group's widths, named
+<slug>-<width>.jpg, and writes SOURCES.md beside them.
 
   --root <dir>   repository root (default: .)
   --force        re-download files that already exist";
@@ -90,38 +112,42 @@ pub fn run(args : &[String],) -> Result<ExitCode, String> {
     index += 1;
   }
 
-  let directory = root.join(OUTPUT_DIR,);
-  fs::create_dir_all(&directory,).map_err(|error| format!("{}: {error}", directory.display()))?;
-
   let mut fetched = 0;
   let mut skipped = 0;
+  let mut pruned = 0;
 
-  for (slug, photo,) in SOURCES {
-    for width in WIDTHS {
-      let destination = directory.join(format!("{slug}-{width}.jpg"),);
-      if destination.exists() && !force {
-        skipped += 1;
-        continue;
+  for group in GROUPS {
+    let directory = root.join(group.directory,);
+    fs::create_dir_all(&directory,).map_err(|error| format!("{}: {error}", directory.display()))?;
+
+    for (slug, photo,) in group.photos {
+      for width in group.widths {
+        let destination = directory.join(format!("{slug}-{width}.jpg"),);
+        if destination.exists() && !force {
+          skipped += 1;
+          continue;
+        }
+        let source = format!(
+          "https://images.unsplash.com/{photo}?auto=format&fit=crop&w={width}&q={}",
+          quality(*width,),
+        );
+        download(&source, &destination,)?;
+        fetched += 1;
+        println!("  {} <- {source}", destination.display());
       }
-      let source = format!(
-        "https://images.unsplash.com/{photo}?auto=format&fit=crop&w={width}&q={}",
-        quality(width,),
-      );
-      download(&source, &destination,)?;
-      fetched += 1;
-      println!("  {} <- {source}", destination.display());
     }
+
+    pruned += prune(&directory, group,)?;
+    write_sources(&directory, group,)?;
+    println!(
+      "{}: {} photographs x {} widths",
+      group.directory,
+      group.photos.len(),
+      group.widths.len(),
+    );
   }
 
-  let pruned = prune(&directory,)?;
-  write_sources(&directory,)?;
-
-  println!(
-    "hero photographs: fetched {fetched}, already present {skipped}, pruned {pruned}, \
-     {} slides x {} widths",
-    SOURCES.len(),
-    WIDTHS.len(),
-  );
+  println!("photographs: fetched {fetched}, already present {skipped}, pruned {pruned}");
   Ok(ExitCode::SUCCESS,)
 }
 
@@ -172,11 +198,11 @@ fn download(source : &str, destination : &Path,) -> Result<(), String> {
 }
 
 /// Record where the photographs came from, beside them.
-fn write_sources(directory : &Path,) -> Result<(), String> {
+fn write_sources(directory : &Path, group : &Group,) -> Result<(), String> {
   let mut page = String::from(
     "# Hero photograph sources\n\n\
-     The hero carousel serves these from this origin. They are fetched by\n\
-     `cargo xtask hero:fetch` from Unsplash, whose licence does not require\n\
+     These are served from this origin. They are fetched by\n\
+     `cargo xtask photos:fetch` from Unsplash, whose licence does not require\n\
      attribution but does not object to it either — this file is the provenance,\n\
      so provenance is never guessed from a filename later.\n\n\
      Files are named `<slug>-<width>.jpg`, where the slug matches `SLIDES` in\n\
@@ -184,7 +210,7 @@ fn write_sources(directory : &Path,) -> Result<(), String> {
      | slug | Unsplash photo |\n\
      | --- | --- |\n",
   );
-  for (slug, photo,) in SOURCES {
+  for (slug, photo,) in group.photos {
     page.push_str(&format!("| `{slug}` | `{photo}` |\n"));
   }
   let path = directory.join("SOURCES.md",);
@@ -194,10 +220,11 @@ fn write_sources(directory : &Path,) -> Result<(), String> {
 /// Remove JPEGs that no longer correspond to a slide, so the directory always
 /// describes the manifest. A superseded rendition left behind is weight the
 /// repository carries forever, and nothing would ever notice it.
-fn prune(directory : &Path,) -> Result<usize, String> {
-  let expected : Vec<String> = SOURCES
+fn prune(directory : &Path, group : &Group,) -> Result<usize, String> {
+  let expected : Vec<String> = group
+    .photos
     .iter()
-    .flat_map(|(slug, _photo,)| WIDTHS.iter().map(move |width| format!("{slug}-{width}.jpg")))
+    .flat_map(|(slug, _photo,)| group.widths.iter().map(move |width| format!("{slug}-{width}.jpg")))
     .collect();
 
   let entries = fs::read_dir(directory,)

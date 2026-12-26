@@ -5,7 +5,27 @@ struct Discipline {
   title :       &'static str,
   description : &'static str,
   path :        &'static str,
-  image :       &'static str,
+  /// Photograph slug, served from `/media/disciplines/` — never hotlinked, so a
+  /// third party cannot take the card's background away and a canvas can read it.
+  slug :        &'static str,
+}
+
+/// Card photographs, downloaded by `cargo xtask photos:fetch`.
+const CARD_WIDTHS : &[u16] = &[600, 1000];
+
+/// `/media/disciplines/<slug>-<width>.jpg`.
+fn card_url(slug : &str, width : u16) -> String { format!("/media/disciplines/{slug}-{width}.jpg") }
+
+/// Two declarations on purpose: a browser without `image-set` keeps the `url`,
+/// and one with it picks by pixel density rather than viewport width. A 1x screen
+/// downloads 600px for a card that is ~460 CSS px wide.
+fn card_style(slug : &str,) -> String {
+  format!(
+    "background-image:url('{}');background-image:image-set(url('{}') 1x,url('{}') 2x)",
+    card_url(slug, CARD_WIDTHS[1],),
+    card_url(slug, CARD_WIDTHS[0],),
+    card_url(slug, CARD_WIDTHS[1],),
+  )
 }
 
 const DISCIPLINES: &[Discipline] = &[
@@ -14,21 +34,21 @@ const DISCIPLINES: &[Discipline] = &[
     title: "Dev",
     description: "Architectural code built with precision and durability for complex problem-solving.",
     path: "/dev",
-    image: "https://images.unsplash.com/photo-1587620962725-abab7fe55159?auto=format&fit=crop&w=1200&q=80",
+    slug: "dev",
   },
   Discipline {
     number: "02",
     title: "Art",
     description: "Visual narratives that transcend the screen. Exploring the intersection of digital medium and human emotion.",
     path: "/art",
-    image: "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=1200&q=80",
+    slug: "art",
   },
   Discipline {
     number: "03",
     title: "Log",
     description: "Documenting the journey. A technical repository of experiments, thoughts, and architectural insights.",
     path: "/log",
-    image: "https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3?auto=format&fit=crop&w=1200&q=80",
+    slug: "log",
   },
 ];
 
@@ -44,7 +64,11 @@ pub fn Disciplines() -> impl IntoView {
           view! {
             <article class="discipline">
               <a href=d.path>
-                <div class="discipline__bg" style=format!("background-image:url('{}')", d.image) />
+                <div
+                  class="discipline__bg"
+                  style=card_style(d.slug)
+                  data-card-src=card_url(d.slug, CARD_WIDTHS[1],)
+                />
                 <div class="discipline__inner">
                   <span class="discipline__number">{d.number}</span>
                   <div class="discipline__body">
