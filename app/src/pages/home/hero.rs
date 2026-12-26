@@ -13,37 +13,43 @@ use {
 #[cfg(feature = "hydrate")]
 use web_sys::HtmlImageElement;
 
+/// Hero photographs, in the order the carousel shows them.
+///
+/// They are served from this origin: `cargo xtask hero:fetch` downloads each one
+/// from Unsplash into `assets/media/hero/` at every entry in `SLIDE_WIDTHS`. They
+/// used to be hotlinked, which made the carousel's only failure mode invisible —
+/// a third party that stops answering (an ad-blocker, a privacy shield, a rate
+/// limit, an outage) leaves every slide unloaded, and the carousel parks on the
+/// poster looking like a working carousel between fades.
 const SLIDES : &[&str] = &[
   // Bridges
-  "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=1920&q=80",
+  "bridge-01",
+  "bridge-02",
   // Beaches
-  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1920&q=80",
+  "beach-01",
+  "beach-02",
+  "beach-03",
+  "beach-04",
   // Rivers & Waterfalls
-  "https://images.unsplash.com/photo-1546587348-d12660c30c50?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1586348943529-beaae6c28db9?auto=format&fit=crop&w=1920&q=80",
+  "river-01",
+  "waterfall-01",
   // Mountains
-  "https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80",
-  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1920&q=80",
+  "mountain-01",
+  "mountain-02",
+  "mountain-03",
+  "mountain-04",
   // Ruins & Temples
-  "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1920&q=80",
+  "ruins-01",
+  "ruins-02",
 ];
 
 const SLIDE_SECS : f64 = 5.0;
 
-/// Widths offered to the browser. A phone takes `640w`; the 1920w original is
-/// only downloaded by a screen that can actually use it.
-const SLIDE_WIDTHS : &[u16] = &[640, 828, 1080, 1440, 1920];
-
-/// The hue sampler draws into a 128×128 canvas, so it reads a 128px rendition
-/// instead of re-downloading the full-size photo (which cost 1.6 MB a slide).
-const HUE_SAMPLE_WIDTH : u16 = 128;
+/// Widths fetched for each slide. A phone takes `828`; the `1600` rendition is
+/// only downloaded by a screen that can use it. 1600 rather than 1920 because the
+/// hero is a full-bleed background under a scrim: at this scale the extra pixels
+/// were a megabyte a slide on the busiest photograph.
+const SLIDE_WIDTHS : &[u16] = &[828, 1600];
 
 /// How many slides past the visible one are fetched ahead. Arming one slide five
 /// seconds before it is needed is a black hero on a slow connection; three is
@@ -62,10 +68,11 @@ const SLIDE_READY : u8 = 2;
 #[cfg(feature = "hydrate")]
 const SLIDE_FAILED : u8 = 3;
 
-/// The same Unsplash photo at another width.
-fn at_width(src : &str, width : u16) -> String {
-  src.replace("w=1920", &format!("w={width}"),)
-}
+/// `/media/hero/<slug>-<width>.jpg` — same origin, so the carousel cannot be
+/// starved by a third party, and the hue sampler can read the bytes (a canvas
+/// drawn from another origin is tainted unless that origin opts into CORS, which
+/// is why the theme colour could fail silently too).
+fn slide_url(slug : &str, width : u16) -> String { format!("/media/hero/{slug}-{width}.jpg") }
 
 /// Fetch a slide, and paint it only once its bytes have arrived.
 ///
@@ -91,7 +98,7 @@ fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
   let Some(element,) = document.get_element_by_id(&format!("hero-slide-{index}"),) else {
     return;
   };
-  let Some(src,) = SLIDES.get(index,) else {
+  let Some(slug,) = SLIDES.get(index,) else {
     return;
   };
   let Ok(image,) = HtmlImageElement::new() else {
@@ -102,7 +109,7 @@ fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
     *state = SLIDE_REQUESTED;
   }
 
-  let url = at_width(src, viewport_width(),);
+  let url = slide_url(slug, viewport_width(),);
   let painted = url.clone();
   let ready_states = Rc::clone(states,);
   let ready = Closure::once(move || {
@@ -176,7 +183,9 @@ fn viewport_width() -> u16 {
 /// part that matters — arm before you fade, and fade only to what has arrived.
 #[cfg(feature = "hydrate")]
 fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
-  let first = at_width(SLIDES[0], HUE_SAMPLE_WIDTH,);
+  // Sampled from the rendition the poster actually paints, so the sample is a
+  // cache hit rather than a second download.
+  let first = slide_url(SLIDES[0], viewport_width(),);
   extract_hue_from_url(&first, set_hue,);
 
   // The poster is painted from the markup, so it starts ready.
@@ -227,18 +236,12 @@ fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
         arm_slide((next + step) % SLIDES.len(), &states,);
       }
 
-      let sample = at_width(SLIDES[next], HUE_SAMPLE_WIDTH,);
+      let sample = slide_url(SLIDES[next], viewport_width(),);
       extract_hue_from_url(&sample, set_hue,);
     },
     Duration::from_secs_f64(SLIDE_SECS,),
   );
 }
-
-/// The width the markup asks for before hydration. The poster ships at the
-/// narrowest rendition, which is the same URL the browser would pick on a phone;
-/// `data-slide-src` records it rather than the 1920 original so the attribute
-/// names the bytes that were actually painted.
-fn viewport_width_for_markup() -> u16 { SLIDE_WIDTHS[0] }
 
 #[component]
 pub fn Hero() -> impl IntoView {
@@ -275,7 +278,7 @@ pub fn Hero() -> impl IntoView {
             // and a background never becomes an LCP candidate - the <img> that
             // used to sit here was itself the element being timed.
             let style = if index == 0 {
-              format!("background-image:url('{}')", at_width(src, SLIDE_WIDTHS[0],))
+              format!("background-image:url('{}')", slide_url(src, SLIDE_WIDTHS[0],))
             } else {
               String::new()
             };
@@ -292,7 +295,7 @@ pub fn Hero() -> impl IntoView {
                 id=format!("hero-slide-{index}")
                 class=class
                 style=style
-                data-slide-src=at_width(src, viewport_width_for_markup())
+                data-slide-src=slide_url(src, SLIDE_WIDTHS[0],)
               ></div>
             }
           })

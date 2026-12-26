@@ -68,11 +68,14 @@ test.describe("Hero carousel", () => {
 
     expect(sources.length).toBeGreaterThan(LOOKAHEAD);
 
-    // The poster plus the lookahead window: the slides the next fades depend on.
+    // The photographs are served from this origin; the attribute is a path, so
+    // resolve it against the page before asking for it.
+    const origin = new global.URL(page.url()).origin;
     for (const source of sources.slice(0, LOOKAHEAD + 1)) {
-      const response = await request.get(source);
+      const response = await request.get(new global.URL(source, origin).toString());
       console.log(`slide source: ${response.status()} ${source}`);
       expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"] ?? "").toContain("image/jpeg");
     }
   });
 });

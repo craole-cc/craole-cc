@@ -6,6 +6,9 @@
 //!   write a shareable report to `.ai/test-reports/latest.md`.
 //! - `serve` — start `cargo leptos watch`, after settling who owns the port
 //!   (`--kill-port` / `--restart`, a prompt, or a refusal).
+//! - `hero:fetch` — download the curated hero photographs into
+//!   `assets/media/hero/`, so the carousel serves them from this origin instead
+//!   of hotlinking them.
 //! - `roadmap-issues` — create the roadmap parent issues and sub-issues from
 //!   `documentation/roadmap/*.md`, attach each sub-issue to its parent, and
 //!   refresh the index table in `documentation/ROADMAP.md`.
@@ -24,6 +27,7 @@ use std::{
   process::{Command, ExitCode},
 };
 
+mod hero;
 mod serve;
 mod test_suite;
 
@@ -56,6 +60,7 @@ fn run() -> Result<ExitCode, String> {
   match command.as_str() {
     "test" => test_suite::run(&rest),
     "serve" => serve::run(&rest,),
+    "hero:fetch" => hero::run(&rest,),
     "roadmap-issues" => roadmap_issues(&rest),
     "-h" | "--help" | "help" => {
       println!("{}", usage());
@@ -70,6 +75,8 @@ fn usage() -> String {
     "usage: cargo xtask <command>",
     "",
     "commands:",
+    "  hero:fetch [--root DIR] [--force]",
+    "      Download the curated hero photographs into assets/media/hero/.",
     "  test [stage flags]   Run the test gate and write .ai/test-reports/latest.md",
     "                       (cargo xtask test --help lists the stages and options)",
     "  roadmap-issues [--dry-run] [--repo OWNER/REPO]",
