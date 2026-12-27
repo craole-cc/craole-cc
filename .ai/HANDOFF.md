@@ -44,7 +44,8 @@ What the site does now that it did not when this file was first written:
   photograph the home page shows answers `200 image/jpeg`, that no image request leaves the origin,
   and that all four random art tiles decode; `hero-carousel.spec.ts` proves the carousel advances and
   names the slide state that stopped it; `contrast.spec.ts` measures WCAG AA in the browser for the
-  footer's brand links (both themes) and for white navigation text over a deliberately white hero.
+  footer's brand links, for the header's text against the background an audit actually computes, and
+  for the rendered pixels over a deliberately white hero.
 
 ## CI
 
@@ -126,6 +127,11 @@ would bite:
   tile looks fine until the day it does not.
 - **A random selection is not asserted in tests.** Four of fifteen can repeat by chance; what is
   asserted is the count and that whichever four are drawn render locally.
+- **Text over imagery needs a background the tooling can compute.** An audit resolves a transparent
+  element against the page background, not the photograph behind it — so a fixed header over a hero
+  reads as white on `#f8f9f5` however dark the scrim is. Legibility and the audit are two different
+  problems, and the header now solves both: its own `rgb(0 0 0 / 0.58)` background for the audit, the
+  hero's scrim for the photograph.
 - **Playwright is chromium-only.** firefox and webkit need system libraries this flake does not ship,
   and `playwright install --with-deps` is banned on NixOS — plain `install chromium`.
   `pnpm install` can bump `@playwright/test`; if every spec fails at launch, that is the fix.
