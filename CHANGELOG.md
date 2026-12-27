@@ -86,11 +86,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
   measured 4.28:1 and Leptos' red 4.08:1 on the light page background, against the 4.5:1 small text
   needs. They now use a text-safe variant of each brand (the same hue and chroma at the lightness that
   reaches 5:1), and the hover state trades its opacity fade (3.4:1) for an underline.
-- Contrast: white navigation text over the hero could fall to 3.6:1, because the links sit at the
-  weakest corner of the light theme's `160deg` scrim. The mid stop rises from 0.45 to 0.55, which
-  holds 4.8:1 across 1280, 1440 and 1920 wide viewports.
-- `tests/specs/contrast.spec.ts` measures both in the browser — the footer in each theme, and the
-  navigation over a deliberately white hero — so neither can regress quietly.
+- Contrast: the light theme's header was white text on a transparent bar over the hero. Contrast
+  tooling resolves a transparent element against the *page* background, where white measured 1.05:1 —
+  and no scrim on the hero could answer it, because the fixed header is not a child of the hero. The
+  bar now paints `rgb(0 0 0 / 0.58)` with a feathered lower edge: 5.5:1 for the links and 5.4:1 for
+  the ⌘K hint against that page background. The light theme's hero scrim keeps its 0.55 mid stop,
+  which is what keeps the text legible over a bright photograph rather than merely computable.
+- `tests/specs/contrast.spec.ts` measures all three things in the browser: the footer's brand links in
+  each theme, the header's text against the composite an audit computes, and the rendered pixels over
+  a deliberately white hero.
 
 - Home page media paths: a content path naming a remote file rendered as `//host/…` — a different
   origin — and 404'd. `Media::src` now leaves an absolute URL absolute and gives a local path exactly

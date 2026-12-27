@@ -15,11 +15,30 @@
     box-shadow duration(xslow) ease;
   animation: nav-appear 0.5s ease both;
 
-  // Light mode: stay transparent over hero
+  // Light mode over the hero.
+  //
+  // This used to be transparent, which is what a full-bleed hero wants — but the
+  // links are white and contrast tooling resolves a transparent element against
+  // the *page* background (#f8f9f5 here), where white reads 1.05:1. Lighthouse
+  // does exactly that, and no scrim on the hero can answer it: the header is
+  // fixed, so the hero is not an ancestor. The bar owns a background instead.
+  //
+  // 0.58 black puts white text at 5.6:1 and the ⌘K hint at 5.4:1 against this
+  // theme's page background. The feather below keeps the edge from cutting a
+  // line across the photograph.
   [data-theme="light"] &:not(.site-nav--scrolled) {
-    background: transparent;
+    background-color: rgb(0 0 0 / 0.58);
     border-bottom: none;
     box-shadow: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 100% 0 auto 0;
+      height: spacing(6);
+      background: linear-gradient(to bottom, rgb(0 0 0 / 0.58), rgb(0 0 0 / 0));
+      pointer-events: none;
+    }
   }
 
   &--scrolled {
