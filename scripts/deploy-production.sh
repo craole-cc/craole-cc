@@ -4,6 +4,9 @@ set -euo pipefail
 
 # Production deployment helper. It is intentionally root-owned and invoked by
 # the dedicated GitHub Actions runner through a narrow sudoers rule.
+#
+# Exit codes: 0 deployed; 1 the deploy did not go out and production is serving
+# the previous release; 2 production is not serving at all.
 
 APP_ROOT=/opt/craole-cc
 RELEASES="$APP_ROOT/releases"
@@ -11,10 +14,39 @@ CURRENT="$APP_ROOT/current"
 WORKSPACE=/opt/actions-runner/_work/craole-cc/craole-cc
 SERVICE=craole-cc.service
 DATABASE=/var/lib/craole-cc/portfolio.db
+SERVICE_URL=http://127.0.0.1:3000
+# A cold start after the database swap is not instant. 60 s is long enough not to
+# roll back a healthy release and short enough that a broken one fails the job
+# instead of the visitors.
+HEALTH_ATTEMPTS=30
+HEALTH_INTERVAL=2
 
+# Every caller of this runs while the previous release is still (or is being
+# returned to) service, so it reports exit 1 - not the 2 that means the box is
+# down.
 fail() {
   printf 'deployment error: %s\n' "$*" >&2
   exit 1
+}
+
+# Serving means the unit is up *and* both routes answer: `/` is the shell every
+# request needs, `/dev` reads the database `sync-db` just wrote, so a release that
+# starts but cannot read it fails here rather than in front of a visitor.
+serving() {
+  systemctl is-active --quiet "$SERVICE" \
+    && curl --fail --silent --show-error "$SERVICE_URL/" >/dev/null \
+    && curl --fail --silent --show-error "$SERVICE_URL/dev" >/dev/null
+}
+
+wait_for_serving() {
+  local attempt
+  for ((attempt = 1; attempt <= HEALTH_ATTEMPTS; attempt++)); do
+    if serving; then
+      return 0
+    fi
+    sleep "$HEALTH_INTERVAL"
+  done
+  return 1
 }
 
 [ "$(id -u)" -eq 0 ] || fail 'must run as root'
@@ -66,8 +98,14 @@ cp --reflink=auto --preserve=mode,ownership,timestamps "$DATABASE" "$staged_data
 
 if ! "$WORKSPACE/target/debug/content" sync-db "$WORKSPACE" "sqlite://$staged_database"; then
   rm -f -- "$staged_database"
-  systemctl start "$SERVICE"
-  fail 'content database synchronization failed'
+  systemctl start "$SERVICE" || true
+  # The live database was never swapped, so the old release should come straight
+  # back - but "should" is how a site stays down unnoticed.
+  if wait_for_serving; then
+    fail 'content database synchronization failed; the previous release is serving'
+  fi
+  printf 'content database synchronization failed AND the previous release is not serving\n' >&2
+  exit 2
 fi
 
 chown caddy:caddy "$staged_database"
@@ -78,28 +116,32 @@ ln -sfn "$release" "$APP_ROOT/current.next"
 mv -Tf "$APP_ROOT/current.next" "$CURRENT"
 systemctl start "$SERVICE"
 
-healthy=0
-for _ in {1..15}; do
-  if systemctl is-active --quiet "$SERVICE" \
-    && curl --fail --silent --show-error http://127.0.0.1:3000/ >/dev/null \
-    && curl --fail --silent --show-error http://127.0.0.1:3000/dev >/dev/null; then
-    healthy=1
-    break
-  fi
-  sleep 2
-done
-
-if [ "$healthy" -ne 1 ]; then
-  printf 'new release failed health check; rolling back release and database\n' >&2
+if ! wait_for_serving; then
+  printf 'new release is not serving; restoring the previous release and database\n' >&2
   systemctl stop "$SERVICE" || true
   cp --reflink=auto --preserve=mode,ownership,timestamps "$database_backup" "$DATABASE"
   rm -f -- "$DATABASE-wal" "$DATABASE-shm"
-  if [ -n "$old_release" ] && [ -d "$old_release" ]; then
-    ln -sfn "$old_release" "$APP_ROOT/current.next"
-    mv -Tf "$APP_ROOT/current.next" "$CURRENT"
+
+  if [ -z "$old_release" ] || [ ! -d "$old_release" ]; then
+    printf 'no previous release to restore: production is down and needs a human\n' >&2
+    exit 2
   fi
+
+  ln -sfn "$old_release" "$APP_ROOT/current.next"
+  mv -Tf "$APP_ROOT/current.next" "$CURRENT"
   systemctl start "$SERVICE" || true
-  exit 1
+
+  # The rollback has to be verified too. A deploy that failed and rolled back
+  # cleanly is an incident read about in the morning; one whose rollback also
+  # does not serve means production is down now. Both used to exit 1, so the
+  # runner could not tell them apart.
+  if wait_for_serving; then
+    printf 'rolled back to %s; it is serving\n' "${old_release##*/}" >&2
+    exit 1
+  fi
+
+  printf 'deploy failed AND the rollback is not serving: production is down\n' >&2
+  exit 2
 fi
 
 # Keep the active release and the previous rollback target. Pruning is best
@@ -112,5 +154,21 @@ find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
       [ "$candidate" = "$old_release" ] && continue
       rm -rf -- "$candidate"
     done
+
+# A deploy that failed before the swap can leave its staged copy behind; it is
+# superseded the moment this one succeeded.
+find "$(dirname "$DATABASE")" -maxdepth 1 -type f \
+  -name "$(basename "$DATABASE").stage-*" -delete 2>/dev/null || true
+
+# Every deploy also leaves the copy of the database it replaced. Without this
+# they accumulate for the life of the box, so keep the same depth as the
+# releases. Best effort, like the release pruning above.
+find "$(dirname "$DATABASE")" -maxdepth 1 -type f \
+  -name "$(basename "$DATABASE").backup-*" -printf '%T@ %p\n' \
+  | sort -nr \
+  | awk 'NR > 5 {sub(/^[^ ]+ /, ""); print}' \
+  | while read -r candidate; do
+      rm -f -- "$candidate"
+    done || true
 
 printf 'deployed %s\n' "$release"

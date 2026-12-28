@@ -127,6 +127,12 @@ would bite:
   tile looks fine until the day it does not.
 - **A random selection is not asserted in tests.** Four of fifteen can repeat by chance; what is
   asserted is the count and that whichever four are drawn render locally.
+- **A rollback nobody verified is not a recovery.** `deploy-production.sh` exits 1 when production
+  is serving the previous release and 2 when it is serving nothing, and it waits for the unit to
+  answer both `/` and `/dev` after restoring it. `fail()` therefore means "the old release is
+  up", never "the box is down" — and the script is root-owned at
+  `/usr/local/sbin/craole-cc-deploy`, so any change to it must be installed before the deploy job
+  will accept a release (it diffs the two first).
 - **An overlay belongs to the page, not to the component that opens it.** The header is `position:
   fixed` with a `z-index`, so it is a stacking context: anything rendered inside it can only stack
   against its siblings, and `backdrop-filter` (the scrolled state) additionally adopts fixed
