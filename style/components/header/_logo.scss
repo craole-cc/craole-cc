@@ -6,12 +6,8 @@
   gap: spacing(2);
   text-decoration: none;
   flex-shrink: 0;
-  color: #fff;
+  color: var(--nav-fg);
   transition: opacity duration(fast), color duration(slow);
-
-  .site-nav--scrolled & {
-    color: var(--color-text); // Better contrast
-  }
 
   &:hover {
     opacity: 0.8;

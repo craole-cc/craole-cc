@@ -143,6 +143,12 @@ would bite:
   descendants and anchors them to the header's box. The palette therefore keeps its open flag in
   context (`SearchContext`), renders its trigger in the header, and mounts its overlay at the shell —
   with the header one layer *above* the dim, because the navigation is what the palette is for.
+- **The bar's foreground is a token, not a per-element decision.** `--nav-fg` and `--nav-muted` on
+  `.site-nav` answer for all four states it can be in (over a photograph, over the scrolled surface,
+  over the light theme's frosted glass, over the search palette's dim layer). A new element in the
+  bar inherits the right colour; it does not guess white. Because the properties switch instantly while
+  the *surface* transitions over `duration(xslow)`, anything that flips `data-theme` and then measures must
+  wait out that transition — measured inside it, the bar is white text on the previous theme's glass.
 - **Never transition an inherited custom property that tokens derive from.** `--hue` feeds every
   colour token, so `transition: --hue 1.5s` on `:root` is a 1.5 s promise to restyle the entire
   document on every frame — invisible on a laptop, 2.7 s of blocking on a phone. Animate a second,

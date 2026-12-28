@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "../fixtures/base";
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -20,6 +22,37 @@ import { expect, test } from "../fixtures/base";
 
 /** WCAG AA for text below 18.66px bold / 24px regular. */
 const AA_TEXT = 4.5;
+
+/**
+ * Apply a theme, and let the bar finish becoming it.
+ *
+ * The custom properties behind the header switch instantly, but its *surface*
+ * transitions over `duration(xslow)` — 400ms. Measured inside that window the text
+ * is already the new theme's colour while the background is still the old theme's,
+ * and the pair (white on light glass, say) belongs to no theme a visitor can sit
+ * and read. Both sides of every pair are checked here, so the measurement has to
+ * wait for the bar to stop moving.
+ */
+const setTheme = async (page: Page, theme: "light" | "dark") => {
+  await page.evaluate(async (value) => {
+    document.documentElement.setAttribute("data-theme", value);
+    window.scrollTo(0, 0);
+
+    const frames = () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+
+    // A frame for the attribute to take effect, then whatever transition it started.
+    await frames();
+    const nav = document.querySelector(".site-nav");
+    await Promise.race([
+      Promise.all((nav?.getAnimations() ?? []).map((motion) => motion.finished.catch(() => undefined))),
+      new Promise((resolve) => setTimeout(resolve, 1_000)),
+    ]);
+    await frames();
+  }, theme);
+};
 
 type Sample = {
   selector: string;
@@ -111,9 +144,7 @@ test.describe("Contrast", () => {
   for (const theme of ["light", "dark"] as const) {
     // `mobilePage`: the viewport the audit reported the footer failure from.
     test(`the footer's brand links reach AA in ${theme}`, async ({ mobilePage: page }) => {
-      await page.evaluate((value) => {
-        document.documentElement.setAttribute("data-theme", value);
-      }, theme);
+      await setTheme(page, theme);
 
       // "Built with Rust & Leptos" — small text, so 4.5:1 applies, not 3:1.
       const sampled = (await page.evaluate(measureText, [
@@ -136,10 +167,7 @@ test.describe("Contrast", () => {
     test(`the header's text reaches AA against the header in ${theme}`, async ({
       desktopPage: page,
     }) => {
-      await page.evaluate((value) => {
-        document.documentElement.setAttribute("data-theme", value);
-        window.scrollTo(0, 0);
-      }, theme);
+      await setTheme(page, theme);
 
       const sampled = (await page.evaluate(measureText, [
         ".site-nav__link",
@@ -160,10 +188,7 @@ test.describe("Contrast", () => {
   }
 
   test("white nav links stay readable over a white hero", async ({ desktopPage: page }) => {
-    await page.evaluate(() => {
-      document.documentElement.setAttribute("data-theme", "light");
-      window.scrollTo(0, 0);
-    });
+    await setTheme(page, "light");
 
     // The worst input, pinned: a white hero. The slides sit below the scrim, so a
     // white layer inserted into the backdrop paints exactly what the brightest

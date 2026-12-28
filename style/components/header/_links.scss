@@ -56,11 +56,7 @@
     padding: spacing(2) spacing(3);
     font-size: 0.8rem;
     border-radius: radius(md);
-    color: #fff;
-
-    .site-nav--scrolled & {
-      color: var(--color-text-faint); // Better contrast
-    }
+    color: var(--nav-fg);
 
     &::after {
       content: "";
