@@ -3,7 +3,11 @@
 .site-nav {
   position: fixed;
   inset: 0 0 auto 0;
-  z-index: layer(nav);
+  // Above the palette's backdrop rather than below it: this element is a
+  // stacking context of its own, so a dim layer at layer(modal) painted over it
+  // buries the very navigation that opened the palette. The panel sits one step
+  // higher again.
+  z-index: calc(#{layer(modal)} + 1);
   height: size(header);
   padding: 0 spacing(4);
   background: transparent;
@@ -26,7 +30,10 @@
   // 0.58 black puts white text at 5.6:1 and the ⌘K hint at 5.4:1 against this
   // theme's page background. The feather below keeps the edge from cutting a
   // line across the photograph.
-  [data-theme="light"] &:not(.site-nav--scrolled) {
+  // `--overlaid`: the palette is open, and its dim layer already darkens this
+  // strip — painting the bar's own surface on top of that would leave a darker
+  // band where the navigation used to be.
+  [data-theme="light"] &:not(.site-nav--scrolled):not(.site-nav--overlaid) {
     background-color: rgb(0 0 0 / 0.58);
     border-bottom: none;
     box-shadow: none;

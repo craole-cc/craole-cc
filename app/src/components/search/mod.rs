@@ -3,6 +3,7 @@ mod hooks;
 mod result;
 mod results;
 mod server;
+mod state;
 mod tags;
 mod trigger;
 mod types;
@@ -21,6 +22,7 @@ pub use {
   result::*,
   results::*,
   server::*,
+  state::*,
   tags::*,
   trigger::*,
   types::*,
@@ -31,7 +33,10 @@ pub mod prelude {
   pub use super::{
     Item as SearchResult,
     Kind as SearchKind,
-    Search,
+    SearchContext,
+    SearchLayer,
+    SearchOverlay,
     Tags as ContextTags,
+    Trigger as SearchTrigger,
   };
 }

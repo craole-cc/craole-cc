@@ -1,9 +1,15 @@
 use super::_prelude::*;
 
+/// The dim layer and the panel.
+///
+/// Mounted at the root of the shell by [`SearchLayer`], so its `z-index` answers
+/// to the page: the header can then sit above the dim — it is the thing the nav
+/// is *for* — instead of being buried by its own overlay.
 #[component]
 #[allow(clippy::must_use_candidate)]
-pub fn Search() -> impl IntoView {
-  let (open, set_open,) = signal(false,);
+pub fn SearchOverlay() -> impl IntoView {
+  let SearchContext { open, .. } = expect_context::<SearchContext,>();
+  let set_open = open.write_only();
   let (query, set_query,) = signal(String::new(),);
   let input_ref = NodeRef::<LeptosInput,>::new();
 
@@ -24,7 +30,7 @@ pub fn Search() -> impl IntoView {
   );
 
   use_spotlight_keyboard(set_open,);
-  use_focus_on_open(open, set_query, input_ref,);
+  use_focus_on_open(open.read_only(), set_query, input_ref,);
 
   let placeholder = move || match current_path().as_str() {
     | "/dev" => "Search projects, tags…",
@@ -34,8 +40,6 @@ pub fn Search() -> impl IntoView {
   };
 
   view! {
-    <Trigger set_open=set_open />
-
     <Show when=move || open.get()>
       <div class="spotlight__backdrop" on:click=move |_| set_open.set(false) />
 

@@ -33,9 +33,20 @@ pub fn Header() -> impl IntoView {
 
   let (open, set_open,) = signal(false,);
 
+  // The palette is open on top of the bar, so the bar says so: over the dim layer
+  // its own translucent surface would read as a darker strip across the top.
+  let SearchContext { open : palette, .. } = expect_context::<SearchContext,>();
+
   view! {
     <header class=move || {
-      if scrolled.get() || !is_home() { "site-nav site-nav--scrolled" } else { "site-nav" }
+      let mut class = String::from("site-nav");
+      if scrolled.get() || !is_home() {
+        class.push_str(" site-nav--scrolled");
+      }
+      if palette.get() {
+        class.push_str(" site-nav--overlaid");
+      }
+      class
     }>
       <div class="site-nav__inner">
         <Logo />

@@ -82,6 +82,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The search palette no longer obscures the header. Its dim layer and panel were rendered *inside*
+  `.site-nav` — a fixed, `backdrop-filter`ed stacking context — so the backdrop painted over the
+  bar's own logo, links and trigger, leaving a grey strip where the navigation had been, and the
+  `backdrop-filter` on the scrolled header re-anchored the fixed panel to a 60px box. The open flag
+  now lives in context: the header renders only the trigger, and the overlay mounts at the root of
+  the shell, above the page and below the header's new `layer(modal) + 1`. While the palette is open
+  the bar drops its own surface, so the dim reads evenly across the top.
+
 - Mobile main-thread cost: `--hue` was transitioned on `:root`, and every token derives from it —
   `--color-bg`, `--color-text`, `--color-border` and the rest — so each write (once at hydration,
   again on every carousel tick, every 5 s) bought 1.5 s of re-resolving **every element's** style. On
