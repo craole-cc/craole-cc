@@ -51,6 +51,32 @@ test.describe("Home media", () => {
     }
   });
 
+  test("every hero rendition the carousel can ask for is served", async ({ page, request }) => {
+    await page.goto("/");
+    await page.waitForSelector(".hero__slide[data-slide-src]", { state: "attached" });
+
+    // The markup promises the 828 rendition; a desktop re-arms the same slide at
+    // 1600 once it hydrates, so one render only ever names half the files that
+    // have to exist. Both are asked for here — the discipline and art cards were
+    // covered and the hero was not, which is how a broken slide could reach
+    // production with a green suite.
+    const promised = await page
+      .locator(".hero__slide[data-slide-src]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("data-slide-src") ?? "").filter(Boolean),
+      );
+    expect(promised.length).toBeGreaterThan(0);
+
+    const paths = new Set(promised.flatMap((path) => [path, path.replace("-828.jpg", "-1600.jpg")]));
+
+    for (const path of paths) {
+      const response = await request.get(absolute(page, path));
+      console.log(`hero photograph: ${response.status()} ${path}`);
+      expect(response.status(), `${path} is missing`).toBe(200);
+      expect(response.headers()["content-type"] ?? "").toContain("image/jpeg");
+    }
+  });
+
   test("the home page shows four art tiles, and they decode", async ({ page, request }) => {
     await page.goto("/");
     await page.waitForSelector(".home-highlights__art-grid a", { state: "attached" });
