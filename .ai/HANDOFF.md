@@ -127,6 +127,11 @@ would bite:
   tile looks fine until the day it does not.
 - **A random selection is not asserted in tests.** Four of fifteen can repeat by chance; what is
   asserted is the count and that whichever four are drawn render locally.
+- **Never transition an inherited custom property that tokens derive from.** `--hue` feeds every
+  colour token, so `transition: --hue 1.5s` on `:root` is a 1.5 s promise to restyle the entire
+  document on every frame — invisible on a laptop, 2.7 s of blocking on a phone. Animate a second,
+  narrow property that only the elements which *show* the value inherit (`--hue-ease` on `.hero`), and
+  the same easing costs nothing.
 - **Text over imagery needs a background the tooling can compute.** An audit resolves a transparent
   element against the page background, not the photograph behind it — so a fixed header over a hero
   reads as white on `#f8f9f5` however dark the scrim is. Legibility and the audit are two different
