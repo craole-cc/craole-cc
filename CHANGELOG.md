@@ -82,6 +82,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The hero no longer goes black between slides. A slide's background was set from `onload`, which means
+  the bytes arrived, not that there is a bitmap to paint - and because the crossfade starts on the
+  class change rather than on the paint, the incoming slide could be opaque and blank until the
+  decoder caught up, showing the hero's own `#0d1117` for as long as a megabyte of JPEG takes on a
+  phone. It now waits for `decode()` before painting and marking the slide ready, so the fade only
+  ever starts towards something visible.
+
+- `tests/specs/home-media.spec.ts` now asks for every hero rendition the carousel can request, at both
+  widths. The discipline cards and art tiles were covered and the hero was not.
+
 - The deploy script now verifies its own rollback. A failed health check still restores the previous
   release and database, but then waits for that release to answer `/` and `/dev` and says which of
   the two happened: **exit 1** means the deploy did not go out and the previous release is serving,

@@ -11,7 +11,10 @@ use {
 };
 
 #[cfg(feature = "hydrate")]
-use web_sys::HtmlImageElement;
+use {
+  wasm_bindgen_futures::JsFuture,
+  web_sys::HtmlImageElement,
+};
 
 /// Hero photographs, in the order the carousel shows them.
 ///
@@ -112,11 +115,23 @@ fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
   let url = slide_url(slug, viewport_width(),);
   let painted = url.clone();
   let ready_states = Rc::clone(states,);
+  // `onload` means the bytes arrived, not that there is a bitmap to paint. The
+  // background used to be set right here, and because the fade starts on the
+  // class change rather than on the paint, the incoming slide could be opaque
+  // and blank until the decoder caught up - the hero's own `#0d1117` for as long
+  // as a megabyte of JPEG takes to decode on a phone. `decode()` resolves when
+  // the frame is ready, so the fade only ever starts towards something visible.
+  let decode_target = image.clone();
   let ready = Closure::once(move || {
-    let _ = element.set_attribute("style", &format!("background-image:url('{painted}');"),);
-    if let Some(state,) = ready_states.borrow_mut().get_mut(index,) {
-      *state = SLIDE_READY;
-    }
+    spawn_local(async move {
+      if let Ok(promise,) = decode_target.decode() {
+        let _ = JsFuture::from(promise,).await;
+      }
+      let _ = element.set_attribute("style", &format!("background-image:url('{painted}');"),);
+      if let Some(state,) = ready_states.borrow_mut().get_mut(index,) {
+        *state = SLIDE_READY;
+      }
+    },);
   },);
 
   let failed_states = Rc::clone(states,);

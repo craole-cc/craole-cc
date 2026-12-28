@@ -127,6 +127,10 @@ would bite:
   tile looks fine until the day it does not.
 - **A random selection is not asserted in tests.** Four of fifteen can repeat by chance; what is
   asserted is the count and that whichever four are drawn render locally.
+- **`onload` is not "can paint".** An `Image.onload` fires when the bytes are in, and a background set
+  there can be assigned to an opaque element that has nothing to draw until the decoder finishes —
+  which reads as a black hero between slides. Wait for `HtmlImageElement::decode()` before painting
+  or before marking a slide ready.
 - **A rollback nobody verified is not a recovery.** `deploy-production.sh` exits 1 when production
   is serving the previous release and 2 when it is serving nothing, and it waits for the unit to
   answer both `/` and `/dev` after restoring it. `fail()` therefore means "the old release is
