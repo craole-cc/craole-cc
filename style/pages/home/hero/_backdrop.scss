@@ -49,9 +49,9 @@
     z-index: 1;
     background: linear-gradient(
       160deg,
-      oklch(0.08 0.02 var(--hue) / 0.8) 0%,
-      oklch(0.08 0.02 var(--hue) / 0.6) 50%,
-      oklch(0.05 0.01 var(--hue) / 0.85) 100%
+      oklch(0.08 0.02 var(--hue-ease) / 0.8) 0%,
+      oklch(0.08 0.02 var(--hue-ease) / 0.6) 50%,
+      oklch(0.05 0.01 var(--hue-ease) / 0.85) 100%
     );
 
     // ? The light-theme scrim is thinner than the dark one, and the navigation
@@ -64,9 +64,9 @@
     [data-theme="light"] & {
       background: linear-gradient(
         160deg,
-        oklch(0.12 0.02 var(--hue) / 0.65) 0%,
-        oklch(0.1 0.02 var(--hue) / 0.55) 50%,
-        oklch(0.08 0.01 var(--hue) / 0.7) 100%
+        oklch(0.12 0.02 var(--hue-ease) / 0.65) 0%,
+        oklch(0.1 0.02 var(--hue-ease) / 0.55) 50%,
+        oklch(0.08 0.01 var(--hue-ease) / 0.7) 100%
       );
     }
   }

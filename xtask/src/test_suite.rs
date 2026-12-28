@@ -695,6 +695,9 @@ fn lighthouse(
   println!("  {label}: {perf} perf, {a11y} a11y, {seo} seo");
   println!("  LCP {lcp} | CLS {cls} | {weight} | {count} requests");
   println!("  FCP {fcp} | SI {si} | TBT {tbt} | TTI {tti}");
+  for line in main_thread(&data) {
+    println!("  main thread: {line}");
+  }
   println!("  LCP element: {}", lcp_element(&data));
   for line in opportunities(&data) {
     println!("    ~ {line}");
@@ -729,6 +732,60 @@ fn written(dir: &Path) -> String {
     return "no files".to_owned();
   }
   names.join(", ")
+}
+
+/// Where the main thread went, in Lighthouse's own categories, and the shape of
+/// the blocking tasks.
+///
+/// Total blocking time is one number, and a bad one says nothing about the
+/// cause: "Style & Layout 2811 ms" and "Script Evaluation 661 ms" are different
+/// bugs, and a task list that clusters on a five-second boundary names the code
+/// responsible. Printing all of it beside the score means one run answers what
+/// would otherwise take several rounds of poking at the JSON by hand.
+fn main_thread(data: &serde_json::Value) -> Vec<String> {
+  let mut lines = Vec::new();
+
+  if let Some(items) = data["audits"]["mainthread-work-breakdown"]["details"]["items"].as_array() {
+    let mut groups: Vec<(String, f64)> = items
+      .iter()
+      .filter_map(|item| {
+        let label = item["groupLabel"].as_str()?.to_owned();
+        Some((label, item["duration"].as_f64()?))
+      })
+      .collect();
+    groups.sort_by(|left, right| right.1.total_cmp(&left.1));
+    let top: Vec<String> = groups
+      .iter()
+      .take(3)
+      .map(|(label, ms)| format!("{label} {ms:.0} ms"))
+      .collect();
+    if !top.is_empty() {
+      lines.push(top.join(" · "));
+    }
+  }
+
+  if let Some(items) = data["audits"]["long-tasks"]["details"]["items"].as_array()
+    && !items.is_empty()
+  {
+    let tasks: Vec<(f64, f64)> = items
+      .iter()
+      .filter_map(|task| Some((task["startTime"].as_f64()?, task["duration"].as_f64()?)))
+      .collect();
+    let total: f64 = tasks.iter().map(|(_, duration)| *duration).sum();
+    let first = tasks.iter().map(|(start, _)| *start).fold(f64::INFINITY, f64::min);
+    let last = tasks
+      .iter()
+      .map(|(start, duration)| start + duration)
+      .fold(0.0, f64::max);
+    let worst = tasks.iter().map(|(_, duration)| *duration).fold(0.0, f64::max);
+    let span = last - first;
+    lines.push(format!(
+      "blocking {} tasks, {total:.0} ms total, spanning {span:.0} ms from {first:.0} ms, worst {worst:.0} ms",
+      tasks.len()
+    ));
+  }
+
+  lines
 }
 
 /// Lighthouse's own savings estimates, largest first: what to fix next in its

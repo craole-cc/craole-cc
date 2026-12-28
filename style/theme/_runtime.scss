@@ -6,13 +6,13 @@
 //   CSS @property registrations tell the browser the type of a custom property,
 //   which enables it to interpolate (animate/transition) values.
 //
-//   Without @property, transitioning --hue from 164 to 220 would snap
+//   Without @property, transitioning --hue-ease from 164 to 220 would snap
 //   instantly because the browser treats unregistered custom properties as
 //   opaque strings. With @property + syntax: "<number>", the browser knows
 //   it's a number and can tween it.
 //
-//   This creates the smooth hue-rotation effect when the user switches themes
-//   or when a future hue-transition feature is added.
+//   This is what lets the hero's hue rotation ease instead of jumping as the
+//   photographs change.
 //
 // WHY SEPARATE FROM _tokens.scss
 //   @property must be declared at the top level (not inside a selector).
@@ -27,7 +27,8 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // -- Register --hue as an animatable number ────────────────────────────────────
-// This enables: transition: --hue 1.5s ease
+// This keeps --hue typed for its consumers; it is never transitioned (see the
+// end of this file for why).
 // Without this, --hue is an opaque string and cannot be interpolated.
 @property --hue {
   syntax: "<number>";
@@ -36,22 +37,33 @@
 }
 
 // -- Register --chroma as an animatable number ─────────────────────────────────
-// Allows saturation to animate during theme transitions alongside hue,
-// preventing a jarring chroma snap while the hue is smoothly rotating.
+// Registered so a future transition can tween saturation; nothing animates it
+// today, so it costs nothing.
 @property --chroma {
   syntax: "<number>";
   inherits: true;
   initial-value: 0.2; // matches :root default in _tokens.scss
 }
 
-// -- Theme transition ──────────────────────────────────────────────────────────
-// Applied to :root so all derived values (which reference --hue and --chroma
-// via var()) re-paint with the eased interpolated value.
+// -- The animated hue, scoped to where it is visible ───────────────────────────
 //
-// 1.5s is slow enough to feel considered without being sluggish.
-// The background-color + color transitions on body (in _globals.scss) are
-// shorter (200ms) because surface colours update instantly feels snappier
-// than waiting for the full hue rotation.
-:root {
-  transition: --hue 1.5s ease, --chroma 1.5s ease;
+// `--hue` itself is deliberately NOT transitioned. It is inherited, and every
+// token derives from it (`--color-bg`, `--color-text`, `--color-border`, …), so
+// animating it on :root re-resolves the style of every element in the document
+// on every frame. One slide change therefore cost 1.5s of full-document
+// restyles: on a throttled phone that was most of the page's main-thread time,
+// and it fired again on every carousel tick.
+//
+// What actually shows the hue is the hero backdrop's gradient, so that follows a
+// second property which only the hero subtree inherits — the easing survives
+// exactly where it can be seen, and the rest of the page resolves once.
+@property --hue-ease {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 220; // matches :root default in _colors.scss
+}
+
+.hero {
+  --hue-ease: var(--hue);
+  transition: --hue-ease 1.5s ease;
 }

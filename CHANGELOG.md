@@ -82,6 +82,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Mobile main-thread cost: `--hue` was transitioned on `:root`, and every token derives from it —
+  `--color-bg`, `--color-text`, `--color-border` and the rest — so each write (once at hydration,
+  again on every carousel tick, every 5 s) bought 1.5 s of re-resolving **every element's** style. On
+  a throttled phone that was 18 blocking tasks and 2,811 ms of Style & Layout against 661 ms of
+  script. The easing now lives on `--hue-ease`, which only the hero inherits and only the hero's scrim
+  gradients read, so the hue still rotates smoothly where it is visible and the rest of the page
+  resolves once per change.
+
+- `cargo xtask test --pagespeed` now prints the main-thread breakdown (top three categories) and the
+  blocking-task shape — count, total, span, worst — beside the score, so a regression can be diagnosed
+  from one run instead of by querying the report by hand.
+
 - Contrast: the footer's "Built with Rust & Leptos" links failed WCAG AA as text — Rust's orange
   measured 4.28:1 and Leptos' red 4.08:1 on the light page background, against the 4.5:1 small text
   needs. They now use a text-safe variant of each brand (the same hue and chroma at the lightness that
