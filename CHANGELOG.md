@@ -128,12 +128,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
   measured 4.28:1 and Leptos' red 4.08:1 on the light page background, against the 4.5:1 small text
   needs. They now use a text-safe variant of each brand (the same hue and chroma at the lightness that
   reaches 5:1), and the hover state trades its opacity fade (3.4:1) for an underline.
-- Contrast: the light theme's header was white text on a transparent bar over the hero. Contrast
-  tooling resolves a transparent element against the *page* background, where white measured 1.05:1 —
-  and no scrim on the hero could answer it, because the fixed header is not a child of the hero. The
-  bar now paints `rgb(0 0 0 / 0.58)` with a feathered lower edge: 5.5:1 for the links and 5.4:1 for
-  the ⌘K hint against that page background. The light theme's hero scrim keeps its 0.55 mid stop,
-  which is what keeps the text legible over a bright photograph rather than merely computable.
+- The light theme's header is now frosted glass rather than a dark bar. It was transparent, and
+  contrast tooling resolves a transparent element against the *page* background, where white measured
+  1.05:1 — the fixed header is not a child of the hero, so no scrim on the photograph could answer it.
+  0.72 white over that page background is about `#fcfdfe`; a `background-color` is computable, so the
+  audit resolves it instead of guessing, and the curious band that replaced it is gone. Links sit at
+  19:1 and the ⌘K hint at 19:1 (full ink, because through the glass a dark photograph can pull a
+  muted tone under 4.5:1 at 11px); the theme icon uses the muted tone, which is still over the 3:1 a
+  control needs.
+
+- The bar's foreground is now two custom properties instead of five elements each deciding "white
+  unless scrolled": `--nav-fg` and `--nav-muted` answer for the photograph, the scrolled surface, the
+  glass, and the search palette's dim layer. Along the way this fixed three things the scrolled state
+  had wrong — links at `--color-text-faint` are 2.8:1 on white, the theme icon was below the 3:1 a
+  control needs, and the mobile menu button stayed white on a white bar.
 - `tests/specs/contrast.spec.ts` measures all three things in the browser: the footer's brand links in
   each theme, the header's text against the composite an audit computes, and the rendered pixels over
   a deliberately white hero.

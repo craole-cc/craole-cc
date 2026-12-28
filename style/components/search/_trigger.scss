@@ -10,7 +10,7 @@
     border: spacing(px) solid transparent;
     border-radius: radius(md);
     cursor: pointer;
-    color: #fff;
+    color: var(--nav-fg);
     transition: color duration(fast), background-color duration(fast), border-color duration(fast);
 
     svg {
@@ -19,19 +19,9 @@
       display: block;
     }
 
-    .site-nav--scrolled & {
-      color: var(--color-text-muted);
-    }
-
     &:hover {
-      color: #fff;
+      color: var(--nav-fg);
       background: var(--color-bg-hover);
-
-      .site-nav--scrolled & {
-        color: var(--color-text);
-        background: var(--color-bg-hover);
-        border-color: var(--color-border);
-      }
     }
   }
 
@@ -40,7 +30,10 @@
     font-size: fontsize(xs);
     font-weight: 500;
     letter-spacing: 0.05em;
-    opacity: 0.5;
+    // Was `opacity: 0.5` over white: 2.2:1 for an 11px glyph. The full-strength
+    // foreground, not the muted one: through the glass a dark photograph can pull
+    // the muted tone to about 4.2:1, and this text is 11px.
+    color: var(--nav-fg);
     display: none;
 
     @include breakpoint(sm) {
