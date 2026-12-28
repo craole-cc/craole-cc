@@ -18,6 +18,7 @@ pub struct SearchContext {
 /// it, and it renders it as a sibling of the page rather than a descendant of
 /// anything that could capture it.
 #[component]
+#[allow(clippy::must_use_candidate)]
 pub fn SearchLayer(children : Children,) -> impl IntoView {
   let open = RwSignal::new(false,);
   provide_context(SearchContext { open },);
