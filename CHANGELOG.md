@@ -82,6 +82,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The deploy script now verifies its own rollback. A failed health check still restores the previous
+  release and database, but then waits for that release to answer `/` and `/dev` and says which of
+  the two happened: **exit 1** means the deploy did not go out and the previous release is serving,
+  **exit 2** means production is down and needs a human. Both used to exit 1, so a botched rollback
+  was indistinguishable from a clean one in the run summary. The same verification now covers a
+  failed `sync-db`, which previously restarted the unit and left it at that.
+
+- The health window is 60 s instead of 30 — a cold start after the database swap is not instant, and
+  rolling back a perfectly good release is its own outage. Every deploy also leaves a copy of the
+  database it replaced; those are now pruned to the five newest, alongside a sweep of any staged copy
+  an interrupted run left behind.
+
 - The search palette no longer obscures the header. Its dim layer and panel were rendered *inside*
   `.site-nav` — a fixed, `backdrop-filter`ed stacking context — so the backdrop painted over the
   bar's own logo, links and trigger, leaving a grey strip where the navigation had been, and the
