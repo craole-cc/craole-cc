@@ -124,9 +124,9 @@ fn arm_slide(index : usize, states : &Rc<RefCell<Vec<u8>>>,) {
   let decode_target = image.clone();
   let ready = Closure::once(move || {
     spawn_local(async move {
-      if let Ok(promise,) = decode_target.decode() {
-        let _ = JsFuture::from(promise,).await;
-      }
+      // Rejects rather than throws when the bytes are not decodable; the slide
+      // then stays unpainted and the readiness gate steps over it.
+      let _ = JsFuture::from(decode_target.decode(),).await;
       let _ = element.set_attribute("style", &format!("background-image:url('{painted}');"),);
       if let Some(state,) = ready_states.borrow_mut().get_mut(index,) {
         *state = SLIDE_READY;
