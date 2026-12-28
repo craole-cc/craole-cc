@@ -127,6 +127,12 @@ would bite:
   tile looks fine until the day it does not.
 - **A random selection is not asserted in tests.** Four of fifteen can repeat by chance; what is
   asserted is the count and that whichever four are drawn render locally.
+- **An overlay belongs to the page, not to the component that opens it.** The header is `position:
+  fixed` with a `z-index`, so it is a stacking context: anything rendered inside it can only stack
+  against its siblings, and `backdrop-filter` (the scrolled state) additionally adopts fixed
+  descendants and anchors them to the header's box. The palette therefore keeps its open flag in
+  context (`SearchContext`), renders its trigger in the header, and mounts its overlay at the shell —
+  with the header one layer *above* the dim, because the navigation is what the palette is for.
 - **Never transition an inherited custom property that tokens derive from.** `--hue` feeds every
   colour token, so `transition: --hue 1.5s` on `:root` is a 1.5 s promise to restyle the entire
   document on every frame — invisible on a laptop, 2.7 s of blocking on a phone. Animate a second,

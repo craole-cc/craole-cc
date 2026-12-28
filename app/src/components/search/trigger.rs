@@ -1,13 +1,17 @@
 use super::_prelude::*;
 
+/// The palette's trigger, which lives in the header while the palette it opens
+/// does not — see [`SearchContext`].
 #[component]
 #[allow(clippy::must_use_candidate)]
-pub fn Trigger(set_open : WriteSignal<bool,>,) -> impl IntoView {
+pub fn Trigger() -> impl IntoView {
+  let SearchContext { open, .. } = expect_context::<SearchContext,>();
+
   view! {
     <button
       class="spotlight__trigger"
       title="Search (⌘K)"
-      on:click=move |_| set_open.set(true)
+      on:click=move |_| open.set(true,)
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

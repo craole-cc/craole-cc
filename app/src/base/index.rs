@@ -25,23 +25,25 @@ pub fn App() -> impl IntoView {
     <Title text="Craole-CC" />
     <ThemeProvider>
       <Router>
-        <Header />
-        <main>
-          <Routes fallback=|| "Page not found.".into_view()>
-            <Route path=StaticSegment("") view=HomePage />
-            <Route path=StaticSegment("dev") view=DevPage />
-            // Keep old bookmarks useful while consolidating Data into Dev.
-            <Route path=StaticSegment("data") view=DevPage />
-            <Route path=(StaticSegment("dev"), ParamSegment("slug")) view=DevDetail />
-            <Route path=StaticSegment("art") view=ArtPage />
-            <Route path=(StaticSegment("art"), ParamSegment("slug")) view=ArtDetail />
-            <Route path=StaticSegment("log") view=LogPage />
-            <Route path=(StaticSegment("log"), ParamSegment("slug")) view=LogPost />
+        <SearchLayer>
+          <Header />
+          <main>
+            <Routes fallback=|| "Page not found.".into_view()>
+              <Route path=StaticSegment("") view=HomePage />
+              <Route path=StaticSegment("dev") view=DevPage />
+              // Keep old bookmarks useful while consolidating Data into Dev.
+              <Route path=StaticSegment("data") view=DevPage />
+              <Route path=(StaticSegment("dev"), ParamSegment("slug")) view=DevDetail />
+              <Route path=StaticSegment("art") view=ArtPage />
+              <Route path=(StaticSegment("art"), ParamSegment("slug")) view=ArtDetail />
+              <Route path=StaticSegment("log") view=LogPage />
+              <Route path=(StaticSegment("log"), ParamSegment("slug")) view=LogPost />
 
-            <Route path=StaticSegment("admin") view=AdminPage />
-          </Routes>
-        </main>
-        <Footer />
+              <Route path=StaticSegment("admin") view=AdminPage />
+            </Routes>
+          </main>
+          <Footer />
+        </SearchLayer>
       </Router>
     </ThemeProvider>
   }
