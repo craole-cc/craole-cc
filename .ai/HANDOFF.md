@@ -146,11 +146,16 @@ would bite:
 - **The bar's foreground is a token, not a per-element decision.** `--nav-fg` and `--nav-muted` on
   `.site-nav` answer for all four states it can be in (over a photograph, over the scrolled surface,
   over the light theme's frosted glass, over the search palette's dim layer). A new element in the
-  bar inherits the right colour; it does not guess white. The glass's alpha is a legibility budget, not
-  a taste: it must be low enough that the photograph shows (0.72 read as a grey panel over a dark
-  slide) and high enough that ink still carries on the darkest one (0.55 → 4.99:1 over a black
-  photograph; 0.50 → 4.27:1, under AA). Anything muter than `--color-text` cannot be used over the
-  glass: `--color-text-muted` is 2.1:1 there. Because the properties switch instantly while
+  bar inherits the right colour; it does not guess white. The glass's alpha is a *look* the owner keeps
+  pushing down — 0.72 read as a grey slab over a dark slide, and 0.30 is too thin to be legal. The
+  floor is set by pixels, not by the audit: the hero scrim darkens the top of even a white photograph
+  to ~`#454545`, and 0.30 white over that leaves ink at 3.54:1 (`contrast.spec.ts` catches it). 0.45
+  reads 5.3:1 there with 55% of the photograph coming through, and on dark slides — where no wash this
+  thin carries ink — the bar's text and icons carry a light halo instead. The audit reads 18.7:1 at
+  any of these alphas, because it resolves a fixed header against the *page* background and cannot see
+  a background-image: that is the blind spot that made white-on-transparent fail, so trust the rendered
+  pixels here and not the audit. Anything muter than `--color-text` cannot be used over the glass.
+  Because the properties switch instantly while
   the *surface* transitions over `duration(xslow)`, anything that flips `data-theme` and then measures must
   wait out that transition — measured inside it, the bar is white text on the previous theme's glass.
 - **A crossfade of two half-faded layers is not a crossfade of a photograph.** Stacked alpha

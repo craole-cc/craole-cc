@@ -49,26 +49,41 @@
   // near 19:1 — and because the answer is a `background-color` and not a gradient,
   // it can resolve it rather than guess.
   //
-  // 0.55, not more, and not less. This is glass: it exists to show the photograph
-  // through itself, and every point of alpha above this is a point of photograph
-  // the visitor does not get — at 0.72 over a dark slide the bar was a flat grey
-  // panel with a green ghost in it, which is what "the navbar has the grey" was
-  // looking at. Below 0.55 the ink stops carrying: a black photograph under the
-  // hero scrim composites to #111, and 0.50 white over it is 4.27:1 — under AA.
-  // At 0.55 it is 4.99:1 there and 5.60:1 over a dark forest, with 45% of the
-  // photograph coming through.
+  // 0.45 of white: a wash, not a panel — the photograph is more than half of what
+  // the bar is made of, where at 0.72 it was a flat grey slab with a green ghost in
+  // it, which is what "the navbar has the grey" was looking at.
+  //
+  // Not thinner, and this is measured rather than guessed. The hero scrim darkens
+  // the top of even a white photograph to about #454545 behind the bar, so over the
+  // brightest thing this site can put there, 0.30 of white gives ink 3.54:1 — under
+  // AA, and `contrast.spec.ts` fails on exactly that. At 0.45 it is 5.3:1 on the
+  // same strip, with 55% of the photograph still coming through. The audit itself
+  // reads 18.7:1 either way, because it resolves a fixed header against the *page*
+  // background and cannot see a background-image at all — the same blind spot that
+  // made white-on-transparent fail in the first place, so it is the rendered pixels
+  // that hold this number, not the audit.
   //
   // The hairline is there because glass with no edge reads as a seam.
   [data-theme="light"] &:not(.site-nav--scrolled):not(.site-nav--overlaid) {
-    background-color: rgb(255 255 255 / 0.55);
+    background-color: rgb(255 255 255 / 0.45);
     border-bottom: spacing(px) solid var(--color-border);
     box-shadow: none;
 
     // Over a photograph the composite is not guaranteed light, so the muted tone
-    // is not guaranteed to carry: on a dark slide it lands at about 2.1:1, under
-    // the 3:1 a control needs. The icon takes the links' own ink while there is a
+    // is not guaranteed to carry: on a dark slide it lands near 2:1, under the 3:1
+    // a control needs. The icon takes the links' own ink while there is a
     // photograph behind it, and gets its softer tone back on the opaque surface.
     --nav-muted: var(--color-text);
+
+    // A wash this light leaves the glyphs sitting on whatever the photograph
+    // happens to be. The halo is a light edge on each glyph — inherited by the
+    // text in the bar, and drawn under the icons, which are `currentColor`
+    // strokes and take a drop shadow instead.
+    text-shadow: 0 1px 3px rgb(255 255 255 / 0.75);
+
+    svg {
+      filter: drop-shadow(0 1px 3px rgb(255 255 255 / 0.75));
+    }
 
     @supports (backdrop-filter: blur(1px)) {
       backdrop-filter: blur(16px) saturate(160%);
