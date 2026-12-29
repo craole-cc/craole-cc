@@ -163,11 +163,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - The light theme's header is now frosted glass rather than a dark bar. It was transparent, and
   contrast tooling resolves a transparent element against the *page* background, where white measured
   1.05:1 — the fixed header is not a child of the hero, so no scrim on the photograph could answer it.
-  0.72 white over that page background is about `#fcfdfe`; a `background-color` is computable, so the
+  0.55 white over that page background is about `#fcfcfc`; a `background-color` is computable, so the
   audit resolves it instead of guessing, and the curious band that replaced it is gone. Links sit at
-  19:1 and the ⌘K hint at 19:1 (full ink, because through the glass a dark photograph can pull a
-  muted tone under 4.5:1 at 11px); the theme icon uses the muted tone, which is still over the 3:1 a
-  control needs.
+  19:1. The alpha is set as low as it can go and still carry ink: 45% of the photograph shows through,
+  and over a black slide — which the hero scrim composites to about `#111` — the links are still
+  4.99:1, where 0.50 would be 4.27:1 and under AA. Above it the glass stops being glass: at the 0.72
+  it started at, a dark photograph made the bar a flat grey panel, which is exactly how it read. The
+  ⌘K hint and, over a photograph, the theme icon take the links' full ink for the same reason — a
+  muted tone is 2.1:1 on a dark slide. On the opaque scrolled surface the icon gets its soft tone
+  back.
 
 - The bar's foreground is now two custom properties instead of five elements each deciding "white
   unless scrolled": `--nav-fg` and `--nav-muted` answer for the photograph, the scrolled surface, the
