@@ -44,22 +44,35 @@
   // The bar needs a background that contrast tooling can compute — it resolves a
   // transparent element against the *page* background (#f8f9f5 here), where white
   // read 1.05:1, and the header is fixed so the hero is never its ancestor. A
-  // translucent white surface answers that exactly as a black one did: 0.72 white
-  // over this theme's page background is about #fcfdfe, so the links above it sit
+  // translucent white surface answers that exactly as a black one did: 0.55 white
+  // over this theme's page background is about #fcfcfc, so the audit sees the links
   // near 19:1 — and because the answer is a `background-color` and not a gradient,
-  // the audit can resolve it rather than guess.
+  // it can resolve it rather than guess.
   //
-  // The photograph keeps showing through, blurred: chrome over the image instead
-  // of a band across it. The hairline is there because glass with no edge reads as
-  // a seam.
+  // 0.55, not more, and not less. This is glass: it exists to show the photograph
+  // through itself, and every point of alpha above this is a point of photograph
+  // the visitor does not get — at 0.72 over a dark slide the bar was a flat grey
+  // panel with a green ghost in it, which is what "the navbar has the grey" was
+  // looking at. Below 0.55 the ink stops carrying: a black photograph under the
+  // hero scrim composites to #111, and 0.50 white over it is 4.27:1 — under AA.
+  // At 0.55 it is 4.99:1 there and 5.60:1 over a dark forest, with 45% of the
+  // photograph coming through.
+  //
+  // The hairline is there because glass with no edge reads as a seam.
   [data-theme="light"] &:not(.site-nav--scrolled):not(.site-nav--overlaid) {
-    background-color: rgb(255 255 255 / 0.72);
+    background-color: rgb(255 255 255 / 0.55);
     border-bottom: spacing(px) solid var(--color-border);
     box-shadow: none;
 
+    // Over a photograph the composite is not guaranteed light, so the muted tone
+    // is not guaranteed to carry: on a dark slide it lands at about 2.1:1, under
+    // the 3:1 a control needs. The icon takes the links' own ink while there is a
+    // photograph behind it, and gets its softer tone back on the opaque surface.
+    --nav-muted: var(--color-text);
+
     @supports (backdrop-filter: blur(1px)) {
-      backdrop-filter: blur(14px) saturate(140%);
-      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
     }
   }
 
