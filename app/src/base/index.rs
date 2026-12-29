@@ -26,7 +26,7 @@ pub fn App() -> impl IntoView {
     <ThemeProvider>
       <Router>
         <SearchLayer>
-          <Header />
+          <HeaderShell />
           <main>
             <Routes fallback=|| "Page not found.".into_view()>
               <Route path=StaticSegment("") view=HomePage />
@@ -46,6 +46,27 @@ pub fn App() -> impl IntoView {
         </SearchLayer>
       </Router>
     </ThemeProvider>
+  }
+}
+
+/// The pages that are not the home page get the header at the shell.
+///
+/// The home page does not: its header is rendered *inside* the hero, because a
+/// fixed bar has no background of its own — its background is the page behind it,
+/// and the page behind the bar at the top of the home page is the hero. Outside
+/// the hero, contrast tooling resolves the bar against the document instead, where
+/// a transparent header over a light page reads as white-on-white no matter what
+/// photograph is actually under it. That is the whole reason the bar spent an
+/// afternoon as a dark band and then a grey one.
+#[component]
+fn HeaderShell() -> impl IntoView {
+  let location = use_location();
+  let at_home = move || location.pathname.get() == "/";
+
+  view! {
+    <Show when=move || !at_home()>
+      <Header />
+    </Show>
   }
 }
 

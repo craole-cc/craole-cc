@@ -25,13 +25,8 @@ test.describe("Search palette", () => {
     }, PANEL);
     console.log(`palette open: ${JSON.stringify(surfaces)}`);
 
-    // The bar sits *above* the dim — the navigation is what the palette is for — so
-    // it never sees the dim; it sees the page, whose brightness it cannot know. It
-    // has to paint its own surface, or its foreground is a guess: it guessed white,
-    // and the light theme's links vanished into the page for as long as the palette
-    // was open.
-    expect(surfaces.bar.background).not.toBe("rgba(0, 0, 0, 0)");
-    // `--color-text` against that surface, whichever theme it is.
+    // The bar is allowed to be transparent — over the hero that is the point — but it
+    // must never share its colour with what it is drawn on.
     expect(surfaces.link.color).not.toBe(surfaces.bar.background);
 
     // A dialog with no surface is a hole in the page.

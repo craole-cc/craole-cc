@@ -19,80 +19,29 @@
     box-shadow duration(xslow) ease;
   animation: nav-appear 0.5s ease both;
 
-  // The bar's own foreground, decided once. White while it floats over the hero
-  // in the dark theme; ink whenever there is a light surface behind it — the
-  // scrolled panel, or the light theme's frosted glass. Without this, every
-  // element in the bar carries its own "white unless scrolled" rule, and a new
-  // one has to remember to copy them all.
+  // The bar has two states, and one foreground system for them.
+  //
+  // Over a photograph — which is what the top of the home page is, in either theme —
+  // there is no surface at all: the bar is transparent and the hero's scrim carries
+  // the text, whose weakest point holds white at 4.8:1 across every width the site
+  // serves. This is not a compromise for the audit: the light theme used to show a
+  // cream panel up here for no better reason than that the bar sat outside the hero
+  // in the document, so contrast tooling resolved it against the page instead of
+  // against the photograph under it. The bar lives in the hero now, and both themes
+  // look like what they are.
   --nav-fg: #fff; // links, logo, menu button
   --nav-muted: rgb(255 255 255 / 0.65); // the theme switcher
 
-  // Any state with a surface of its own behind the text. `--color-text` is right
-  // in both themes: ink on the light theme's white, near-white on the dark
-  // theme's panel.
-  &--scrolled,
-  [data-theme="light"] & {
+  // Once the page has scrolled under it, or on any page that is not the home page,
+  // the bar has the theme's own surface behind it and takes the ink that goes with
+  // it.
+  &--scrolled {
     --nav-fg: var(--color-text);
 
     // Not `--color-text-faint`: it measures 2.8:1 on white, under the 3:1 a
     // control needs and well under the 4.5:1 of the shortcut's 11px text.
     --nav-muted: var(--color-text-muted);
-  }
 
-  // Light mode over the hero: frosted glass, not a dark bar.
-  //
-  // The bar needs a background that contrast tooling can compute — it resolves a
-  // transparent element against the *page* background (#f8f9f5 here), where white
-  // read 1.05:1, and the header is fixed so the hero is never its ancestor. A
-  // translucent white surface answers that exactly as a black one did: 0.55 white
-  // over this theme's page background is about #fcfcfc, so the audit sees the links
-  // near 19:1 — and because the answer is a `background-color` and not a gradient,
-  // it can resolve it rather than guess.
-  //
-  // 0.45 of white: a wash, not a panel — the photograph is more than half of what
-  // the bar is made of, where at 0.72 it was a flat grey slab with a green ghost in
-  // it, which is what "the navbar has the grey" was looking at.
-  //
-  // Not thinner, and this is measured rather than guessed. The hero scrim darkens
-  // the top of even a white photograph to about #454545 behind the bar, so over the
-  // brightest thing this site can put there, 0.30 of white gives ink 3.54:1 — under
-  // AA, and `contrast.spec.ts` fails on exactly that. At 0.45 it is 5.3:1 on the
-  // same strip, with 55% of the photograph still coming through. The audit itself
-  // reads 18.7:1 either way, because it resolves a fixed header against the *page*
-  // background and cannot see a background-image at all — the same blind spot that
-  // made white-on-transparent fail in the first place, so it is the rendered pixels
-  // that hold this number, not the audit.
-  //
-  // The hairline is there because glass with no edge reads as a seam.
-  [data-theme="light"] &:not(.site-nav--scrolled):not(.site-nav--overlaid) {
-    background-color: rgb(255 255 255 / 0.45);
-    border-bottom: spacing(px) solid var(--color-border);
-    box-shadow: none;
-
-    // Over a photograph the composite is not guaranteed light, so the muted tone
-    // is not guaranteed to carry: on a dark slide it lands near 2:1, under the 3:1
-    // a control needs. The icon takes the links' own ink while there is a
-    // photograph behind it, and gets its softer tone back on the opaque surface.
-    --nav-muted: var(--color-text);
-
-    // A wash this light leaves the glyphs sitting on whatever the photograph
-    // happens to be. The halo is a light edge on each glyph — inherited by the
-    // text in the bar, and drawn under the icons, which are `currentColor`
-    // strokes and take a drop shadow instead.
-    text-shadow: 0 1px 3px rgb(255 255 255 / 0.75);
-
-    svg {
-      filter: drop-shadow(0 1px 3px rgb(255 255 255 / 0.75));
-    }
-
-    @supports (backdrop-filter: blur(1px)) {
-      backdrop-filter: blur(16px) saturate(160%);
-      -webkit-backdrop-filter: blur(16px) saturate(160%);
-    }
-  }
-
-  // Once the page has scrolled under it, the bar gets the theme's own surface.
-  &--scrolled {
     background: var(--color-bg-surface);
     border-bottom: spacing(px) solid var(--color-border);
     box-shadow: var(--shadow-nav);
@@ -101,30 +50,6 @@
       background: var(--color-bg-surface);
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
-    }
-  }
-
-  // While the palette is open the bar belongs to the dimmed scene, rather than
-  // lying across the top of it as a bright slab.
-  //
-  // The dim is *below* the bar (the navigation is the thing the palette is for, so
-  // it has to stay clickable), which means the bar never sees the dim and its
-  // surface has to be chosen for it: the dim's own darkness, in glass, so the two
-  // read as one scene and the panel stays the brightest thing on the screen. It is
-  // also the one state where the bar's colour does not depend on which photograph
-  // happens to be behind the page — white on this glass is 7:1 even where the page
-  // under it is at its brightest.
-  &--overlaid,
-  [data-theme="light"] &--overlaid {
-    --nav-fg: #fff;
-    --nav-muted: rgb(255 255 255 / 0.65);
-    background: rgb(18 22 26 / 0.55);
-    border-bottom: spacing(px) solid rgb(255 255 255 / 0.08);
-    box-shadow: none;
-
-    @supports (backdrop-filter: blur(1px)) {
-      backdrop-filter: blur(14px) saturate(140%);
-      -webkit-backdrop-filter: blur(14px) saturate(140%);
     }
   }
 

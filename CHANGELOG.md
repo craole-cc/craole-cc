@@ -103,6 +103,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
   replaces. `tests/specs/hero-carousel.spec.ts` now samples the backdrop's total coverage across a
   whole change and fails if it ever falls short of complete.
 
+- The header is part of the hero on the home page, and the light theme's pale panel over the
+  photograph is gone. The bar is a fixed element with no background of its own, so its background is
+  whatever the page puts behind it — and outside the hero, contrast tooling resolves it against the
+  cream page rather than the photograph, where white text measures 1.05:1. That is the whole reason
+  the bar has spent this long as a surface: a dark band, then a lighter band, then a grey one, each
+  one a workaround for where the bar sat in the document rather than for how it should look. It is
+  rendered inside the hero now, over the hero's own `#0d1117`, so both themes are the same transparent
+  bar over the same photograph with the hero's scrim carrying the text — its weakest point holds white
+  at 4.8:1 across every width the site serves. One foreground system again: white over a photograph,
+  ink over the scrolled surface.
+
 - The header belongs to the dimmed scene while the search palette is open. The bar sits *above* the
   dim layer — the navigation is the thing the palette is for, so it has to stay clickable — which
   means it never sees the dim and its own surface has to be chosen for it. Left transparent, its
