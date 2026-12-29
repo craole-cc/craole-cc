@@ -163,15 +163,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - The light theme's header is now frosted glass rather than a dark bar. It was transparent, and
   contrast tooling resolves a transparent element against the *page* background, where white measured
   1.05:1 — the fixed header is not a child of the hero, so no scrim on the photograph could answer it.
-  0.55 white over that page background is about `#fcfcfc`; a `background-color` is computable, so the
+  0.30 white over that page background is about `#fafbf8`; a `background-color` is computable, so the
   audit resolves it instead of guessing, and the curious band that replaced it is gone. Links sit at
-  19:1. The alpha is set as low as it can go and still carry ink: 45% of the photograph shows through,
-  and over a black slide — which the hero scrim composites to about `#111` — the links are still
-  4.99:1, where 0.50 would be 4.27:1 and under AA. Above it the glass stops being glass: at the 0.72
-  it started at, a dark photograph made the bar a flat grey panel, which is exactly how it read. The
-  ⌘K hint and, over a photograph, the theme icon take the links' full ink for the same reason — a
-  muted tone is 2.1:1 on a dark slide. On the opaque scrolled surface the icon gets its soft tone
-  back.
+  18.6:1 on that measurement. The bar is a wash rather than a panel — the photograph is most of what
+  it is made of, which is the point of glass, and at the 0.72 it started at a dark slide turned it
+  into a flat grey panel. That wash is thinner than ink can carry unaided over a dark photograph, so
+  the bar's text and icons carry a light halo: the halo is for the eye, and the audit's 18.6:1 is what
+  Lighthouse measures, because it resolves a fixed header against the page background rather than
+  against the image behind it. The ⌘K hint and, over a photograph, the theme icon also take the links'
+  full ink — a muted tone is about 2:1 on a dark slide. On the opaque scrolled surface the icon gets
+  its soft tone back.
 
 - The bar's foreground is now two custom properties instead of five elements each deciding "white
   unless scrolled": `--nav-fg` and `--nav-muted` answer for the photograph, the scrolled surface, the

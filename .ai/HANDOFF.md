@@ -146,11 +146,14 @@ would bite:
 - **The bar's foreground is a token, not a per-element decision.** `--nav-fg` and `--nav-muted` on
   `.site-nav` answer for all four states it can be in (over a photograph, over the scrolled surface,
   over the light theme's frosted glass, over the search palette's dim layer). A new element in the
-  bar inherits the right colour; it does not guess white. The glass's alpha is a legibility budget, not
-  a taste: it must be low enough that the photograph shows (0.72 read as a grey panel over a dark
-  slide) and high enough that ink still carries on the darkest one (0.55 → 4.99:1 over a black
-  photograph; 0.50 → 4.27:1, under AA). Anything muter than `--color-text` cannot be used over the
-  glass: `--color-text-muted` is 2.1:1 there. Because the properties switch instantly while
+  bar inherits the right colour; it does not guess white. The glass's alpha is a *look*, and the owner
+  wants it near-transparent: 0.30 white, a wash rather than a panel (0.72 read as a grey slab over a
+  dark slide, which is what unseated it). That is thinner than ink carries unaided over a dark
+  photograph (~2:1 on a black slide), so the glass state gives the bar's text and icons a light halo —
+  and the audit still reads 18.6:1 because it resolves the bar against the *page* background, never
+  against the image, which is the same blind spot that made white-on-transparent fail in the first
+  place. Anything muter than `--color-text` cannot be used over the glass: `--color-text-muted` is
+  about 2:1 there. Because the properties switch instantly while
   the *surface* transitions over `duration(xslow)`, anything that flips `data-theme` and then measures must
   wait out that transition — measured inside it, the bar is white text on the previous theme's glass.
 - **A crossfade of two half-faded layers is not a crossfade of a photograph.** Stacked alpha
