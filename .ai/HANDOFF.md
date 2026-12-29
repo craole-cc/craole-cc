@@ -158,6 +158,16 @@ would bite:
   because the carousel wraps: the slide after the last is the *first* in the markup, so document order
   would put the newcomer underneath the photograph it replaces. `hero-carousel.spec.ts` samples total
   coverage across a change and fails below complete.
+- **Anything above a dim needs its own surface.** The palette's dim is `z-index: layer(modal)`, the
+  bar is one above it and the panel two above — so the bar never sees the dim, it sees the *page*,
+  whose brightness at the top of a page is a photograph. A transparent bar there is a foreground
+  guessed against an unknown background, and it guessed white: in the light theme the whole navigation
+  disappeared the moment the palette opened. `--overlaid` therefore paints the same surface and takes
+  the same tokens as `--scrolled`. The same reasoning applies to any future overlay: a dim is not a
+  background for anything that sits above it.
+- **A dim that erases the page is not a dim.** 50% black over a near-white page is one flat grey, and
+  the palette read as the site being blanked. The veil is tinted and lighter (ink 40% in the light
+  theme, black 55% in the dark), which keeps the page legible behind the panel.
 - **`Cmd/Ctrl+K` is not the page's key.** It is a window-manager layout command on a tiling WM and the
   browser's address-bar accelerator elsewhere, so the advertised way into the palette was a keystroke
   the page did not reliably receive. `/` is the web convention, and the handler ignores it while the

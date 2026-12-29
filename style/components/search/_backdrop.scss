@@ -5,7 +5,16 @@
     position: fixed;
     inset: 0;
     z-index: layer(modal);
-    background: oklch(0 0 0 / 0.5);
+    // Tinted rather than pure black, and lighter in the light theme. Black at 50%
+    // over a near-white page leaves one flat grey with no page in it — the palette
+    // looked like the site had been blanked rather than dimmed. A tinted veil keeps
+    // the page readable behind the panel, which is the point of the dim: you are
+    // still where you were.
+    background: oklch(0.15 0.02 var(--hue) / 0.4);
+
+    [data-theme="dark"] & {
+      background: oklch(0 0 0 / 0.55);
+    }
     animation: spotlight-fade-in duration(fast) ease both;
   }
 }
