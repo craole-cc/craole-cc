@@ -163,16 +163,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - The light theme's header is now frosted glass rather than a dark bar. It was transparent, and
   contrast tooling resolves a transparent element against the *page* background, where white measured
   1.05:1 — the fixed header is not a child of the hero, so no scrim on the photograph could answer it.
-  0.30 white over that page background is about `#fafbf8`; a `background-color` is computable, so the
+  0.45 white over that page background is about `#fbfbf8`; a `background-color` is computable, so the
   audit resolves it instead of guessing, and the curious band that replaced it is gone. Links sit at
-  18.6:1 on that measurement. The bar is a wash rather than a panel — the photograph is most of what
-  it is made of, which is the point of glass, and at the 0.72 it started at a dark slide turned it
-  into a flat grey panel. That wash is thinner than ink can carry unaided over a dark photograph, so
-  the bar's text and icons carry a light halo: the halo is for the eye, and the audit's 18.6:1 is what
-  Lighthouse measures, because it resolves a fixed header against the page background rather than
-  against the image behind it. The ⌘K hint and, over a photograph, the theme icon also take the links'
-  full ink — a muted tone is about 2:1 on a dark slide. On the opaque scrolled surface the icon gets
-  its soft tone back.
+  18.7:1 on that measurement. The bar is a wash rather than a panel — more than half of what it is made
+  of is the photograph, where at the 0.72 it started at a dark slide turned it into a flat grey slab.
+  It cannot go much thinner and stay legal: the hero scrim darkens the top of even a white photograph
+  to about `#454545` behind the bar, where 0.30 of white leaves the links at 3.54:1 — `contrast.spec.ts`
+  measures that strip and fails. At 0.45 they are 5.3:1, and on a dark slide, where no wash this thin
+  can carry ink on its own, the bar's text and icons carry a light halo instead of a heavier panel. The
+  ⌘K hint and, over a photograph, the theme icon also take the links' full ink — a muted tone is under
+  3:1 there. On the opaque scrolled surface the icon gets its soft tone back.
 
 - The bar's foreground is now two custom properties instead of five elements each deciding "white
   unless scrolled": `--nav-fg` and `--nav-muted` answer for the photograph, the scrolled surface, the

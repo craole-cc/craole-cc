@@ -49,21 +49,23 @@
   // near 19:1 — and because the answer is a `background-color` and not a gradient,
   // it can resolve it rather than guess.
   //
-  // 0.30 of white: a wash, not a panel. The photograph is most of what the bar is
-  // made of — at 0.72 over a dark slide the bar was a flat grey panel with a green
-  // ghost in it, which is what "the navbar has the grey" was looking at.
+  // 0.45 of white: a wash, not a panel — the photograph is more than half of what
+  // the bar is made of, where at 0.72 it was a flat grey slab with a green ghost in
+  // it, which is what "the navbar has the grey" was looking at.
   //
-  // This is thinner than ink can carry on its own over a dark photograph (a black
-  // slide composites to #585858 here, about 2:1), and it is worth being explicit
-  // about why that is affordable rather than a bug: the audit resolves the bar
-  // against the *page* background, not against the photograph — it cannot see a
-  // background-image — so 0.30 white over #f8f9f5 is #fafbf8 and the links still
-  // read at 18.6:1 for anything measuring the way Lighthouse measures. For an eye
-  // looking at a dark slide, the halo below is what does the work.
+  // Not thinner, and this is measured rather than guessed. The hero scrim darkens
+  // the top of even a white photograph to about #454545 behind the bar, so over the
+  // brightest thing this site can put there, 0.30 of white gives ink 3.54:1 — under
+  // AA, and `contrast.spec.ts` fails on exactly that. At 0.45 it is 5.3:1 on the
+  // same strip, with 55% of the photograph still coming through. The audit itself
+  // reads 18.7:1 either way, because it resolves a fixed header against the *page*
+  // background and cannot see a background-image at all — the same blind spot that
+  // made white-on-transparent fail in the first place, so it is the rendered pixels
+  // that hold this number, not the audit.
   //
   // The hairline is there because glass with no edge reads as a seam.
   [data-theme="light"] &:not(.site-nav--scrolled):not(.site-nav--overlaid) {
-    background-color: rgb(255 255 255 / 0.30);
+    background-color: rgb(255 255 255 / 0.45);
     border-bottom: spacing(px) solid var(--color-border);
     box-shadow: none;
 
