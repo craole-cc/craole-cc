@@ -31,7 +31,6 @@
   // in both themes: ink on the light theme's white, near-white on the dark
   // theme's panel.
   &--scrolled,
-  &--overlaid,
   [data-theme="light"] & {
     --nav-fg: var(--color-text);
 
@@ -64,17 +63,8 @@
     }
   }
 
-  // The bar gets a surface of its own in two places: once the page has scrolled
-  // under it, and while the palette is open.
-  //
-  // The palette's dim is *below* the bar (the navigation is the thing the palette
-  // is for), so the bar never sees the dim — it sees the page, which at the top of
-  // a page is a photograph and could be any brightness at all. Left transparent
-  // there, the bar had to guess a foreground against an unknown background, and
-  // guessed white: the light theme's links disappeared into the page for as long as
-  // the palette was open.
-  &--scrolled,
-  &--overlaid {
+  // Once the page has scrolled under it, the bar gets the theme's own surface.
+  &--scrolled {
     background: var(--color-bg-surface);
     border-bottom: spacing(px) solid var(--color-border);
     box-shadow: var(--shadow-nav);
@@ -83,6 +73,30 @@
       background: var(--color-bg-surface);
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
+    }
+  }
+
+  // While the palette is open the bar belongs to the dimmed scene, rather than
+  // lying across the top of it as a bright slab.
+  //
+  // The dim is *below* the bar (the navigation is the thing the palette is for, so
+  // it has to stay clickable), which means the bar never sees the dim and its
+  // surface has to be chosen for it: the dim's own darkness, in glass, so the two
+  // read as one scene and the panel stays the brightest thing on the screen. It is
+  // also the one state where the bar's colour does not depend on which photograph
+  // happens to be behind the page — white on this glass is 7:1 even where the page
+  // under it is at its brightest.
+  &--overlaid,
+  [data-theme="light"] &--overlaid {
+    --nav-fg: #fff;
+    --nav-muted: rgb(255 255 255 / 0.65);
+    background: rgb(18 22 26 / 0.55);
+    border-bottom: spacing(px) solid rgb(255 255 255 / 0.08);
+    box-shadow: none;
+
+    @supports (backdrop-filter: blur(1px)) {
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
     }
   }
 

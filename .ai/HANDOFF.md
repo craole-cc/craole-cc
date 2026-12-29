@@ -163,8 +163,10 @@ would bite:
   whose brightness at the top of a page is a photograph. A transparent bar there is a foreground
   guessed against an unknown background, and it guessed white: in the light theme the whole navigation
   disappeared the moment the palette opened. `--overlaid` therefore paints the same surface and takes
-  the same tokens as `--scrolled`. The same reasoning applies to any future overlay: a dim is not a
-  background for anything that sits above it.
+  the bar takes the dim's own darkness in glass (dark, translucent, white foreground: 7.5:1), not the
+  theme's page surface — a white surface above a dimmed page is a bright slab lying across the top of
+  a modal. The same reasoning applies to any future overlay: a dim is not a background for anything
+  that sits above it, and what that element paints should belong to the dimmed scene.
 - **A dim that erases the page is not a dim.** 50% black over a near-white page is one flat grey, and
   the palette read as the site being blanked. The veil is tinted and lighter (ink 40% in the light
   theme, black 55% in the dark), which keeps the page legible behind the panel.

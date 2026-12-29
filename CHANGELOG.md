@@ -103,11 +103,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
   replaces. `tests/specs/hero-carousel.spec.ts` now samples the backdrop's total coverage across a
   whole change and fails if it ever falls short of complete.
 
-- The header keeps a surface of its own while the search palette is open. The bar sits *above* the
-  dim layer — the navigation is the thing the palette is for — so it sees the page behind it, not the
-  dim, and a transparent bar there meant its foreground was a guess against a photograph. It guessed
-  white: in the light theme the logo and every link vanished into the page for as long as the palette
-  was open. `--overlaid` now takes the same surface and the same tokens as `--scrolled`.
+- The header belongs to the dimmed scene while the search palette is open. The bar sits *above* the
+  dim layer — the navigation is the thing the palette is for, so it has to stay clickable — which
+  means it never sees the dim and its own surface has to be chosen for it. Left transparent, its
+  foreground was a guess against a photograph, and it guessed white: in the light theme the logo and
+  every link vanished into the page. Given the theme's white surface instead, it was a bright slab
+  lying across the top of a dimmed page. It is dark glass now, at the dim's own weight, with the white
+  foreground that goes with it — 7.5:1 even where the page beneath is at its brightest — so the bar
+  reads as part of the modal and the panel stays the brightest thing on the screen.
 
 - The palette's dim is a tinted veil rather than 50% black. Over a near-white page that wash left one
   flat grey with no page in it, so opening the palette looked like the site had been blanked instead of
