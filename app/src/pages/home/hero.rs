@@ -181,11 +181,12 @@ fn advance_slide(entering : usize, showing : usize, covered : Option<usize>,) {
       .map(|element| element.class_list(),)
   };
 
-  if let Some(covered,) = covered.filter(|covered| *covered != entering && *covered != showing) {
-    if let Some(classes,) = classes_of(covered,) {
-      let _ = classes.remove_1("hero__slide--active",);
-      let _ = classes.add_1("hero__slide--retiring",);
-    }
+  let retiring = covered
+    .filter(|covered| *covered != entering && *covered != showing)
+    .and_then(classes_of,);
+  if let Some(classes,) = retiring {
+    let _ = classes.remove_1("hero__slide--active",);
+    let _ = classes.add_1("hero__slide--retiring",);
   }
 
   // Opaque now, so it no longer needs the top of the stack — and it must give the
