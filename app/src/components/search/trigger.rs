@@ -10,7 +10,7 @@ pub fn Trigger() -> impl IntoView {
   view! {
     <button
       class="spotlight__trigger"
-      title="Search (⌘K)"
+      title="Search (/)"
       on:click=move |_| open.set(true,)
     >
       <svg
@@ -27,7 +27,7 @@ pub fn Trigger() -> impl IntoView {
         <line x1="21" y1="21" x2="16.65" y2="16.65" />
       </svg>
       <span class="sr-only">"Search "</span>
-      <span class="spotlight__shortcut">"⌘K"</span>
+      <span class="spotlight__shortcut">"/"</span>
     </button>
   }
 }

@@ -155,24 +155,51 @@ fn slide_state(states : &Rc<RefCell<Vec<u8>>>, index : usize,) -> u8 {
   states.borrow().get(index,).copied().unwrap_or(SLIDE_FAILED,)
 }
 
-/// Show one slide and hide the rest. A transition, not an animation: an
-/// animation that never ends keeps the compositor painting for the life of the
-/// page.
+/// Move the carousel one slide, without ever uncovering the backdrop.
+///
+/// `entering` fades in *above* `showing`, which stays opaque underneath until the
+/// change is over, so the hero is fully covered for the whole 1.5s. Fading the two
+/// at once is not the same thing: stacked half-faded layers multiply, and 0.5 over
+/// 0.5 shows 0.75 of the photograph over `.hero`'s own `#0d1117` — a quarter of
+/// the hero going dark in the middle of every change, which over a dark photograph
+/// is the black frame this carousel kept being reported for.
+///
+/// `covered` is the slide that has spent a whole tick underneath an opaque one. It
+/// is dropped here, in a single frame and without a transition, where it cannot be
+/// seen: that keeps at most three layers alive however long the page runs.
+///
+/// A transition, not an animation: an animation that never ends keeps the
+/// compositor painting for the life of the page.
 #[cfg(feature = "hydrate")]
-fn set_active(index : usize) {
+fn advance_slide(entering : usize, showing : usize, covered : Option<usize>,) {
   let Some(document,) = window().and_then(|w| w.document(),) else {
     return;
   };
-  for slide in 0 .. SLIDES.len() {
-    let Some(element,) = document.get_element_by_id(&format!("hero-slide-{slide}"),) else {
-      continue;
-    };
-    let classes = element.class_list();
-    if slide == index {
-      let _ = classes.add_1("hero__slide--active",);
-    } else {
-      let _ = classes.remove_1("hero__slide--active",);
-    }
+  let classes_of = |index : usize| {
+    document
+      .get_element_by_id(&format!("hero-slide-{index}"),)
+      .map(|element| element.class_list(),)
+  };
+
+  let retiring = covered
+    .filter(|covered| *covered != entering && *covered != showing)
+    .and_then(classes_of,);
+  if let Some(classes,) = retiring {
+    let _ = classes.remove_1("hero__slide--active",);
+    let _ = classes.add_1("hero__slide--retiring",);
+  }
+
+  // Opaque now, so it no longer needs the top of the stack — and it must give the
+  // height up in the same frame as the slide that replaces it takes it, or the
+  // newcomer would fade in underneath.
+  if let Some(classes,) = classes_of(showing,) {
+    let _ = classes.remove_1("hero__slide--entering",);
+  }
+
+  if let Some(classes,) = classes_of(entering,) {
+    let _ = classes.remove_1("hero__slide--retiring",);
+    let _ = classes.add_1("hero__slide--entering",);
+    let _ = classes.add_1("hero__slide--active",);
   }
 }
 
@@ -209,6 +236,8 @@ fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
     *first = SLIDE_READY;
   }
   let current = Rc::new(Cell::new(0_usize,),);
+  // The slide that was showing before this one: still opaque, already covered.
+  let covered : Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None,),);
 
   for step in 1 ..= SLIDE_LOOKAHEAD {
     arm_slide(step % SLIDES.len(), &states,);
@@ -244,8 +273,9 @@ fn start_carousel(set_hue : impl Fn(f64,) + Copy + 'static,) {
         }
       }
 
+      let showing = current.get();
       current.set(next,);
-      set_active(next,);
+      advance_slide(next, showing, covered.replace(Some(showing,),),);
       // Arm the slides that follow, so the next fade has seconds to spare.
       for step in 1 ..= SLIDE_LOOKAHEAD {
         arm_slide((next + step) % SLIDES.len(), &states,);

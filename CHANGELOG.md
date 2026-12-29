@@ -92,6 +92,23 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - `tests/specs/home-media.spec.ts` now asks for every hero rendition the carousel can request, at both
   widths. The discipline cards and art tiles were covered and the hero was not.
 
+- The hero no longer dims between slides. The crossfade faded the outgoing slide out at the same time
+  as the incoming one in, and stacked half-faded layers multiply: at the midpoint the backdrop showed
+  0.75 of the photograph rather than all of it, over `.hero`'s own `#0d1117`. On a dark photograph
+  that is a black hero for most of a second, every five seconds, and it is a quarter of the colour
+  gone even on a bright one. The incoming slide now fades in *above* the outgoing one, which holds at
+  full opacity until the change is over and is then dropped in a single frame underneath it. The
+  stack is explicit rather than left to document order, because the carousel wraps: the slide after
+  the last one is the first in the markup and would otherwise fade in beneath the photograph it
+  replaces. `tests/specs/hero-carousel.spec.ts` now samples the backdrop's total coverage across a
+  whole change and fails if it ever falls short of complete.
+
+- The search palette opens on `/` instead of `Cmd/Ctrl+K`. That combination is a window-manager and
+  browser accelerator before it is ever the page's — on a tiling window manager it is a layout
+  command, and the browser keeps it for the address bar — so the one advertised way into the palette
+  was a key the page did not reliably get. `/` is the convention, and it is ignored while the visitor
+  is typing into a field, so it never eats a character.
+
 - The deploy script now verifies its own rollback. A failed health check still restores the previous
   release and database, but then waits for that release to answer `/` and `/dev` and says which of
   the two happened: **exit 1** means the deploy did not go out and the previous release is serving,

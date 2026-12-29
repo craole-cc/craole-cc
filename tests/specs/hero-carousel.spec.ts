@@ -79,3 +79,51 @@ test.describe("Hero carousel", () => {
     }
   });
 });
+
+/**
+ * The second silent failure: the backdrop is not always covered.
+ *
+ * A crossfade that fades the outgoing slide out while the incoming one fades in
+ * does not hold the photograph at full strength — stacked layers multiply, so two
+ * half-faded slides show 0.75 of the photo over `.hero`'s own `#0d1117`. The
+ * carousel keeps the outgoing slide opaque under the arriving one for that reason,
+ * and this samples the stack rather than a screenshot: coverage is computable at
+ * every instant, whatever photograph happens to be behind it.
+ */
+test.describe("Hero backdrop coverage", () => {
+  test("stays fully covered across a change", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto("/");
+    await page.waitForSelector("html[data-hydrated='true']", { state: "attached" });
+
+    const started = Date.now();
+    let worst = { coverage: 1, at: 0 };
+    let fading = 0;
+    // One slot, plus the fade that follows it.
+    while (Date.now() - started < SLOT_MS + 2_500) {
+      const sample = await page.evaluate(() => {
+        const slides = Array.from(document.querySelectorAll<HTMLElement>(".hero__slide"));
+        const opacities = slides.map((slide) => Number(getComputedStyle(slide).opacity));
+        return {
+          // Layers of alpha a and b show 1 - (1 - a)(1 - b); whatever is left over
+          // is the section's own background showing through the photograph.
+          coverage: 1 - opacities.reduce((open, opacity) => open * (1 - opacity), 1),
+          midFade: opacities.some((opacity) => opacity > 0.01 && opacity < 0.99),
+        };
+      });
+      if (sample.coverage < worst.coverage) {
+        worst = { coverage: sample.coverage, at: Date.now() - started };
+      }
+      if (sample.midFade) fading += 1;
+      await page.waitForTimeout(100);
+    }
+
+    console.log(
+      `backdrop coverage: ${worst.coverage.toFixed(3)} at ${worst.at}ms; mid-fade samples ${fading}`,
+    );
+    expect(
+      worst.coverage,
+      `the backdrop was ${(worst.coverage * 100).toFixed(0)}% covered at ${worst.at}ms`,
+    ).toBeGreaterThan(0.999);
+  });
+});

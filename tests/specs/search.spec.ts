@@ -5,6 +5,22 @@ const BACKDROP = ".spotlight__backdrop";
 const PANEL = ".spotlight";
 
 test.describe("Search palette", () => {
+  test("opens on `/`, and leaves the slash in a field", async ({ desktopPage: page }) => {
+    // Not `Cmd/Ctrl+K`: that belongs to the window manager and the browser before
+    // it belongs to this page, so on some desktops the palette could not be opened
+    // from the keyboard at all.
+    await page.keyboard.press("/");
+    await expect(page.locator(PANEL)).toBeVisible();
+
+    const input = page.locator(".spotlight__input");
+    await expect(input).toBeFocused();
+
+    // A one-key shortcut has to know when it is not a shortcut.
+    await input.press("/");
+    await expect(input).toHaveValue("/");
+    await expect(page.locator(PANEL)).toBeVisible();
+  });
+
   test("dims the page without burying the header", async ({ desktopPage: page }) => {
     await page.locator(TRIGGER).click();
     await expect(page.locator(PANEL)).toBeVisible();

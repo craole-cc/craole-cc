@@ -149,6 +149,20 @@ would bite:
   bar inherits the right colour; it does not guess white. Because the properties switch instantly while
   the *surface* transitions over `duration(xslow)`, anything that flips `data-theme` and then measures must
   wait out that transition — measured inside it, the bar is white text on the previous theme's glass.
+- **A crossfade of two half-faded layers is not a crossfade of a photograph.** Stacked alpha
+  multiplies: the outgoing slide at 0.5 over the incoming at 0.5 shows 0.75 of the picture, over
+  `.hero`'s own `#0d1117`. Every change dimmed the hero by a quarter for most of a second, and over a
+  dark photograph that reads as black — which is what "the slideshow goes black" turned out to be, not
+  a missing image. The outgoing now holds full opacity underneath the arriving slide and is dropped in
+  a single frame once covered. The stack is explicit (`--active` 1, `--entering` 2, `--retiring` 0)
+  because the carousel wraps: the slide after the last is the *first* in the markup, so document order
+  would put the newcomer underneath the photograph it replaces. `hero-carousel.spec.ts` samples total
+  coverage across a change and fails below complete.
+- **`Cmd/Ctrl+K` is not the page's key.** It is a window-manager layout command on a tiling WM and the
+  browser's address-bar accelerator elsewhere, so the advertised way into the palette was a keystroke
+  the page did not reliably receive. `/` is the web convention, and the handler ignores it while the
+  visitor is typing in a field (`INPUT`, `TEXTAREA`, `SELECT`, `contenteditable`) so it never eats a
+  character.
 - **Never transition an inherited custom property that tokens derive from.** `--hue` feeds every
   colour token, so `transition: --hue 1.5s` on `:root` is a 1.5 s promise to restyle the entire
   document on every frame — invisible on a laptop, 2.7 s of blocking on a phone. Animate a second,
