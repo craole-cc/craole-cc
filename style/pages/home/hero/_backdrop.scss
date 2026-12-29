@@ -17,8 +17,16 @@
     margin: 0;
     pointer-events: none;
     overflow: hidden;
+    // A stacking context of its own, so a slide can be lifted above the one it is
+    // covering without also lifting itself above the headline.
+    z-index: 0;
   }
 
+  // Three depths, in order: the slide that is fading in, the one it is covering,
+  // and everything already covered. The order is explicit rather than left to
+  // document order, because the carousel wraps — the slide after the last one is
+  // the *first* in the markup, and would otherwise fade in underneath the
+  // photograph it is supposed to replace.
   &__slide {
     position: absolute;
     inset: 0;
@@ -26,14 +34,34 @@
     height: 100%;
     object-fit: cover;
     object-position: center;
+    z-index: 0;
     opacity: 0;
     transition: opacity 1.5s linear;
   }
 
-  // The slide the timer is showing. One element at a time, so the compositor
-  // animates for 1.5s per change and then idles.
+  // Opaque, and holding the stack while the next slide fades in above it. That is
+  // what keeps the backdrop covered for the whole change: two stacked half-faded
+  // layers multiply — 0.5 over 0.5 shows 0.75 of the photograph — and the hero
+  // dimmed by a quarter in the middle of every change, which over a dark
+  // photograph is a black frame.
   &__slide--active {
+    z-index: 1;
     opacity: 1;
+  }
+
+  // The slide arriving, above the one it covers. Dropped back to `--active`'s
+  // depth a tick later, once it is opaque and no longer needs the height.
+  &__slide--entering {
+    z-index: 2;
+  }
+
+  // A slide that has spent a whole tick underneath an opaque one. Dropped in a
+  // single frame and without a transition: it cannot be seen going, and a fade
+  // here would be a second animation composited for nothing.
+  &__slide--retiring {
+    z-index: 0;
+    opacity: 0;
+    transition: none;
   }
 
   // Slides after the first are painted backgrounds, not <img> elements.
@@ -46,7 +74,7 @@
   &__scrim {
     position: absolute;
     inset: 0;
-    z-index: 1;
+    z-index: 3;
     background: linear-gradient(
       160deg,
       oklch(0.08 0.02 var(--hue-ease) / 0.8) 0%,
@@ -74,7 +102,7 @@
   &__noise {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: 4;
     opacity: 0.03;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 200px;
