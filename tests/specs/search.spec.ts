@@ -5,6 +5,43 @@ const BACKDROP = ".spotlight__backdrop";
 const PANEL = ".spotlight";
 
 test.describe("Search palette", () => {
+  test("paints a surface under the bar and the panel", async ({ desktopPage: page }) => {
+    await page.locator(TRIGGER).click();
+    await expect(page.locator(PANEL)).toBeVisible();
+
+    const surfaces = await page.evaluate((panel) => {
+      const read = (selector: string) => {
+        const node = document.querySelector(selector);
+        if (!node) throw new Error(`no ${selector}`);
+        const style = getComputedStyle(node);
+        return { background: style.backgroundColor, color: style.color };
+      };
+      return {
+        bar: read(".site-nav"),
+        link: read(".site-nav__link"),
+        dim: read(".spotlight__backdrop"),
+        panel: read(panel),
+      };
+    }, PANEL);
+    console.log(`palette open: ${JSON.stringify(surfaces)}`);
+
+    // The bar sits *above* the dim — the navigation is what the palette is for — so
+    // it never sees the dim; it sees the page, whose brightness it cannot know. It
+    // has to paint its own surface, or its foreground is a guess: it guessed white,
+    // and the light theme's links vanished into the page for as long as the palette
+    // was open.
+    expect(surfaces.bar.background).not.toBe("rgba(0, 0, 0, 0)");
+    // `--color-text` against that surface, whichever theme it is.
+    expect(surfaces.link.color).not.toBe(surfaces.bar.background);
+
+    // A dialog with no surface is a hole in the page.
+    expect(surfaces.panel.background).not.toBe("rgba(0, 0, 0, 0)");
+
+    // And the dim is a veil, not a wall: fully opaque black would be the page
+    // blanked rather than dimmed.
+    expect(surfaces.dim.background).not.toBe("rgb(0, 0, 0)");
+  });
+
   test("opens on `/`, and leaves the slash in a field", async ({ desktopPage: page }) => {
     // Not `Cmd/Ctrl+K`: that belongs to the window manager and the browser before
     // it belongs to this page, so on some desktops the palette could not be opened

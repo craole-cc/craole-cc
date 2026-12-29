@@ -27,21 +27,17 @@
   --nav-fg: #fff; // links, logo, menu button
   --nav-muted: rgb(255 255 255 / 0.65); // the theme switcher
 
+  // Any state with a surface of its own behind the text. `--color-text` is right
+  // in both themes: ink on the light theme's white, near-white on the dark
+  // theme's panel.
   &--scrolled,
+  &--overlaid,
   [data-theme="light"] & {
     --nav-fg: var(--color-text);
 
     // Not `--color-text-faint`: it measures 2.8:1 on white, under the 3:1 a
     // control needs and well under the 4.5:1 of the shortcut's 11px text.
     --nav-muted: var(--color-text-muted);
-  }
-
-  // The palette's dim layer sits behind the bar, so while it is open the bar is
-  // over something dark again, whatever the theme.
-  &--overlaid:not(.site-nav--scrolled),
-  [data-theme="light"] &--overlaid:not(.site-nav--scrolled) {
-    --nav-fg: #fff;
-    --nav-muted: rgb(255 255 255 / 0.65);
   }
 
   // Light mode over the hero: frosted glass, not a dark bar.
@@ -68,7 +64,17 @@
     }
   }
 
-  &--scrolled {
+  // The bar gets a surface of its own in two places: once the page has scrolled
+  // under it, and while the palette is open.
+  //
+  // The palette's dim is *below* the bar (the navigation is the thing the palette
+  // is for), so the bar never sees the dim — it sees the page, which at the top of
+  // a page is a photograph and could be any brightness at all. Left transparent
+  // there, the bar had to guess a foreground against an unknown background, and
+  // guessed white: the light theme's links disappeared into the page for as long as
+  // the palette was open.
+  &--scrolled,
+  &--overlaid {
     background: var(--color-bg-surface);
     border-bottom: spacing(px) solid var(--color-border);
     box-shadow: var(--shadow-nav);
