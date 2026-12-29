@@ -167,6 +167,13 @@ would bite:
   because the carousel wraps: the slide after the last is the *first* in the markup, so document order
   would put the newcomer underneath the photograph it replaces. `hero-carousel.spec.ts` samples total
   coverage across a change and fails below complete.
+- **A fixed element's background is the page's, in the DOM as well as on screen.** The header floats
+  over the hero, but it was not *in* the hero, so contrast tooling resolved it against the document's
+  cream background instead of against the photograph, and every fix from there was a surface painted
+  onto the bar: a dark band, a lighter one, a grey one — none of them what the design wanted, which is
+  a transparent bar with white text and the photograph showing through. Rendering the bar inside the
+  hero gives it the hero's own `#0d1117` as its background and lets it stay transparent in both
+  themes. If something floats over an image, the image has to be an ancestor, not just underneath.
 - **Anything above a dim needs its own surface.** The palette's dim is `z-index: layer(modal)`, the
   bar is one above it and the panel two above — so the bar never sees the dim, it sees the *page*,
   whose brightness at the top of a page is a photograph. A transparent bar there is a foreground

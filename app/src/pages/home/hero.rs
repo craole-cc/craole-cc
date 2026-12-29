@@ -313,6 +313,13 @@ pub fn Hero() -> impl IntoView {
 
   view! {
     <section class=move || if scrolled.get() { "hero hero--scrolled" } else { "hero" }>
+      // The bar belongs to the photograph it floats over, so it lives in here: it is
+      // `position: fixed` and therefore does not take part in the hero's layout, but
+      // it does sit inside the hero's own `#0d1117` in the document — which is what
+      // gives the transparent bar a background that contrast tooling can resolve,
+      // instead of the page's cream.
+      <Header />
+
       <figure class="hero__backdrop" aria-hidden="true">
         {SLIDES
           .iter()
