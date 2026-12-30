@@ -1,5 +1,5 @@
 ---
-title: "Why I chose Leptos over Next.js"
+title: "Why I Chose Leptos over Next.js"
 slug: "why-leptos-over-nextjs"
 kind: "blog"
 published: true

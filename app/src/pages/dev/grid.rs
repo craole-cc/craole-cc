@@ -5,7 +5,7 @@ pub fn Grid(items : Vec<Project,>,) -> impl IntoView {
   if items.is_empty() {
     return view! {
       <div class="dev-empty readable">
-        <h2 class="dev-empty__title">"Workshop is warming up."</h2>
+        <h2 class="dev-empty__title">"Workshop Is Warming Up"</h2>
         <p class="dev-empty__body">"Projects are being prepared — check back soon."</p>
       </div>
     }

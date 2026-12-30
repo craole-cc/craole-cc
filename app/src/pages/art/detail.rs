@@ -75,7 +75,7 @@ pub fn Detail() -> impl IntoView {
 
               view! {
                 <div class="art-empty readable">
-                  <h2>"Photo not found."</h2>
+                  <h2>"Photo Not Found"</h2>
                   <BackLink href="/art" label="Back to Art" />
                 </div>
               }
@@ -85,7 +85,7 @@ pub fn Detail() -> impl IntoView {
 
               view! {
                 <div class="art-empty readable">
-                  <h2>"Something went wrong."</h2>
+                  <h2>"Something Went Wrong"</h2>
                   <p>{e.to_string()}</p>
                 </div>
               }

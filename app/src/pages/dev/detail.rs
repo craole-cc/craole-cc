@@ -145,7 +145,7 @@ fn LmsShowcase() -> impl IntoView {
   view! {
     <>
       <section class="dev-detail__readme">
-        <h2 class="dev-detail__section-title">"What this project demonstrates"</h2>
+        <h2 class="dev-detail__section-title">"What This Project Demonstrates"</h2>
         <div class="dev-detail__readme-body markdown">
           <p>"LMS Analytics turns an irregular authenticated lesson export into a privacy-conscious analysis workflow. The public demo uses synthetic records only; real learner data remains local."</p>
           <ul>
@@ -157,7 +157,7 @@ fn LmsShowcase() -> impl IntoView {
         </div>
       </section>
       <section class="dev-detail__gallery">
-        <h2 class="dev-detail__section-title">"Interface walkthrough"</h2>
+        <h2 class="dev-detail__section-title">"Interface Walkthrough"</h2>
         <div class="dev-detail__screenshots">
           <figure class="dev-detail__screenshot"><img src="/media/projects/lms-analysis/images/web-dashboard.png" alt="LMS Analytics web dashboard with metrics, filters, comparison controls, and lesson rows" loading="lazy" decoding="async" /></figure>
           <figure class="dev-detail__screenshot"><img src="/media/projects/lms-analysis/images/tui-dashboard.png" alt="Sanitized preview of the LMS Analytics Ratatui terminal dashboard" loading="lazy" decoding="async" /></figure>
@@ -176,7 +176,7 @@ fn LignumShowcase() -> impl IntoView {
   view! {
     <>
       <section class="dev-detail__readme">
-        <h2 class="dev-detail__section-title">"Why Lignum IQ exists"</h2>
+        <h2 class="dev-detail__section-title">"Why Lignum IQ Exists"</h2>
         <div class="dev-detail__readme-body markdown">
           <p>"Lignum IQ is a classroom-intelligence product for primary-school educators working with Jamaica's MOESYI curriculum. It is designed around a practical problem: attendance, assessment evidence, reporting, and student context often live in disconnected records, while teachers need a calm view of the current class and the decisions that need attention."</p>
           <p>"The product is intentionally private and privacy-first. The public portfolio shows the engineering approach and synthetic records, not a school, teacher, or learner dataset."</p>
@@ -184,7 +184,7 @@ fn LignumShowcase() -> impl IntoView {
       </section>
 
       <section class="dev-detail__readme">
-        <h2 class="dev-detail__section-title">"Product approach"</h2>
+        <h2 class="dev-detail__section-title">"Product Approach"</h2>
         <div class="dev-detail__readme-body markdown">
           <ul>
             <li><strong>"Classroom-first: "</strong>"attendance, gradebook, Language Arts strands, reports, and a student Vitae are organized around the teacher's active class."</li>
@@ -196,7 +196,7 @@ fn LignumShowcase() -> impl IntoView {
       </section>
 
       <section class="dev-detail__readme">
-        <h2 class="dev-detail__section-title">"Why these technology decisions"</h2>
+        <h2 class="dev-detail__section-title">"Why These Technology Decisions"</h2>
         <div class="dev-detail__readme-body markdown">
           <ul>
             <li><strong>"Rust: "</strong>"provides one strongly typed language for domain models, validation, server boundaries, and client-facing data structures, reducing drift between classroom rules and the interface."</li>
@@ -209,7 +209,7 @@ fn LignumShowcase() -> impl IntoView {
       </section>
 
       <section class="dev-detail__readme">
-        <h2 class="dev-detail__section-title">"Engineering and privacy boundary"</h2>
+        <h2 class="dev-detail__section-title">"Engineering and Privacy Boundary"</h2>
         <div class="dev-detail__readme-body markdown">
           <p>"The current foundation includes typed domain models, scoped repository reads, server-side sessions, normalized authorization identifiers, independent attendance sessions, weighted assessment calculations, and deterministic fixtures. A real deployment would still require hardened identity, secure cookie and secret handling, tenant isolation, audit logging, retention and deletion controls, account lifecycle management, monitoring, backup procedures, and a formal privacy review."</p>
           <p><strong>"Demo boundary: "</strong>"the public demo at liq.craole.cc runs on synthetic records only; no school, teacher, or learner dataset is reachable from it."</p>
@@ -245,7 +245,7 @@ fn Content(p : ProjectDetail,) -> impl IntoView {
         <aside class="dev-detail__app-callout">
           <div>
             <span class="dev-detail__app-kicker">"PUBLIC ANALYSIS DEMO"</span>
-            <h2>"Explore the LMS lesson-data analysis"</h2>
+            <h2>"Explore the LMS Lesson-Data Analysis"</h2>
             <p>"Inspect the questions, workflows, and privacy-safe product built around a real operational data shape."</p>
           </div>
           <a class="dev-detail__app-link" href="/demos/lms-analysis">
@@ -314,7 +314,7 @@ pub fn Detail() -> impl IntoView {
             Ok(None) => {
               view! {
                 <div class="dev-empty readable">
-                  <h2>"Project not found."</h2>
+                  <h2>"Project Not Found"</h2>
                   <BackLink href="/dev" label="Back to Dev" />
                 </div>
               }
@@ -323,7 +323,7 @@ pub fn Detail() -> impl IntoView {
             Err(e) => {
               view! {
                 <div class="dev-empty readable">
-                  <h2>"Something went wrong."</h2>
+                  <h2>"Something Went Wrong"</h2>
                   <p>{e.to_string()}</p>
                 </div>
               }

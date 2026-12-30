@@ -33,7 +33,7 @@ pub fn Log() -> impl IntoView {
           if items.is_empty() {
             return view! {
               <div class="log-empty readable">
-                <h2 class="log-empty__title">"Nothing here yet."</h2>
+                <h2 class="log-empty__title">"Nothing Here Yet"</h2>
                 <p class="log-empty__body">
                   "Posts, experiments, and things worth writing down will appear here."
                 </p>

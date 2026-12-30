@@ -10,6 +10,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Headings are Title Case throughout**, and the project's copy is normalised to it: seven UI
+  headings in the project detail, the home page's featured blocks, the contact section, the workshop
+  empty state and three empty/error headings, four sections of the CV post, one post title, and the
+  connection diagram's box labels. Acronyms keep their capitals (`SSH`, `CLI`, `LMS`, `IQ`), commands
+  keep the casing you would type and move to the sub-label (`sshd`, `socat`), and a line that reads as
+  a sentence stays a `<p>`. The rule is written down in `documentation/brand.md` and `AGENTS.md` so it
+  does not drift again.
 - The monospace role is **Lilex** (variable 100–700, Latin subset, 39 KB) instead of Space Mono's two
   static faces. One master covers the weight range, so the 650 on markdown table headers and a bold run
   inside `code` resolve to a real weight rather than the nearest of two files, and it is 25 KB lighter
