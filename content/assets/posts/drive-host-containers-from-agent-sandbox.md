@@ -73,7 +73,7 @@ I wanted to stand at the workbench and use the tools in my garage. The obvious i
 
 ## The Connection at a Glance
 
-![Sandbox to host: Docker CLI, local socket, SSH with socat, Tailscale SOCKS5 proxy, then across the tailnet to sshd, the container socket, and Podman or Docker](/media/posts/drive-host-containers-from-agent-sandbox/connection-diagram.svg)
+![Sandbox to host: Docker CLI, local socket, SSH with socat, Tailscale SOCKS5 proxy, then across the tailnet to sshd, the container socket, and the container engine holding your data](/media/posts/drive-host-containers-from-agent-sandbox/connection-diagram.svg)
 
 ## Pick Your Daemon
 
