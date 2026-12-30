@@ -23,6 +23,9 @@ excerpt: "An AI agent sandbox gives you no root, no container daemon and no virt
 ## Where I Tested This
 
 I built and tested this in an [arena.ai](https://arena.ai) agent sandbox in December 2026.
+Re-verified on 30 December 2026 in a fresh arena.ai sandbox with Tailscale 1.106.6, Docker CLI
+29.10.2 and host Podman 6.2.1 on NixOS — which needed the `TS_ASSUME_NETWORK_UP_FOR_TEST=1`
+workaround from step 4 before it would sign in at all.
 
 I have **not** tested it in OpenAI Codex Cloud, Pi agent, or other sandboxes. If you try it, please tell me.
 
@@ -203,6 +206,24 @@ tailscaled \
 - `--port=0` picks any free UDP port.
 - `> ... 2>&1` saves messages to a log, and `&` runs it in the background.
 
+**Some sandboxes have no interface that `tailscaled` will accept as "up."** A link-local
+address — the one a machine gives itself before a real address arrives — is enough for
+outbound traffic to work, but `tailscaled` reads it as "no network" and quietly pauses
+sign-in. `tailscale up` then waits forever at `NeedsLogin` without printing an error. If that
+happens, start the daemon again with an environment variable (a setting a program reads when
+it starts) that tells it to assume the network is up:
+
+```bash
+TS_ASSUME_NETWORK_UP_FOR_TEST=1 tailscaled \
+  --tun=userspace-networking \
+  --socks5-server=localhost:1055 \
+  --state=$HOME/.tailscale/tailscaled.state \
+  --socket=$HOME/.tailscale/tailscaled.sock \
+  --port=0 > "$HOME/.tailscale/tailscaled.log" 2>&1 &
+```
+
+The `_FOR_TEST` suffix is part of the name. `TS_ASSUME_NETWORK_UP` on its own does nothing.
+
 **Success:** the process stays running and the log shows no fatal error. You'll check the connection next.
 
 ### 5. Sign In Without a Browser
@@ -340,6 +361,7 @@ Leaving out `.local/`, `.cache/`, and `data/` avoids shipping runtime files into
 | An app's `/_open/<token>` link fails | It works once and expires in about 90 seconds | Restart the stack for a fresh link |
 | The link fails with `localhost` | The app matches the host name exactly | Use the printed address, such as `127.0.0.1` |
 | `command not found` | `~/.local/bin` isn't on `PATH` | Repeat step 3 |
+| `tailscale up` hangs at `NeedsLogin`, `status` says "Logged out", yet `curl` and `netcheck` look fine | `tailscaled` thinks no interface is up, so it pauses its control client and login never starts | Restart `tailscaled` with `TS_ASSUME_NETWORK_UP_FOR_TEST=1` (step 4) |
 
 The `/_open` link is specific to one app, so yours may not have one. In `ss -ltnp`, the letters mean listening (`l`), TCP (`t`), numbers instead of names (`n`), and processes (`p`).
 
@@ -365,6 +387,12 @@ tr '\0' '\n' < /proc/$PID/environ
 - `tr` puts each argument or setting on its own line.
 
 **Success:** you see the flags and environment settings. Environment output can contain secrets, so don't paste it publicly. Stop the process, restart it the same way, and run `tailscale up` again.
+
+**A paused control client looks like a network that will not answer.** The daemon log prints
+`setPaused(true)` and then `awaiting unpause`, and a `SIGQUIT` goroutine dump — the Go runtime
+printing what every thread is doing — shows the parts that log in and stay connected
+(`authRoutine`, `mapRoutine`, `updateRoutine`) all parked in `waitUnpause`. That is a local
+decision, not a network failure; step 4 has the fix.
 
 **The SSH one-shot and the socket forward can fail separately.** If `docker version` fails but the one-shot from step 6 works, check that the daemon is running on the host, then repeat step 7. If the one-shot fails too, look at Tailscale and SSH.
 
