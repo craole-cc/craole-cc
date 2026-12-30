@@ -225,6 +225,7 @@ fn Content(p : ProjectDetail,) -> impl IntoView {
   let icons = p.icons();
 
   view! {
+    <SiteHead title=page_title(&p.title) description=p.description.clone() />
     <article class="dev-detail readable">
       <nav class="dev-detail__nav" aria-label="Breadcrumb">
         <BackLink href="/dev" label="Dev" />

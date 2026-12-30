@@ -88,7 +88,14 @@ pub fn Post() -> impl IntoView {
           post.get().map(|res| match res {
             Ok(Some(p)) => {
               let RenderedPost { post : p, body_html, read_minutes, } = p;
+              // The title is the post's, so a link to this article previews as the article
+              // rather than as the site. No excerpt means the site sentence is still a better
+              // description than an empty tag.
+              let head_title = page_title(&p.title,);
+              let head_description =
+                p.excerpt.clone().unwrap_or_else(|| SITE_DESCRIPTION.to_string(),);
               view! {
+                <SiteHead title=head_title description=head_description />
                 <article class="post">
                   {p.cover_url.map(|url| view! {
                     <figure class="post-hero">
@@ -111,6 +118,7 @@ pub fn Post() -> impl IntoView {
               }.into_any()
             }
             Ok(None) => view! {
+              <SiteHead title=page_title("Post Not Found") description="This post may have moved or been removed." />
               <div class="log-empty">
                 <h2 class="log-empty__title">"Post Not Found"</h2>
                 <p class="log-empty__body">"This post may have moved or been removed."</p>

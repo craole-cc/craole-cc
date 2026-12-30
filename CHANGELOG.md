@@ -8,6 +8,19 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Every route signs itself: per-page titles and descriptions, and a real 404 page.** The shell
+  declared one `<title>` — `Craole-CC`, a crate name — and one description for every URL, so a
+  shared article previewed as the site and search results read identically across the site. Each
+  page now declares its own through `<SiteHead>` (`app/src/components/meta.rs`): the home page names
+  the site, sections read `Dev · Craole.CC`, and a post or detail page is titled with the thing
+  itself, described by its own excerpt or summary. Unknown addresses render a styled page with a
+  heading, a link home and links into Dev/Art/Log, instead of the bare `Page not found.` string.
+  Unknown URLs still answer `200`: the server hands every path to the client router, and a status
+  code would need a second copy of the route table to disagree with the first — noted in the PR
+  rather than half-solved.
+
 ### Changed
 
 - **The newest post is featured automatically.** `featured` was a front-matter flag and the query

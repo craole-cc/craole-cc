@@ -2,7 +2,9 @@ pub mod buttons;
 pub mod dividers;
 pub mod footer;
 pub mod header;
+pub mod meta;
 pub mod search;
+
 pub mod prelude {
   pub use super::{
     buttons::{
@@ -12,6 +14,10 @@ pub mod prelude {
     dividers::Divider,
     footer::Footer,
     header::Header,
+    meta::{
+      SiteHead,
+      page_title,
+    },
     search::prelude::*,
   };
 }

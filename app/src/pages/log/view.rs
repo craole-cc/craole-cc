@@ -11,6 +11,8 @@ pub fn Log() -> impl IntoView {
   let (posts, set_posts,) = signal(Vec::<PostSummary,>::new(),);
 
   view! {
+    <SiteHead title=page_title("Log") description="CV, blog & reflections." />
+
     <div class="log-page">
       <Header />
 
