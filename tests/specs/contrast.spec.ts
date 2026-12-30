@@ -24,14 +24,20 @@ import { expect, test } from "../fixtures/base";
 const AA_TEXT = 4.5;
 
 /**
- * Apply a theme, and let the bar finish becoming it.
+ * Apply a theme, and let everything that changes colour finish changing it.
  *
- * The custom properties behind the header switch instantly, but its *surface*
- * transitions over `duration(xslow)` — 400ms. Measured inside that window the text
- * is already the new theme's colour while the background is still the old theme's,
- * and the pair (white on light glass, say) belongs to no theme a visitor can sit
- * and read. Both sides of every pair are checked here, so the measurement has to
- * wait for the bar to stop moving.
+ * The custom properties behind the theme switch instantly, but the surfaces and the
+ * text that use them transition — the bar's surface over `duration(xslow)`, the
+ * footer's links over `duration(fast)`. Measured inside that window the text is
+ * already the new theme's colour while its background is still the old theme's, and
+ * the pair (white on light glass, say) belongs to no theme a visitor can sit and read.
+ *
+ * This used to wait on `.site-nav`'s animations only, which was enough for the header
+ * and nothing else: the footer spec measured a link mid-fade at 2.31:1 and failed on
+ * two runs in three, a genuine-looking colour failure that no theme has. Waiting on
+ * every *transition* the document owns covers the whole page — animations are excluded
+ * on purpose, because the hero's ken-burns and the bar's entrance never finish and the
+ * wait below would sit there until the timeout gave up on it.
  */
 const setTheme = async (page: Page, theme: "light" | "dark") => {
   await page.evaluate(async (value) => {
@@ -43,11 +49,15 @@ const setTheme = async (page: Page, theme: "light" | "dark") => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       });
 
-    // A frame for the attribute to take effect, then whatever transition it started.
+    // A frame for the attribute to take effect, then whatever transitions it started.
     await frames();
-    const nav = document.querySelector(".site-nav");
     await Promise.race([
-      Promise.all((nav?.getAnimations() ?? []).map((motion) => motion.finished.catch(() => undefined))),
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((motion) => motion instanceof CSSTransition)
+          .map((motion) => motion.finished.catch(() => undefined)),
+      ),
       new Promise((resolve) => setTimeout(resolve, 1_000)),
     ]);
     await frames();
