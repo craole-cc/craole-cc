@@ -405,7 +405,7 @@ pkill -x tailscaled
 
 ## Did It Work for You?
 
-I've only tested this on arena.ai. Codex, Pi, and other sandboxes are still unknowns. If you try one, [send me a message](/#contact) with what worked, what broke, and which flags you changed. I'd love to find out how far this travels.
+I've only tested this on arena.ai. Codex, Pi, and other sandboxes are still unknowns. If you try one, [send me a message](#contact) with what worked, what broke, and which flags you changed. I'd love to find out how far this travels.
 
 ## Glossary
 
