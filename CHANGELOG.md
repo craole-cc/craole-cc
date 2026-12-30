@@ -10,6 +10,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The newest post is featured automatically.** `featured` was a front-matter flag and the query
+  sorted it ahead of the publication date, so a new article could sit in the archive behind whatever
+  had been ticked before it — the sandbox guide went live under two older posts, and did not appear
+  in the home page's writing block at all. Ordering is now by publication date (creation timestamp,
+  then id, breaking ties) in `list_posts` and `list_posts_by_kind`; `/log` features the three newest
+  and the home page shows the same three. The `featured` column and front-matter field are still
+  validated and stored, but nothing reads them for ordering any more.
 - **Headings are Title Case throughout**, and the project's copy is normalised to it: seven UI
   headings in the project detail, the home page's featured blocks, the contact section, the workshop
   empty state and three empty/error headings, four sections of the CV post, one post title, and the
