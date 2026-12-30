@@ -176,6 +176,16 @@
     background: var(--color-bg-alt);
   }
 
+  // A diagram drawn portrait at its own size: at 100% of the column it would tower
+  // over the prose and upscale its own type, so it keeps the size it was drawn at
+  // and centres itself.
+  img[src$=".svg"] {
+    display: block;
+    width: auto;
+    max-width: min(100%, 26rem);
+    margin-inline: auto;
+  }
+
   figure {
     margin: spacing(8) 0;
   }
