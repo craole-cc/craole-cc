@@ -8,6 +8,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The monospace role is **Lilex** (variable 100–700, Latin subset, 39 KB) instead of Space Mono's two
+  static faces. One master covers the weight range, so the 650 on markdown table headers and a bold run
+  inside `code` resolve to a real weight rather than the nearest of two files, and it is 25 KB lighter
+  than the pair it replaces. Ligatures are switched off in `code`, `kbd`, `samp` and `pre`: Lilex draws
+  them through `calt`, and `--build` is not an em dash to the reader who copies it. The brand lockups
+  are untouched — they are artwork with Space Mono Semibold outlines embedded, and its licence stays
+  beside them for that reason.
+
 ### Added
 
 - `.github/workflows/uptime.yml` checks the public endpoints every 15 minutes from a hosted runner —
