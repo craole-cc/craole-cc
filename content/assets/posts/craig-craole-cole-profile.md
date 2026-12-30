@@ -63,7 +63,7 @@ None of it feels like dissonance. It's the same motif, just returning in a new a
 - Supported Internet, VoIP, and networking issues for Global Capacity and Megapath customers.
 - Maintained a 98% matriculation-to-production rate across five training cohorts.
 
-## Technical direction
+## Technical Direction
 
 - Rust-first software development with Leptos, Axum, SQLite, SQLx, and command-line tooling.
 - Nix-based reproducible development environments.
@@ -72,18 +72,18 @@ None of it feels like dissonance. It's the same motif, just returning in a new a
 - AI applications, LLM workflows, agent tooling, and local inference.
 - Python and JavaScript as supporting languages for code comprehension, debugging, and extension.
 
-## Education and training
+## Education and Training
 
 - Level 5 TEFL Certification, 168 hours — The TEFL Org, 2022.
 - Mediation Training, 40 hours — Dispute Resolution Foundation of Jamaica, 2014.
 - Music Performance (Jazz) — Edna Manley College of the Visual and Performing Arts, 2014.
 - Caribbean Secondary Education Certificate — Manchester High School, 2000.
 
-## Current portfolio evidence
+## Current Portfolio Evidence
 
 - **Craole.CC:** Rust/Leptos/Axum/SQLite portfolio application with a tracked Markdown/TOML content source, validation, static export, SQLx checks, CI, versioned releases, and deployment to a Linux host.
 - **TheOracle operations:** documented Linux hosting, Tailscale administration, Caddy reverse proxying, systemd services, backups, monitoring, and recovery procedures.
 
-## Working approach
+## Working Approach
 
 I value finished, documented, tested systems over large collections of unfinished experiments. My goal is to make software useful to its audience and understandable to the person who has to maintain it.

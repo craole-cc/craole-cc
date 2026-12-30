@@ -12,7 +12,7 @@ pub fn Highlights() -> impl IntoView {
       <div class="home-highlights__header">
         <div>
           <p class="home-highlights__eyebrow">"Selected work"</p>
-          <h2 id="highlights-title">"A few things worth exploring."</h2>
+          <h2 id="highlights-title">"A Few Things Worth Exploring"</h2>
         </div>
         <p>"Projects, images, and recent writing from the intersection of systems and creative practice."</p>
       </div>
@@ -22,7 +22,7 @@ pub fn Highlights() -> impl IntoView {
             view! {
               <section class="home-highlights__group" aria-labelledby="featured-projects-title">
                 <div class="home-highlights__group-heading">
-                  <h3 id="featured-projects-title">"Featured projects"</h3>
+                  <h3 id="featured-projects-title">"Featured Projects"</h3>
                   <a href="/dev">"View all →"</a>
                 </div>
                 <div class="home-highlights__project-grid">
@@ -44,7 +44,7 @@ pub fn Highlights() -> impl IntoView {
             view! {
               <section class="home-highlights__group" aria-labelledby="featured-art-title">
                 <div class="home-highlights__group-heading">
-                  <h3 id="featured-art-title">"Featured art"</h3>
+                  <h3 id="featured-art-title">"Featured Art"</h3>
                   <a href="/art">"View all →"</a>
                 </div>
                 <div class="home-highlights__art-grid">
@@ -63,7 +63,7 @@ pub fn Highlights() -> impl IntoView {
             view! {
               <section class="home-highlights__group" aria-labelledby="latest-writing-title">
                 <div class="home-highlights__group-heading">
-                  <h3 id="latest-writing-title">"Featured writing"</h3>
+                  <h3 id="latest-writing-title">"Featured Writing"</h3>
                   <a href="/log">"Read the log →"</a>
                 </div>
                 <div class="home-highlights__post-grid">

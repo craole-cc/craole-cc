@@ -29,6 +29,12 @@ instruction in a second file, link instead.
   Served files live under `assets/`; private or raw data never does.
 - **Claims must be true.** The README, CV post, project copy, and captions describe real work. Do not
   invent metrics, employers, clients, or deployments.
+- **Headings are Title Case, never sentence case or lowercase.** Capitalise every word except the
+  small connectors (`a an and as at by for into in of on or the to via vs with`), which stay
+  lowercase unless they open or close the heading; acronyms keep their capitals (`SSH`, `CLI`, `FAQ`,
+  `README`); no trailing full stops. Applies to page headings, post and project titles, figure labels
+  and empty states, in `content/` and in components. A command keeps its typed casing (`sshd`,
+  `socat`) — put it in the sub-label, which is prose. See `documentation/brand.md`.
 - **A push to `main` deploys production** (see
   [`documentation/UPDATING_SITE.md`](./documentation/UPDATING_SITE.md)). Treat `main` as a release
   branch, not scratch space. The deploy job waits on the Rust job *and* the Playwright browser
