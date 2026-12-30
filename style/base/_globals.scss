@@ -109,6 +109,13 @@ samp,
 pre {
   font-family: var(--font-mono);
   font-size: 0.875em;
+
+  // Lilex draws programming ligatures through `calt`, so `--build` and `->` become
+  // single symbols. They are the characters the reader is about to paste, and a symbol
+  // that is not a character is a small lie about the bytes - particularly in a block
+  // whose whole purpose is to be copied.
+  font-feature-settings: "calt" 0, "liga" 0;
+  font-variant-ligatures: none;
 }
 
 code {

@@ -11,6 +11,11 @@
 //                   Body text, nav, labels, UI chrome.
 //                   Clean and geometric without being sterile.
 //
+//   Lilex         — monospace, variable (100–700), normal only
+//                   Code, inline code, the build stamp in the footer.
+//                   Ligatures are switched off where it is used: `calt` turns `--`
+//                   and `->` into symbols that are not what the reader will paste.
+//
 // SUBSET
 //   woff2, subset to Latin + Latin-1/Extended, Greek, punctuation, arrows and
 //   the box-drawing/geometric glyphs the UI uses. Every non-ASCII character in
@@ -19,11 +24,17 @@
 //   Variable font files cover the full declared weight ranges.
 //   font-display: swap — no invisible text on slow connections.
 //
+//   Lilex arrives as Fontsource's pre-built Latin subset (39 KB, 275 glyphs) rather
+//   than through that subsetting pass. Latin covers the mono role completely: ASCII,
+//   em and en dash, the middle dot in the build stamp and the curly quotes in post
+//   copy. The arrows the interface uses (`Send message →`, the back links) are set in
+//   the body face, and the system monospace behind Lilex covers them regardless.
+//
 // ROLE UTILITIES
 //   .font-headline — Petrona, used on editorial headings
 //   .font-body     — Space Grotesk, default body text
 //   .font-label    — Space Grotesk, uppercased + tracked, UI chrome
-//   .font-mono     — Space Mono, wordmark and code
+//   .font-mono     — Lilex, code and the build stamp
 //
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -55,20 +66,14 @@
   font-display: swap;
 }
 
-// Space Mono is distributed with regular and bold styles. Map the bold file to
-// the semibold role used by the brand lockup so weight 600 resolves locally.
+// One variable master for the whole range, so the 650 on markdown table headers and a
+// bold run inside `code` resolve to a real weight instead of the nearest of two files.
+// The brand lockups are not this font: they are artwork with Space Mono Semibold
+// outlines embedded in the SVG, and `OFL-Space-Mono.txt` stays beside them for that.
 @font-face {
-  font-family: "Space Mono";
-  src: url("/fonts/space-mono-regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Space Mono";
-  src: url("/fonts/space-mono-bold.woff2") format("woff2");
-  font-weight: 600 700;
+  font-family: "Lilex";
+  src: url("/fonts/lilex-latin-variable.woff2") format("woff2-variations");
+  font-weight: 100 700;
   font-style: normal;
   font-display: swap;
 }
@@ -79,7 +84,7 @@
   --font-headline: "Petrona", Georgia, "Times New Roman", serif;
   --font-body: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-label: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-mono: "Lilex", ui-monospace, "SFMono-Regular", monospace;
 }
 
 .font-headline {

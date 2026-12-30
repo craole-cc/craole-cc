@@ -15,6 +15,29 @@ test.describe("Page foundation", () => {
     expect(await page.locator(".explore").count()).toBe(0);
   });
 
+  test("the monospace face loads, and is the one code is set in", async ({ homePage: page }) => {
+    // A `@font-face` that 404s is invisible: the browser falls back to the system
+    // monospace, the page looks almost right, and nothing in the build notices. Asking
+    // the font set directly is the only check that fails when the file is not there.
+    const mono = await page.evaluate(async () => {
+      const faces = await document.fonts.load("400 16px Lilex");
+      await document.fonts.ready;
+
+      const code = document.createElement("code");
+      code.textContent = "docker compose up -d --build";
+      document.body.append(code);
+      const family = getComputedStyle(code).fontFamily;
+      code.remove();
+
+      return { family, statuses: faces.map((face) => face.status) };
+    });
+
+    expect(mono.statuses, "Lilex did not load — check /fonts/lilex-latin-variable.woff2").toEqual([
+      "loaded",
+    ]);
+    expect(mono.family).toContain("Lilex");
+  });
+
   test("has no console errors on load", async ({ page }) => {
     // Leptos hot-reload tries ws://127.0.0.1:3006 in dev builds; the socket is not part of
     // what a visitor loads, so its connection error is filtered rather than asserted.
