@@ -77,7 +77,8 @@ test.describe("Page metadata", () => {
   });
 
   test("an unknown address lands on a real page, not a bare string", async ({ page }) => {
-    await page.goto("/this-page-does-not-exist");
+    const response = await page.goto("/this-page-does-not-exist");
+    expect(response?.status()).toBe(404);
 
     await expect(page.locator("h1")).toHaveText("Page Not Found");
     await expect(page).toHaveTitle("Page Not Found · Craole.CC");
@@ -92,6 +93,16 @@ test.describe("Page metadata", () => {
     await home.click();
     await expect(page).toHaveURL(/\/$/);
   });
+
+  // The URL shape is valid and the record is not. The router cannot know that, so the status has
+  // to come from the render — and a "not found" page answering 200 is one a crawler indexes.
+  for (const route of ["/log/no-such-post", "/dev/no-such-project", "/art/no-such-photo"]) {
+    test(`${route} answers 404, not 200`, async ({ page }) => {
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole("heading", { level: 2, name: /Not Found/ })).toBeVisible();
+    });
+  }
 });
 
 function escapeRegExp(value: string): string {

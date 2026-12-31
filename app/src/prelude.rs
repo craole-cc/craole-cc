@@ -37,6 +37,7 @@ pub use {
   leptos_router::{
     ParamSegment,
     PathSegment,
+    SsrMode,
     StaticSegment,
     components::{
       Route,

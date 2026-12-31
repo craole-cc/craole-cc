@@ -117,14 +117,18 @@ pub fn Post() -> impl IntoView {
                 </article>
               }.into_any()
             }
-            Ok(None) => view! {
-              <SiteHead title=page_title("Post Not Found") description="This post may have moved or been removed." />
-              <div class="log-empty">
-                <h2 class="log-empty__title">"Post Not Found"</h2>
-                <p class="log-empty__body">"This post may have moved or been removed."</p>
-                <BackLink href="/log" label="Back to Log" />
-              </div>
-            }.into_any(),
+            Ok(None,) => {
+              mark_not_found();
+              view! {
+                <SiteHead title=page_title("Post Not Found") description="This post may have moved or been removed." />
+                <div class="log-empty">
+                  <h2 class="log-empty__title">"Post Not Found"</h2>
+                  <p class="log-empty__body">"This post may have moved or been removed."</p>
+                  <BackLink href="/log" label="Back to Log" />
+                </div>
+              }
+                .into_any()
+            }
             Err(e) => view! {
               <div class="log-empty">
                 <h2 class="log-empty__title">"Something Went Wrong"</h2>

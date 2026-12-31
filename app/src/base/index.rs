@@ -34,11 +34,15 @@ pub fn App() -> impl IntoView {
               <Route path=StaticSegment("dev") view=DevPage />
               // Keep old bookmarks useful while consolidating Data into Dev.
               <Route path=StaticSegment("data") view=DevPage />
-              <Route path=(StaticSegment("dev"), ParamSegment("slug")) view=DevDetail />
+              // `ssr=Async` on the detail routes: the record decides the status, and the status is
+              // written after the first streamed chunk. Out-of-order streaming would send the
+              // "Loading…" shell first, so a missing post would answer 200 before its own render
+              // could say otherwise. Rendering in one sweep also puts the article in the first byte.
+              <Route path=(StaticSegment("dev"), ParamSegment("slug")) view=DevDetail ssr=SsrMode::Async />
               <Route path=StaticSegment("art") view=ArtPage />
-              <Route path=(StaticSegment("art"), ParamSegment("slug")) view=ArtDetail />
+              <Route path=(StaticSegment("art"), ParamSegment("slug")) view=ArtDetail ssr=SsrMode::Async />
               <Route path=StaticSegment("log") view=LogPage />
-              <Route path=(StaticSegment("log"), ParamSegment("slug")) view=LogPost />
+              <Route path=(StaticSegment("log"), ParamSegment("slug")) view=LogPost ssr=SsrMode::Async />
 
               <Route path=StaticSegment("admin") view=AdminPage />
             </Routes>

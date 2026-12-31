@@ -313,6 +313,7 @@ pub fn Detail() -> impl IntoView {
           .map(|res| match res {
             Ok(Some(p)) => view! { <Content p /> }.into_any(),
             Ok(None) => {
+              mark_not_found();
               view! {
                 <div class="dev-empty readable">
                   <h2>"Project Not Found"</h2>

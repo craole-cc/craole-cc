@@ -76,6 +76,7 @@ pub fn Detail() -> impl IntoView {
                 .into_any()
             }
             Ok(None) => {
+              mark_not_found();
 
               view! {
                 <div class="art-empty readable">
