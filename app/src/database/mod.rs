@@ -4,16 +4,9 @@ pub mod posts;
 pub mod projects;
 
 pub mod _prelude {
-  pub use {
-    crate::prelude::{
-      icons::from_tag,
-      *,
-    },
-    pulldown_cmark::{
-      Options,
-      Parser,
-      html,
-    },
+  pub use crate::prelude::{
+    icons::from_tag,
+    *,
   };
 }
 
