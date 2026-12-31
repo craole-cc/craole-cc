@@ -37,4 +37,13 @@
     color: var(--color-text-faint);
     font-style: italic;
   }
+
+  // A row of links rather than a column: on the not-found page they are alternatives to the
+  // dead address, not a menu, and three in a row cost one line at every width.
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: spacing(3) spacing(6);
+    margin-top: spacing(6);
+  }
 }

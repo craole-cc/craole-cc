@@ -23,15 +23,15 @@ Out of scope: Open Graph images, sitemap generation, and structured data.
 
 ## Acceptance criteria
 
-- [ ] Each route sets a specific title, for example `Dev — Craole-CC`, `Log — Craole-CC`,
+- [x] Each route sets a specific title, for example `Dev — Craole-CC`, `Log — Craole-CC`,
       and `{title} — Craole-CC` for details and posts.
-- [ ] Each route sets a meta description (page-specific where content exists, a sensible default
+- [x] Each route sets a meta description (page-specific where content exists, a sensible default
       otherwise).
-- [ ] Unknown routes render a styled not-found view inside the normal layout, with a back link home
+- [x] Unknown routes render a styled not-found view inside the normal layout, with a back link home
       and a way into Dev/Art/Log.
-- [ ] If the backend can return a 404 status for unknown routes without breaking client-side routing,
+- [x] If the backend can return a 404 status for unknown routes without breaking client-side routing,
       it does; otherwise the limitation is documented in the PR.
-- [ ] The footer keeps a single `h2` for Contact and each page keeps exactly one `h1`.
+- [x] The footer keeps a single `h2` for Contact and each page keeps exactly one `h1`.
 
 ## Verification
 
@@ -42,3 +42,21 @@ Out of scope: Open Graph images, sitemap generation, and structured data.
 ## Context
 
 Part of the Phase 2 parent. The footer `h1 → h2` change already landed in Phase 1.
+
+## Delivered
+
+- `SiteHead` (`app/src/components/meta.rs`) declares the `<title>` and `meta[name=description]` for
+  one page; `page_title()` formats the `Page · Craole.CC` signature in one place. Home names the
+  site, sections name themselves, and a post, project or artwork is titled with its own title and
+  described by its own excerpt/summary.
+- The shell's single `<Title>` and its static description are gone (`app/src/base/index.rs`); both
+  copies would otherwise compete with the page's, and the shell's is the one a crawler reads.
+- `NotFound` (`app/src/pages/not_found.rs`) replaces the bare fallback string: one `h1`, the site
+  layout, a link home and links into Dev/Art/Log, with its own title and description.
+- `tests/specs/metadata.spec.ts` asserts a per-route title and description, that a document has
+  exactly one of each, that an article is titled with the article, and that an unknown address
+  reaches the 404 view and back out again.
+
+Not done, deliberately: unknown paths still return `200`. Every path is handed to the client router,
+so a `404` status would require a server-side copy of the route table — a second source of truth
+that can drift from `Routes` without anything failing.

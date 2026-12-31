@@ -2,7 +2,9 @@ import { expect, test } from "../fixtures/base";
 
 test.describe("Page foundation", () => {
   test("has correct title", async ({ homePage: page }) => {
-    await expect(page).toHaveTitle("Craole-CC");
+    // The wordmark, not the crate name: `Craole-CC` was what the shell happened to say,
+    // and every route said it. See `metadata.spec.ts` for the per-route assertions.
+    await expect(page).toHaveTitle("Craole.CC — Creative Engineering & Visual Narrative");
   });
 
   test("returns 200 on homepage", async ({ page }) => {

@@ -3,6 +3,7 @@ pub mod art;
 pub mod dev;
 pub mod home;
 pub mod log;
+pub mod not_found;
 
 /// Metadata for a top-level site page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq,)]
@@ -48,5 +49,6 @@ pub mod prelude {
     dev::prelude::*,
     home::prelude::*,
     log::prelude::*,
+    not_found::NotFound,
   };
 }

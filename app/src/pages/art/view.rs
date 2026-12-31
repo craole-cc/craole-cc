@@ -35,6 +35,8 @@ pub fn Art() -> impl IntoView {
   },);
 
   view! {
+    <SiteHead title=page_title("Art") description="Photography, music & video." />
+
     <div class="art-page">
       <Header />
       <Filter on_media_change=Callback::new(move |m| set_media.set(m)) />

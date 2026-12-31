@@ -21,6 +21,8 @@ pub fn Dev() -> impl IntoView {
   },);
 
   view! {
+    <SiteHead title=page_title("Dev") description="Projects, systems & open source." />
+
     <div class="dev-page">
       <Header />
       <Filter on_projects_change=Callback::new(move |p| set_projects.set(p)) />

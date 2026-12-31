@@ -22,13 +22,14 @@ pub fn App() -> impl IntoView {
   });
 
   view! {
-    <Title text="Craole-CC" />
+    // No `<Title>` here. Each page declares its own through `<SiteHead>`, and a shell title
+    // would be the one a crawler or a link preview reads on every route.
     <ThemeProvider>
       <Router>
         <SearchLayer>
           <HeaderShell />
           <main>
-            <Routes fallback=|| "Page not found.".into_view()>
+            <Routes fallback=NotFound>
               <Route path=StaticSegment("") view=HomePage />
               <Route path=StaticSegment("dev") view=DevPage />
               // Keep old bookmarks useful while consolidating Data into Dev.
@@ -103,10 +104,9 @@ pub fn shell(options : LeptosOptions,) -> impl IntoView {
         <link rel="icon" type="image/svg+xml" href="/icons/brand/favicon.svg" />
         <link rel="icon" href="/icons/brand/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/icons/brand/apple-touch-icon.png" />
-        <meta
-          name="description"
-          content="Craig “Craole” Cole — creative engineering and visual narrative. Projects, writing, and art."
-        />
+        // The description lives on the page, not here: `<MetaTags />` below emits whatever the
+        // route declared, and a second copy written into the shell would be the one a crawler
+        // reads — the same generic sentence on every URL.
         // `HashedStylesheet`, not a hand-written `href`: cargo-leptos renames
         // the CSS to `craole-cc.<hash>.css` and records the hash in `hash.txt`
         // beside the server binary. This reads it and emits that URL, so a

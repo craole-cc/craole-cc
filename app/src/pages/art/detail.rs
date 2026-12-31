@@ -25,7 +25,11 @@ pub fn Detail() -> impl IntoView {
           .map(|res: Result<Option<Media>, ServerFnError>| match res {
             Ok(Some(item)) => {
               let slug_for_related = item.slug.clone();
+              let head_title = page_title(&item.title,);
+              let head_description =
+                item.caption.clone().unwrap_or_else(|| SITE_DESCRIPTION.to_string(),);
               view! {
+                <SiteHead title=head_title description=head_description />
                 <article class="art-detail">
                   // -- Full-bleed photo ──────────────────────────────────────────
                   <figure class="art-detail__figure">
