@@ -335,34 +335,13 @@ async fn fetch_github_readme(repo_url : &str,) -> Option<String,> {
 
   let md = resp.text().await.ok()?;
 
-  let mut opts = Options::empty();
-  opts.insert(Options::ENABLE_TABLES,);
-  opts.insert(Options::ENABLE_STRIKETHROUGH,);
-  opts.insert(Options::ENABLE_TASKLISTS,);
-  opts.insert(Options::ENABLE_HEADING_ATTRIBUTES,);
-
-  let parser = Parser::new_ext(&md, opts,);
-  let mut out = String::new();
-  html::push_html(&mut out, parser,);
-
   let base = format!("https://raw.githubusercontent.com/{owner}/{repo}/HEAD/");
-  let out = out.replace("src=\"./", &format!("src=\"{base}"),);
-  let out = out.replace("src=\"images/", &format!("src=\"{base}images/"),);
-  let out = out.replace("src=\"assets/", &format!("src=\"{base}assets/"),);
-  let out = out.replace("src=\"docs/", &format!("src=\"{base}docs/"),);
-
-  let sanitized = ammonia::Builder::default()
-    .add_tags(["img", "figure", "figcaption", "details", "summary",],)
-    .add_tag_attributes("img", [
-      "src", "alt", "title", "loading", "decoding", "width", "height",
-    ],)
-    .add_tag_attributes("a", ["href", "title",],)
-    .url_schemes(["http", "https",].into(),)
-    .url_relative(ammonia::UrlRelative::PassThrough,)
-    .clean(&out,)
-    .to_string();
-
-  Some(sanitized,)
+  Some(crate::markdown::render(
+    &md,
+    crate::markdown::Allowlist::Readme {
+      image_base : &base,
+    },
+  ),)
 }
 
 #[cfg(feature = "ssr")]

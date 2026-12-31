@@ -5,6 +5,7 @@ pub use base::*;
 pub mod components;
 pub mod constants;
 pub mod database;
+mod markdown;
 
 #[allow(clippy::must_use_candidate)]
 pub mod pages;
