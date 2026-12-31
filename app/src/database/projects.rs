@@ -192,26 +192,32 @@ pub async fn search_projects(query : String,) -> Result<Vec<Project,>, ServerFnE
   Ok(rows.into_iter().map(row_to_project,).collect(),)
 }
 
-/// Single project with full detail by slug.
-/// Fetches README from GitHub and caches it if not already stored.
+/// One row of `sql/projects/get_by_slug.sql`.
+///
+/// `query_file_as!` builds the struct from the query's columns, so it has to name every one of them
+/// whether or not the caller reads it. Shared by the two server functions below rather than
+/// duplicated, and `ssr`-gated like the other row structs here: on the client the server functions
+/// have no bodies, and `sqlx` is not a client dependency.
+#[cfg(feature = "ssr")]
+#[derive(sqlx::FromRow,)]
+struct DetailRow {
+  id :          Option<i64,>,
+  title :       String,
+  slug :        Option<String,>,
+  description : String,
+  status :      String,
+  repo_url :    Option<String,>,
+  live_url :    Option<String,>,
+  featured :    Option<i64,>,
+  sort_order :  Option<i64,>,
+  created_at :  String,
+  readme_html : Option<String,>,
+  screenshots : Option<String,>,
+}
+
+/// Single project with full detail by slug, from stored data only.
 #[server(GetProjectBySlug)]
 pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,>, ServerFnError,> {
-  #[derive(sqlx::FromRow,)]
-  struct DetailRow {
-    id :          Option<i64,>,
-    title :       String,
-    slug :        Option<String,>,
-    description : String,
-    status :      String,
-    repo_url :    Option<String,>,
-    live_url :    Option<String,>,
-    featured :    Option<i64,>,
-    sort_order :  Option<i64,>,
-    created_at :  String,
-    readme_html : Option<String,>,
-    screenshots : Option<String,>,
-  }
-
   let pool = expect_context::<SqlitePool,>();
 
   let row = query_file_as!(DetailRow, "sql/projects/get_by_slug.sql", slug)
@@ -273,16 +279,9 @@ pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,
 /// zero rows and failed silently. That is why a project's README was fetched again on every visit.
 #[server]
 pub async fn fetch_project_readme(slug : String,) -> Result<Option<String,>, ServerFnError,> {
-  #[derive(sqlx::FromRow,)]
-  struct ReadmeRow {
-    id :          i64,
-    repo_url :    Option<String,>,
-    readme_html : Option<String,>,
-  }
-
   let pool = expect_context::<SqlitePool,>();
 
-  let row = query_file_as!(ReadmeRow, "sql/projects/get_by_slug.sql", slug)
+  let row = query_file_as!(DetailRow, "sql/projects/get_by_slug.sql", slug)
     .fetch_optional(&pool,)
     .await
     .map_err(|e| ServerFnError::new(e.to_string(),),)?;
@@ -302,7 +301,7 @@ pub async fn fetch_project_readme(slug : String,) -> Result<Option<String,>, Ser
     return Ok(None,);
   };
 
-  let _ = query_file!("sql/projects/update_readme.sql", html, r.id)
+  let _ = query_file!("sql/projects/update_readme.sql", html, r.id.unwrap_or(0,),)
     .execute(&pool,)
     .await;
 
