@@ -8,26 +8,29 @@ This file is the index: goals, delivered references, and links. The task list is
 sub-issue list, and the definitions behind those issues live in [`roadmap/`](./roadmap/). If a task
 list ever appears here again, it has drifted — delete it and link the issue.
 
-> **Staged, not published (2026-12-19).** GitHub Issues is currently disabled on this repository
-> (`has_issues = false`), so the parent issues and sub-issues below are defined but not yet created.
-> Enable **Settings → General → Features → Issues**, then run:
->
-> ```sh
-> cargo xtask roadmap-issues --dry-run   # preview what will be created
-> cargo xtask roadmap-issues             # create parents, then sub-issues
-> ```
->
-> `roadmap-issues` lives in the `xtask` crate (no Python anywhere in this repository), is idempotent
-> (it matches on exact titles), attaches each sub-issue to its parent, and refreshes the table below.
-> Current state and outstanding manual steps are recorded in
-> [`.ai/HANDOFF.md`](../.ai/HANDOFF.md).
+**Imported 2026-12-19.** Issues are enabled and the roadmap lives in the tracker: three parents
+(#49–#51) with ten sub-issues, attached through GitHub's own sub-issue relation rather than a
+Markdown checklist.
+
+To re-import, or to pick up a new `documentation/roadmap/*.md` file:
+
+```sh
+scripts/roadmap-issues.sh --dry-run      # print the plan, create nothing
+scripts/roadmap-issues.sh                # create what is missing, attach it to its parent
+scripts/roadmap-issues.sh --refresh-docs # and rewrite the table below
+```
+
+It reads the front matter as the source of truth, matches existing issues on their exact title so a
+second run is a no-op, puts each phase on its milestone, and asks a child for its parent before
+attaching it rather than taking a 422 for an answer. `--refresh-docs` only rewrites the rows between
+`roadmap:index:begin` and `roadmap:index:end`, so the surrounding prose stays hand-written.
 
 <!-- roadmap:index:begin -->
 | Phase | Milestone | Parent issue | Open sub-issues |
 | --- | --- | --- | --- |
-| Phase 1 — Homepage and navigation polish | [#1](https://github.com/craole-cc/craole-cc/milestone/1) | pending (`phase-1`) | 0 |
-| Phase 2 — Correctness and UX states | [#2](https://github.com/craole-cc/craole-cc/milestone/2) | pending (`phase-2`) | 4 |
-| Phase 3 — Tests, DX and hardening | [#3](https://github.com/craole-cc/craole-cc/milestone/3) | pending (`phase-3`) | 6 |
+| Phase 1 — Homepage and navigation polish | [#1](https://github.com/craole-cc/craole-cc/milestone/1) | [#49](https://github.com/craole-cc/craole-cc/issues/49) | 0 |
+| Phase 2 — Correctness and UX states | [#2](https://github.com/craole-cc/craole-cc/milestone/2) | [#50](https://github.com/craole-cc/craole-cc/issues/50) | 3 |
+| Phase 3 — Tests, DX and hardening | [#3](https://github.com/craole-cc/craole-cc/milestone/3) | [#51](https://github.com/craole-cc/craole-cc/issues/51) | 4 |
 <!-- roadmap:index:end -->
 
 ## Phase 1 — Homepage and navigation polish
@@ -38,8 +41,12 @@ Goal: the owner-requested homepage and navigation polish — one shared back lin
 cards, an in-place contact flow, and a scroll hint that fades once scrolling starts.
 
 Delivered in PR [#4](https://github.com/craole-cc/craole-cc/pull/4) and the back-link rail PR
-[#5](https://github.com/craole-cc/craole-cc/pull/5). There is no open work: close the parent issue when
-#5 merges, then close the milestone.
+[#5](https://github.com/craole-cc/craole-cc/pull/5). Parent [#49](https://github.com/craole-cc/craole-cc/issues/49)
+and its milestone are closed — nothing here is outstanding.
+
+Phase 1 is the phase this file exists to keep honest: it was written as a checklist, shipped, and the
+checklist stayed behind. Its four units are facts about the code now, so the section records where
+they landed rather than what remains.
 
 ## Phase 2 — Correctness and UX states
 

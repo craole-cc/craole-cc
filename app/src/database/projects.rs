@@ -192,26 +192,32 @@ pub async fn search_projects(query : String,) -> Result<Vec<Project,>, ServerFnE
   Ok(rows.into_iter().map(row_to_project,).collect(),)
 }
 
-/// Single project with full detail by slug.
-/// Fetches README from GitHub and caches it if not already stored.
+/// One row of `sql/projects/get_by_slug.sql`.
+///
+/// `query_file_as!` builds the struct from the query's columns, so it has to name every one of them
+/// whether or not the caller reads it. Shared by the two server functions below rather than
+/// duplicated, and `ssr`-gated like the other row structs here: on the client the server functions
+/// have no bodies, and `sqlx` is not a client dependency.
+#[cfg(feature = "ssr")]
+#[derive(sqlx::FromRow,)]
+struct DetailRow {
+  id :          Option<i64,>,
+  title :       String,
+  slug :        Option<String,>,
+  description : String,
+  status :      String,
+  repo_url :    Option<String,>,
+  live_url :    Option<String,>,
+  featured :    Option<i64,>,
+  sort_order :  Option<i64,>,
+  created_at :  String,
+  readme_html : Option<String,>,
+  screenshots : Option<String,>,
+}
+
+/// Single project with full detail by slug, from stored data only.
 #[server(GetProjectBySlug)]
 pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,>, ServerFnError,> {
-  #[derive(sqlx::FromRow,)]
-  struct DetailRow {
-    id :          Option<i64,>,
-    title :       String,
-    slug :        Option<String,>,
-    description : String,
-    status :      String,
-    repo_url :    Option<String,>,
-    live_url :    Option<String,>,
-    featured :    Option<i64,>,
-    sort_order :  Option<i64,>,
-    created_at :  String,
-    readme_html : Option<String,>,
-    screenshots : Option<String,>,
-  }
-
   let pool = expect_context::<SqlitePool,>();
 
   let row = query_file_as!(DetailRow, "sql/projects/get_by_slug.sql", slug)
@@ -231,17 +237,11 @@ pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,
     .map(|t| t.tag,)
     .collect();
 
-  let mut readme_html = r.readme_html.clone();
-
-  if (readme_html.is_none() || readme_html.as_ref().is_some_and(String::is_empty,))
-    && let Some(ref repo_url,) = r.repo_url
-    && let Some(fetched,) = fetch_github_readme(repo_url,).await
-  {
-    let _ = query_file!("sql/projects/update_readme.sql", r.id, fetched)
-      .execute(&pool,)
-      .await;
-    readme_html = Some(fetched,);
-  }
+  // Stored only. Fetching a missing README used to happen here, which put a call to github.com —
+  // with a ten-second timeout — inside the server's render of this page, and is the reason the
+  // detail route was rendered on the client instead of the server. `fetch_project_readme` does it
+  // after the page is up.
+  let readme_html = r.readme_html.clone().filter(|html| !html.is_empty(),);
 
   let screenshots = r.screenshots.as_ref().map_or_else(
     || {
@@ -267,6 +267,45 @@ pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,
     screenshots,
     tags,
   },),)
+}
+
+/// Fetch a project's README from GitHub, store it, and hand it back.
+///
+/// Called from the detail page after it renders, not during it. The stored copy is returned
+/// without touching the network, so the second visit costs nothing.
+///
+/// This also fixes where the result was being written: `update_readme.sql` is
+/// `SET readme_html = ? WHERE id = ?`, and the old call passed the id first, so every fetch updated
+/// zero rows and failed silently. That is why a project's README was fetched again on every visit.
+#[server]
+pub async fn fetch_project_readme(slug : String,) -> Result<Option<String,>, ServerFnError,> {
+  let pool = expect_context::<SqlitePool,>();
+
+  let row = query_file_as!(DetailRow, "sql/projects/get_by_slug.sql", slug)
+    .fetch_optional(&pool,)
+    .await
+    .map_err(|e| ServerFnError::new(e.to_string(),),)?;
+
+  let Some(r,) = row else {
+    return Ok(None,);
+  };
+
+  if let Some(html,) = r.readme_html.filter(|html| !html.is_empty(),) {
+    return Ok(Some(html,),);
+  }
+
+  let Some(repo_url,) = r.repo_url else {
+    return Ok(None,);
+  };
+  let Some(html,) = fetch_github_readme(&repo_url,).await else {
+    return Ok(None,);
+  };
+
+  let _ = query_file!("sql/projects/update_readme.sql", html, r.id.unwrap_or(0,),)
+    .execute(&pool,)
+    .await;
+
+  Ok(Some(html,),)
 }
 
 // ── GitHub README fetcher ───────────────────────────────────────────────────

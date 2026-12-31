@@ -17,11 +17,32 @@ and this project uses [Semantic Versioning](https://semver.org/).
   the site, sections read `Dev · Craole.CC`, and a post or detail page is titled with the thing
   itself, described by its own excerpt or summary. Unknown addresses render a styled page with a
   heading, a link home and links into Dev/Art/Log, instead of the bare `Page not found.` string.
-  Unknown URLs still answer `200`: the server hands every path to the client router, and a status
-  code would need a second copy of the route table to disagree with the first — noted in the PR
-  rather than half-solved.
+- **The roadmap lives in GitHub Issues.** Issues were enabled on the repository and
+  `scripts/roadmap-issues.sh` imported `documentation/roadmap/` — three phase parents (#49–#51) on
+  milestones #1–#3, each with its sub-issues attached through GitHub's own sub-issue relation rather
+  than a Markdown checklist. The script reads the front matter as the source of truth, matches
+  existing issues on exact titles so a re-run creates nothing twice, and `--refresh-docs` rewrites
+  the index table in `documentation/ROADMAP.md`. Three sub-issues closed on import because they were
+  already delivered (#55, #56, #61), and Phase 1's parent and milestone are closed with nothing
+  outstanding.
+- **A page that says "Not Found" now answers `404`.** Unknown paths already returned `404` through
+  the framework's fallback handler — the earlier note here claiming otherwise was wrong, and this
+  entry replaces it. What did answer `200` was a URL whose *shape* was valid but whose record was
+  gone (`/log/<deleted-slug>`, `/dev/<slug>`, `/art/<slug>`), which puts the page in a crawler's
+  index and passes a link checker. Those three routes now render before the response's headers are
+  written (`SsrMode::Async`) and their not-found branch calls `mark_not_found()`, which sets the
+  status through `ResponseOptions`. The same change puts the article's HTML in the first byte
+  instead of a "Loading post…" shell.
 
 ### Changed
+
+- **A project page no longer waits on GitHub.** `get_project_by_slug` fetched a missing README
+  inside the request, with a ten-second timeout, which is why the detail route had to render on the
+  client. It now reads only the stored copy and the fetch moved to `fetch_project_readme`, called
+  after the page is up. The page renders on the server, which is also what lets it answer `404`.
+  A bug fell out on the way: `update_readme.sql` is `SET readme_html = ? WHERE id = ?` and the old
+  call passed the id first, so every fetch updated zero rows and failed silently — which is why a
+  project's README was fetched from GitHub again on every visit.
 
 - **The newest post is featured automatically.** `featured` was a front-matter flag and the query
   sorted it ahead of the publication date, so a new article could sit in the archive behind whatever

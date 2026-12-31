@@ -6,6 +6,10 @@ use crate::prelude::*;
 /// title of its own, no way back, and a `<title>` inherited from the shell.
 #[component]
 pub fn NotFound() -> impl IntoView {
+  // The fallback handler already answers 404 for an unrouted path; saying it here too means the
+  // status follows the page rather than the route that happened to reach it.
+  mark_not_found();
+
   view! {
     <SiteHead title="Page Not Found · Craole.CC" description="There is no page at this address." />
 

@@ -40,3 +40,20 @@ Out of scope: a general content cache or background job framework.
 ## Context
 
 Part of the Phase 3 parent.
+
+## Delivered (partly)
+
+The request path is clear: `get_project_by_slug` reads only the stored `readme_html`, so a page
+render makes no outbound request. A project whose README has never been stored asks for it from the
+client after the page is up — `fetch_project_readme` (`#[server]`) fetches from GitHub, stores the
+result and returns it. The detail page also renders on the server now, which it could not do while
+the fetch lived in the GET.
+
+A second bug fell out of this: `update_readme.sql` is `SET readme_html = ? WHERE id = ?`, and the old
+call passed the id first. Every fetch therefore updated zero rows — silently, because the `Err` was
+dropped — so the README was re-fetched from GitHub on every visit. The arguments are now in the
+query's order.
+
+Still open on this issue: there is no refresh. A stored README is served forever, and a project with
+no stored README pays one GitHub round trip (10 s timeout) on the first visit after it renders. A
+TTL or a content-sync step is the remaining work, so the item stays open.

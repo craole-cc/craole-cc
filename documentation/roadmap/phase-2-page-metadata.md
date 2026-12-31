@@ -57,6 +57,9 @@ Part of the Phase 2 parent. The footer `h1 → h2` change already landed in Phas
   exactly one of each, that an article is titled with the article, and that an unknown address
   reaches the 404 view and back out again.
 
-Not done, deliberately: unknown paths still return `200`. Every path is handed to the client router,
-so a `404` status would require a server-side copy of the route table — a second source of truth
-that can drift from `Routes` without anything failing.
+Status codes: unknown paths already answered `404` through the framework's fallback handler, so the
+"second copy of the route table" worry that was written here first was both wrong and unnecessary.
+The real gap was a valid URL shape with a missing record, which rendered "Post Not Found" with a
+`200`. Fixed in the same PR: detail routes render in one sweep (`SsrMode::Async`) and their
+not-found branch calls `mark_not_found()` (`app/src/base/status.rs`), which sets the status through
+`ResponseOptions` before the response headers are written.

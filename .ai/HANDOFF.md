@@ -80,9 +80,16 @@ issues and no sub-issues, so `cargo xtask roadmap-issues` has never been run aga
 Roadmap status therefore lives in [`documentation/ROADMAP.md`](../documentation/ROADMAP.md), and what
 shipped lives in `CHANGELOG.md`.
 
-If Issues is ever enabled: `cargo xtask roadmap-issues --dry-run`, then run it for real; it creates the
-three phase parents under milestones #1–#3, attaches the ten sub-issues, and regenerates the ROADMAP
-table. Re-running is safe.
+**The roadmap is imported (2026-12-19).** Issues were enabled by the owner and
+`scripts/roadmap-issues.sh` created the three phase parents (#49–#51) under milestones #1–#3 and
+attached the ten sub-issues through GitHub's sub-issue relation. Three sub-issues closed immediately
+because they were already delivered (#55 per-page metadata, #56 Playwright in CI, #61 hero assets),
+and Phase 1's parent #49 and milestone #1 are closed with no sub-issues outstanding.
+
+The importer is `scripts/roadmap-issues.sh`, not a `cargo xtask` subcommand — that promise was written
+before the subcommand existed and never kept, so it is now a script that was actually run. It reads the
+front matter as the source of truth, matches existing issues on exact titles (a second run is a no-op),
+and `--refresh-docs` rewrites only the rows between the `roadmap:index` markers in `ROADMAP.md`.
 
 ## Open work
 
