@@ -231,17 +231,11 @@ pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,
     .map(|t| t.tag,)
     .collect();
 
-  let mut readme_html = r.readme_html.clone();
-
-  if (readme_html.is_none() || readme_html.as_ref().is_some_and(String::is_empty,))
-    && let Some(ref repo_url,) = r.repo_url
-    && let Some(fetched,) = fetch_github_readme(repo_url,).await
-  {
-    let _ = query_file!("sql/projects/update_readme.sql", r.id, fetched)
-      .execute(&pool,)
-      .await;
-    readme_html = Some(fetched,);
-  }
+  // Stored only. Fetching a missing README used to happen here, which put a call to github.com —
+  // with a ten-second timeout — inside the server's render of this page, and is the reason the
+  // detail route was rendered on the client instead of the server. `fetch_project_readme` does it
+  // after the page is up.
+  let readme_html = r.readme_html.clone().filter(|html| !html.is_empty(),);
 
   let screenshots = r.screenshots.as_ref().map_or_else(
     || {
@@ -267,6 +261,52 @@ pub async fn get_project_by_slug(slug : String,) -> Result<Option<ProjectDetail,
     screenshots,
     tags,
   },),)
+}
+
+/// Fetch a project's README from GitHub, store it, and hand it back.
+///
+/// Called from the detail page after it renders, not during it. The stored copy is returned
+/// without touching the network, so the second visit costs nothing.
+///
+/// This also fixes where the result was being written: `update_readme.sql` is
+/// `SET readme_html = ? WHERE id = ?`, and the old call passed the id first, so every fetch updated
+/// zero rows and failed silently. That is why a project's README was fetched again on every visit.
+#[server]
+pub async fn fetch_project_readme(slug : String,) -> Result<Option<String,>, ServerFnError,> {
+  #[derive(sqlx::FromRow,)]
+  struct ReadmeRow {
+    id :          i64,
+    repo_url :    Option<String,>,
+    readme_html : Option<String,>,
+  }
+
+  let pool = expect_context::<SqlitePool,>();
+
+  let row = query_file_as!(ReadmeRow, "sql/projects/get_by_slug.sql", slug)
+    .fetch_optional(&pool,)
+    .await
+    .map_err(|e| ServerFnError::new(e.to_string(),),)?;
+
+  let Some(r,) = row else {
+    return Ok(None,);
+  };
+
+  if let Some(html,) = r.readme_html.filter(|html| !html.is_empty(),) {
+    return Ok(Some(html,),);
+  }
+
+  let Some(repo_url,) = r.repo_url else {
+    return Ok(None,);
+  };
+  let Some(html,) = fetch_github_readme(&repo_url,).await else {
+    return Ok(None,);
+  };
+
+  let _ = query_file!("sql/projects/update_readme.sql", html, r.id)
+    .execute(&pool,)
+    .await;
+
+  Ok(Some(html,),)
 }
 
 // ── GitHub README fetcher ───────────────────────────────────────────────────

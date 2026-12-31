@@ -36,6 +36,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A project page no longer waits on GitHub.** `get_project_by_slug` fetched a missing README
+  inside the request, with a ten-second timeout, which is why the detail route had to render on the
+  client. It now reads only the stored copy and the fetch moved to `fetch_project_readme`, called
+  after the page is up. The page renders on the server, which is also what lets it answer `404`.
+  A bug fell out on the way: `update_readme.sql` is `SET readme_html = ? WHERE id = ?` and the old
+  call passed the id first, so every fetch updated zero rows and failed silently — which is why a
+  project's README was fetched from GitHub again on every visit.
+
 - **The newest post is featured automatically.** `featured` was a front-matter flag and the query
   sorted it ahead of the publication date, so a new article could sit in the archive behind whatever
   had been ticked before it — the sandbox guide went live under two older posts, and did not appear

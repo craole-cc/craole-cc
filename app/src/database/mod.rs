@@ -43,6 +43,7 @@ pub mod prelude {
       Project,
       ProjectDetail,
       get_featured_projects,
+      fetch_project_readme,
       get_project_by_id,
       get_project_by_slug,
       list_project_tags,

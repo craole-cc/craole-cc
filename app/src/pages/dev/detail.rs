@@ -224,6 +224,22 @@ fn LignumShowcase() -> impl IntoView {
 fn Content(p : ProjectDetail,) -> impl IntoView {
   let icons = p.icons();
 
+  // The README is the only part of this page that needs the network, and it is the only reason the
+  // page used to be rendered on the client. It is fetched here instead, after the page is up: the
+  // stored copy comes back without a request, and a project whose README has never been stored
+  // fills in when it arrives.
+  let readme_source = (p.slug.clone(), p.readme_html.clone());
+  let readme = LocalResource::new(move || {
+    let (slug, stored,) = readme_source.clone();
+
+    async move {
+      if stored.is_some() {
+        return stored;
+      }
+      fetch_project_readme(slug,).await.unwrap_or(None,)
+    }
+  },);
+
   view! {
     <SiteHead title=page_title(&p.title) description=p.description.clone() />
     <article class="dev-detail readable">
@@ -263,16 +279,19 @@ fn Content(p : ProjectDetail,) -> impl IntoView {
       <Links repo_url=p.repo_url live_url=p.live_url />
       <Screenshots shots=p.screenshots />
 
-      {p
-        .readme_html
-        .map(|html| {
-          view! {
-            <section class="dev-detail__readme">
-              <h2 class="dev-detail__section-title">"README"</h2>
-              <div class="dev-detail__readme-body markdown" inner_html=html />
-            </section>
-          }
-        })}
+      {move || {
+        readme
+          .get()
+          .flatten()
+          .map(|html| {
+            view! {
+              <section class="dev-detail__readme">
+                <h2 class="dev-detail__section-title">"README"</h2>
+                <div class="dev-detail__readme-body markdown" inner_html=html />
+              </section>
+            }
+          })
+      }}
 
       <footer class="dev-detail__footer">
         <BackLink href="/dev" label="Back to Dev" />
@@ -288,14 +307,13 @@ pub fn Detail() -> impl IntoView {
   let params = use_params_map();
   let slug = move || params.with(|p| p.get("slug",).unwrap_or_default(),);
 
-  let project = LocalResource::new(move || {
-    let slug = slug();
-    async move {
-      if slug.is_empty() {
-        return Ok(None,);
-      }
-      get_project_by_slug(slug,).await
+  // A server resource, not a local one: the record decides whether this page is a `404`, and a
+  // status can only come from a render that happened on the server.
+  let project = Resource::new(slug, |slug| async move {
+    if slug.is_empty() {
+      return Ok(None,);
     }
+    get_project_by_slug(slug,).await
   },);
 
   view! {
